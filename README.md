@@ -4,7 +4,7 @@ RPG de ação em pixel art para celular. O plano completo está em [PLANO.md](PL
 
 **Jogar:** https://rodrigokita.github.io/lamina-errante/
 
-Situação: Fase 1 (base jogável com formas simples). O progresso ainda não é salvo ao fechar.
+Situação: Fase 2 (Região 1 completa, ainda com formas simples). O progresso fica salvo no navegador.
 
 ## Publicação
 
@@ -15,4 +15,5 @@ Na primeira vez é preciso ligar em Settings → Pages → Source: **GitHub Acti
 
 - `npm install` e `npm run dev`: abre o jogo para desenvolver
 - `npm test`: testa as regras
+- `npm run simular`: um robô joga a Região 1 e mostra tempo, quedas e cópias
 - `npm run build`: gera a versão final em `dist/`

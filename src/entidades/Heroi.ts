@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type { Heroi as DadosHeroi } from '../sistemas/mundo';
+import type { Heroi as DadosHeroi } from '../sistemas/estado';
 import { Boneco } from './Boneco';
 
 const DURACAO_ATAQUE = 0.22;
@@ -9,9 +9,9 @@ export class Heroi extends Boneco {
   private ataque = 0;
   private relogio = 0;
 
-  constructor(cena: Phaser.Scene, dados: DadosHeroi) {
+  constructor(cena: Phaser.Scene) {
     super(cena, 'heroi_parado_0');
-    this.arma = cena.add.image(0, 0, `arma_${dados.arma.id}`).setOrigin(0.1, 0.5);
+    this.arma = cena.add.image(0, 0, 'arma_laminaCurvaComum').setOrigin(0.1, 0.5);
   }
 
   atacar(): void {
@@ -30,7 +30,10 @@ export class Heroi extends Boneco {
 
     const caido = dados.caido > 0;
     this.corpo.setAngle(caido ? -90 * dados.lado : 0);
-    this.arma.setVisible(!caido);
+    // Só a arma do primeiro espaço vai na mão.
+    const naMao = dados.espacos[0].arma;
+    this.arma.setVisible(!caido && naMao !== null);
+    if (naMao) this.arma.setTexture(`arma_${naMao}`);
     // Em repouso a lâmina aponta para trás e para baixo; no golpe, varre de cima para baixo.
     const avanco = 1 - this.ataque / DURACAO_ATAQUE;
     const giro = this.ataque > 0 ? -110 + 170 * avanco : 35;

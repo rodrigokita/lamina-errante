@@ -8,7 +8,8 @@
     "test": "vitest run",
     "tipos": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "simular": "vitest run testes/ritmo.test.ts --reporter=verbose --silent=false"
   },
   "dependencies": {
     "phaser": "^3.90.0"

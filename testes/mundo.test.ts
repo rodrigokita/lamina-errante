@@ -1,34 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { ATRIBUTOS_INICIAIS, HEROI, RETORNO } from '../src/dados/balanceamento';
 import { INIMIGOS } from '../src/dados/inimigos';
-import { REGIAO_1, SALA_1_1, type DadosSala } from '../src/dados/regioes';
+import { ORDEM_SALAS, REGIAO_1, SALAS, SANTUARIO } from '../src/dados/regioes';
 import { absorver, sortearPremio } from '../src/sistemas/absorcao';
-import { distancia, vetorDoControle } from '../src/sistemas/espaco';
-import { atualizar, criarMundo, type Evento, type Mundo } from '../src/sistemas/mundo';
+import { dpsDoHeroi, equipar, ganharCopia, golpeDaArma } from '../src/sistemas/armas';
+import { dentroDaLinha, distancia, vetorDoControle } from '../src/sistemas/espaco';
+import { criarMundo, inimigosAqui } from '../src/sistemas/estado';
+import { bandeiras } from '../src/sistemas/mapa';
+import { atualizar } from '../src/sistemas/mundo';
+import { mundoCom, PARADO, PASSO, rodar, semCritico } from './apoio';
 
-const PARADO = { x: 0, y: 0 };
-const PASSO = 1 / 60;
-/** Sempre dá prêmio de dano aos inimigos e nunca dá crítico. */
-const semCritico = () => 0.4;
-
-function salaCom(inimigos: DadosSala['inimigos']): DadosSala {
-  return { ...SALA_1_1, inimigos };
-}
-
-function rodar(mundo: Mundo, segundos: number, direcao = PARADO, sorte = semCritico): Evento[] {
-  const eventos: Evento[] = [];
-  for (let t = 0; t < segundos; t += PASSO) eventos.push(...atualizar(mundo, direcao, PASSO, sorte));
-  return eventos;
-}
-
-/** Sorte com semente, para a partida ser sempre igual. */
-function sorteFixa(semente: number): () => number {
-  let s = semente;
-  return () => {
-    s = (s * 1664525 + 1013904223) % 4294967296;
-    return s / 4294967296;
-  };
-}
+const { x, y } = SANTUARIO;
 
 describe('absorção', () => {
   it('soma só no atributo certo e não altera o original', () => {
@@ -45,25 +27,22 @@ describe('absorção', () => {
     expect(sortearPremio(REGIAO_1, 1, 0.95)).toEqual({ atributo: 'defesa', tipo: 'corte', valor: 0.5 });
   });
 
-  it('cortar uma planta dá força na hora', () => {
-    const { x, y } = SALA_1_1.santuario;
-    const mundo = criarMundo(REGIAO_1, salaCom([{ especie: 'planta', x: x + 20, y }]), semCritico);
-    const eventos = atualizar(mundo, PARADO, PASSO, semCritico);
-    expect(eventos.map((e) => e.tipo)).toEqual(['ataque', 'golpe', 'morte']);
-    expect(mundo.heroi.atributos.dano.corte).toBe(0.5);
+  it('a planta dá um quinto do que dá um espadachim', () => {
+    const mundo = mundoCom([{ especie: 'planta', x: x + 20, y }]);
+    expect(atualizar(mundo, PARADO, PASSO, semCritico).map((e) => e.tipo)).toEqual(['ataque', 'golpe', 'morte']);
+    expect(mundo.heroi.atributos.dano.corte).toBeCloseTo(0.2);
   });
 });
 
 describe('espadachim', () => {
-  const { x, y } = SALA_1_1.santuario;
-  const criar = () => criarMundo(REGIAO_1, salaCom([{ especie: 'espadachim', x: x + 60, y }]), semCritico);
+  const criar = () => mundoCom([{ especie: 'espadachim', x: x + 60, y }]);
 
   it('persegue e avisa por 0,4 s antes de bater', () => {
     const mundo = criar();
     let aviso = 0;
     let feriu = false;
     for (let t = 0; t < 5 && !feriu; t += PASSO) {
-      if (mundo.inimigos[0].estado === 'preparar') aviso += PASSO;
+      if (inimigosAqui(mundo)[0].estado === 'preparar') aviso += PASSO;
       feriu = atualizar(mundo, PARADO, PASSO, semCritico).some((e) => e.tipo === 'heroiFerido');
     }
     expect(feriu).toBe(true);
@@ -72,77 +51,153 @@ describe('espadachim', () => {
 
   it('erra o golpe se o herói andar para longe durante o aviso', () => {
     const mundo = criar();
-    while (mundo.inimigos[0].estado !== 'preparar') atualizar(mundo, PARADO, PASSO, semCritico);
+    while (inimigosAqui(mundo)[0].estado !== 'preparar') atualizar(mundo, PARADO, PASSO, semCritico);
     const eventos = rodar(mundo, INIMIGOS.espadachim.preparo + 0.1, { x: 0, y: 1 });
     expect(eventos.some((e) => e.tipo === 'heroiFerido')).toBe(false);
   });
 
   it('volta depois do tempo marcado, mas nunca em cima do herói', () => {
     const mundo = criar();
-    mundo.inimigos[0].vida = 1;
+    const [inimigo] = inimigosAqui(mundo);
+    inimigo.vida = 1;
     rodar(mundo, 3);
-    expect(mundo.inimigos[0].estado).toBe('morto');
-    mundo.heroi.x = mundo.inimigos[0].casa.x;
+    expect(inimigo.estado).toBe('morto');
+    mundo.heroi.x = inimigo.casa.x;
     rodar(mundo, RETORNO.comum + 1);
-    expect(mundo.inimigos[0].estado).toBe('morto');
+    expect(inimigo.estado).toBe('morto');
     mundo.heroi.x += 200;
     rodar(mundo, 0.1);
-    expect(mundo.inimigos[0].estado).toBe('parado');
-    expect(mundo.inimigos[0].vida).toBe(REGIAO_1.vida);
+    expect(inimigo.estado).toBe('parado');
+    expect(inimigo.vida).toBe(REGIAO_1.vida);
   });
 });
 
-describe('queda e renascimento', () => {
-  it('cai, renasce no santuário com vida cheia e não perde atributos', () => {
-    const { x, y } = SALA_1_1.santuario;
-    const mundo = criarMundo(REGIAO_1, salaCom([{ especie: 'espadachim', x: x + 60, y }]), semCritico);
-    mundo.heroi.atributos.dano.corte = 3;
-    mundo.heroi.vida = 1;
-    mundo.heroi.x += 40;
-    mundo.heroi.arma.recarga = 99;
-    const eventos = rodar(mundo, 1.5);
-    expect(eventos.some((e) => e.tipo === 'heroiCaiu')).toBe(true);
-    const depois = rodar(mundo, HEROI.tempoCaido);
-    expect(depois.some((e) => e.tipo === 'heroiRenasceu')).toBe(true);
-    expect(mundo.heroi).toMatchObject({ x, y, vida: 100, caido: 0 });
-    expect(mundo.heroi.atributos.dano.corte).toBe(3);
+describe('armas', () => {
+  it('inimigo armado dá uma cópia, sem atributo, e o golpe sobe', () => {
+    const mundo = mundoCom([{ especie: 'armado', x: x + 20, y, arma: 'laminaCurvaComum' }]);
+    inimigosAqui(mundo)[0].vida = 1;
+    atualizar(mundo, PARADO, PASSO, semCritico);
+    expect(mundo.heroi.armas.laminaCurvaComum).toBe(2);
+    expect(mundo.heroi.atributos).toEqual(ATRIBUTOS_INICIAIS);
+    expect(golpeDaArma(mundo.heroi, 'laminaCurvaComum')).toBe(20);
+    expect(dpsDoHeroi(mundo.heroi)).toBe(20);
+  });
+
+  it('equipar troca de lugar e recusa o que o herói não tem', () => {
+    const { heroi } = mundoCom([]);
+    expect(equipar(heroi, 'espadaRetaComum', 0)).toBe(false);
+    ganharCopia(heroi, 'espadaRetaComum');
+    expect(heroi.espacos.map((e) => e.arma)).toEqual(['laminaCurvaComum']);
+    expect(equipar(heroi, 'espadaRetaComum', 1)).toBe(false);
+    heroi.espacos.push({ arma: 'espadaRetaComum', recarga: 0 });
+    expect(equipar(heroi, 'espadaRetaComum', 0)).toBe(true);
+    expect(heroi.espacos.map((e) => e.arma)).toEqual(['espadaRetaComum', 'laminaCurvaComum']);
+  });
+
+  it('espada reta atravessa em linha e não pega quem está do lado', () => {
+    const origem = { x: 0, y: 0 };
+    expect(dentroDaLinha(origem, 0, { x: 60, y: 4 }, 70, 12)).toBe(true);
+    expect(dentroDaLinha(origem, 0, { x: 60, y: 20 }, 70, 12)).toBe(false);
+    expect(dentroDaLinha(origem, 0, { x: -30, y: 0 }, 70, 12)).toBe(false);
   });
 });
 
-describe('controle', () => {
-  it('ignora tremor do dedo e nunca passa da força máxima', () => {
-    expect(vetorDoControle(2, 2, 40, 6)).toEqual({ x: 0, y: 0 });
-    const v = vetorDoControle(300, 400, 40, 6);
-    expect(Math.hypot(v.x, v.y)).toBeCloseTo(1);
-  });
-});
-
-describe('robô jogando por 5 minutos', () => {
-  it.each([1, 2, 3, 4, 5])('partida %d: fica mais forte e nada quebra', (semente) => {
-    const sorte = sorteFixa(semente);
-    const mundo = criarMundo(REGIAO_1, SALA_1_1, sorte);
-    let mortes = 0;
-    let quedas = 0;
-    for (let t = 0; t < 300; t += PASSO) {
-      const { heroi } = mundo;
-      const alvo = mundo.inimigos
-        .filter((i) => i.estado !== 'morto')
-        .sort((a, b) => distancia(heroi, a) - distancia(heroi, b))[0];
-      let direcao = PARADO;
-      if (alvo && distancia(heroi, alvo) > 30) {
-        const d = Math.hypot(alvo.x - heroi.x, alvo.y - heroi.y);
-        direcao = { x: (alvo.x - heroi.x) / d, y: (alvo.y - heroi.y) / d };
+describe('salas', () => {
+  it('cada passagem leva a um ponto seguro e tem caminho de volta', () => {
+    for (const sala of ORDEM_SALAS) {
+      for (const { para } of SALAS[sala].passagens) {
+        if (!para) continue;
+        const destino = SALAS[para.sala];
+        expect(destino.passagens.some((p) => p.para?.sala === sala)).toBe(true);
+        for (const p of destino.passagens) expect(Math.abs(p.x - para.x)).toBeGreaterThan(14);
+        for (const i of destino.inimigos) {
+          expect(distancia(para, i), `${sala} -> ${para.sala}`).toBeGreaterThan(INIMIGOS[i.especie].visao);
+        }
       }
-      for (const e of atualizar(mundo, direcao, PASSO, sorte)) {
-        if (e.tipo === 'morte') mortes++;
-        if (e.tipo === 'heroiCaiu') quedas++;
-      }
-      expect(Number.isFinite(heroi.x + heroi.y + heroi.vida)).toBe(true);
-      expect(heroi.vida).toBeLessThanOrEqual(heroi.atributos.vida);
     }
-    console.log(`semente ${semente}: ${mortes} derrotados, ${quedas} quedas, corte ${mundo.heroi.atributos.dano.corte}, vida ${mundo.heroi.atributos.vida}`);
-    expect(mortes).toBeGreaterThan(30);
-    expect(mundo.heroi.atributos.dano.corte).toBeGreaterThan(5);
-    expect(mundo.inimigos).toHaveLength(SALA_1_1.inimigos.length);
   });
+
+  it('atravessar muda de sala e os mortos continuam contando', () => {
+    const mundo = mundoCom([{ especie: 'espadachim', x: x + 60, y }]);
+    const [inimigo] = inimigosAqui(mundo);
+    inimigo.vida = 1;
+    rodar(mundo, 3);
+    expect(bandeiras(mundo, '1-1')).toHaveLength(1);
+    Object.assign(mundo.heroi, { x: 640, y: 300 });
+    expect(rodar(mundo, 0.5, { x: 1, y: 0 })).toContainEqual({ tipo: 'mudouSala', sala: '1-2', primeiraVez: true });
+    mundo.agora += RETORNO.comum;
+    Object.assign(mundo.heroi, { x: 40, y: 300 });
+    rodar(mundo, 0.5, { x: -1, y: 0 });
+    expect(mundo.sala).toBe('1-1');
+    expect(inimigosAqui(mundo)[0].estado).toBe('parado');
+    expect(bandeiras(mundo, '1-1')).toHaveLength(0);
+  });
+
+  it('a saída da Região 1 fica trancada e avisa uma vez só', () => {
+    const mundo = criarMundo(0, semCritico);
+    mundo.sala = '1-4';
+    inimigosAqui(mundo).forEach((i) => Object.assign(i, { estado: 'morto', voltaEm: 9999 }));
+    Object.assign(mundo.heroi, { x: 520, y: 300 });
+    const avisos = rodar(mundo, 2, { x: 1, y: 0 }).filter((e) => e.tipo === 'portaTrancada');
+    expect(avisos).toEqual([{ tipo: 'portaTrancada', motivo: 'Vença o chefe da Região 1' }]);
+  });
+});
+
+describe('chefe', () => {
+  function noChefe() {
+    const mundo = criarMundo(0, semCritico);
+    mundo.sala = '1-4';
+    const chefe = inimigosAqui(mundo)[2];
+    Object.assign(mundo.heroi, { x: 320, y: 300 });
+    return { mundo, chefe };
+  }
+
+  it('derrota quem chega cedo demais e recupera a vida', () => {
+    const { mundo, chefe } = noChefe();
+    const eventos = rodar(mundo, 15);
+    expect(eventos).toContainEqual({ tipo: 'heroiCaiu', dica: 'chefe' });
+    expect(mundo.sala).toBe('1-1');
+    expect(chefe.vida).toBe(chefe.vidaMaxima);
+  });
+
+  it('usa os dois ataques e resiste a corte pela metade', () => {
+    const { mundo } = noChefe();
+    mundo.heroi.atributos.vida = mundo.heroi.vida = 1e6;
+    const eventos = rodar(mundo, 20);
+    Object.assign(mundo.heroi, { x: 200, y: 380 });
+    eventos.push(...rodar(mundo, 6, { x: -0.6, y: 0 }));
+    const jeitos = new Set(eventos.flatMap((e) => (e.tipo === 'chefeGolpeou' ? [e.jeito] : [])));
+    expect(jeitos).toEqual(new Set(['giro', 'investida']));
+    expect(eventos.find((e) => e.tipo === 'golpe' && e.inimigo === 2)).toMatchObject({ dano: 5, relacao: 'resisteLeve' });
+  });
+
+  it('vencer abre a Arma 2 com a espada reta, só na primeira vez', () => {
+    const { mundo, chefe } = noChefe();
+    for (const vez of [1, 2]) {
+      Object.assign(chefe, { estado: 'parado', vida: 1, x: 310, y: 300 });
+      mundo.heroi.espacos.forEach((e) => (e.recarga = 0));
+      const eventos = atualizar(mundo, PARADO, PASSO, semCritico);
+      expect(eventos).toContainEqual({ tipo: 'chefeVencido', especie: 'capitao', primeiraVez: vez === 1 });
+    }
+    expect(mundo.heroi.espacos.map((e) => e.arma)).toEqual(['laminaCurvaComum', 'espadaRetaComum']);
+    expect(mundo.heroi.armas.espadaRetaComum).toBe(2);
+  });
+});
+
+it('cai, renasce no santuário com vida cheia e não perde atributos', () => {
+  const mundo = mundoCom([{ especie: 'espadachim', x: x + 60, y }]);
+  mundo.heroi.atributos.dano.corte = 3;
+  mundo.heroi.vida = 1;
+  mundo.heroi.x += 40;
+  mundo.heroi.espacos[0].recarga = 99;
+  expect(rodar(mundo, 1.5).some((e) => e.tipo === 'heroiCaiu')).toBe(true);
+  expect(rodar(mundo, HEROI.tempoCaido).some((e) => e.tipo === 'heroiRenasceu')).toBe(true);
+  expect(mundo.heroi).toMatchObject({ x, y, vida: 100, caido: 0 });
+  expect(mundo.heroi.atributos.dano.corte).toBe(3);
+});
+
+it('controle ignora tremor do dedo e nunca passa da força máxima', () => {
+  expect(vetorDoControle(2, 2, 40, 6)).toEqual({ x: 0, y: 0 });
+  const v = vetorDoControle(300, 400, 40, 6);
+  expect(Math.hypot(v.x, v.y)).toBeCloseTo(1);
 });

@@ -1,6 +1,6 @@
 import type { Atributos, Relacao } from './tipos';
 
-export const MULT_TIPO: Record<Relacao, number> = { fraco: 1.9, normal: 1, resiste: 0.1 };
+export const MULT_TIPO: Record<Relacao, number> = { fraco: 1.9, normal: 1, resisteLeve: 0.5, resiste: 0.1 };
 export const MULT_CRITICO = 1.88;
 export const CHANCE_CRITICO = 0.1;
 
@@ -26,7 +26,7 @@ export const REGENERACAO_POR_VIDA = 0.02;
 export const DEFESA_POR_DANO = 0.5;
 
 /** Segundos até o inimigo voltar. */
-export const RETORNO = { comum: 45 };
+export const RETORNO = { comum: 45, armado: 180, elite: 300, chefe: 600 };
 /** O inimigo espera para voltar se o herói estiver mais perto que isto. */
 export const DISTANCIA_SEGURA_RETORNO = 60;
 
