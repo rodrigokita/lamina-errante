@@ -1,0 +1,44 @@
+import type Phaser from 'phaser';
+import type { Heroi as DadosHeroi } from '../sistemas/mundo';
+import { Boneco } from './Boneco';
+
+const DURACAO_ATAQUE = 0.22;
+
+export class Heroi extends Boneco {
+  private readonly arma: Phaser.GameObjects.Image;
+  private ataque = 0;
+  private relogio = 0;
+
+  constructor(cena: Phaser.Scene, dados: DadosHeroi) {
+    super(cena, 'heroi_parado_0');
+    this.arma = cena.add.image(0, 0, `arma_${dados.arma.id}`).setOrigin(0.1, 0.5);
+  }
+
+  atacar(): void {
+    this.ataque = DURACAO_ATAQUE;
+  }
+
+  atualizar(dados: DadosHeroi, dt: number): void {
+    this.relogio += dt;
+    this.ataque = Math.max(0, this.ataque - dt);
+    this.posicionar(dados.x, dados.y, dados.lado, dt);
+
+    const quadro = dados.andando
+      ? `heroi_andar_${Math.floor(this.relogio * 10) % 4}`
+      : `heroi_parado_${Math.floor(this.relogio * 2) % 2}`;
+    this.corpo.setTexture(quadro);
+
+    const caido = dados.caido > 0;
+    this.corpo.setAngle(caido ? -90 * dados.lado : 0);
+    this.arma.setVisible(!caido);
+    // Em repouso a lâmina aponta para trás e para baixo; no golpe, varre de cima para baixo.
+    const avanco = 1 - this.ataque / DURACAO_ATAQUE;
+    const giro = this.ataque > 0 ? -110 + 170 * avanco : 35;
+    this.arma
+      .setPosition(this.corpo.x + 7 * dados.lado, this.corpo.y - 13)
+      .setOrigin(dados.lado > 0 ? 0.1 : 0.9, 0.5)
+      .setFlipX(dados.lado < 0)
+      .setAngle(giro * dados.lado)
+      .setDepth(this.corpo.depth + 0.1);
+  }
+}

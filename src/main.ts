@@ -1,0 +1,45 @@
+import Phaser from 'phaser';
+import { Carregar } from './cenas/Carregar';
+import { Interface } from './cenas/Interface';
+import { Jogo } from './cenas/Jogo';
+import { medirTela } from './tela';
+
+const tela = medirTela();
+
+const jogo = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'jogo',
+  backgroundColor: '#1b1626',
+  pixelArt: true,
+  scale: {
+    mode: Phaser.Scale.NONE,
+    width: tela.largura,
+    height: tela.altura,
+    zoom: 1 / tela.densidade,
+  },
+  // O toque é tratado em ui/controle.ts; o som chega na Fase 3.
+  input: { mouse: false, touch: false, keyboard: false },
+  audio: { noAudio: true },
+  scene: [Carregar, Jogo, Interface],
+});
+
+// A barra do navegador aparece e some, então a altura muda durante o jogo.
+let espera = 0;
+function reajustar(): void {
+  cancelAnimationFrame(espera);
+  espera = requestAnimationFrame(() => {
+    const nova = medirTela();
+    if (nova.largura === jogo.scale.width && nova.altura === jogo.scale.height) return;
+    jogo.scale.setZoom(1 / nova.densidade);
+    jogo.scale.resize(nova.largura, nova.altura);
+  });
+}
+window.addEventListener('resize', reajustar);
+window.visualViewport?.addEventListener('resize', reajustar);
+
+// Impede o navegador de rolar, dar zoom ou voltar a página no meio da luta.
+for (const evento of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu']) {
+  document.addEventListener(evento, (e) => e.preventDefault(), { passive: false });
+}
+
+if (import.meta.env.DEV) Object.assign(window, { jogo });
