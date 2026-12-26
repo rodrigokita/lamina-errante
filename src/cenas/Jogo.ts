@@ -14,7 +14,7 @@ import { criarMundo, inimigosAqui, salaAtual, type Evento, type Mundo } from '..
 import { passagemAberta } from '../sistemas/mapa';
 import { atualizar, renascer } from '../sistemas/mundo';
 import { guardar, restaurar, type Salvamento } from '../sistemas/salvar';
-import { medirTela, type Tela } from '../tela';
+import { encaixar, medirTela, type Tela } from '../tela';
 import { mostrarFalas, temConversa } from '../ui/Dialogo';
 import { avisar, temModal } from '../ui/dom';
 import { Controle } from '../ui/controle';
@@ -54,7 +54,12 @@ export class Jogo extends Phaser.Scene {
     this.mundo = partida.salvo ? restaurar(partida.salvo, agora, Math.random) : criarMundo(agora, Math.random);
     this.controle = new Controle(document.getElementById('jogo')!);
 
-    this.cameras.main.setOrigin(0, 0).setRoundPixels(true).setBackgroundColor('#4fb4ee');
+    this.cameras.main.setOrigin(0, 0).setRoundPixels(false).setBackgroundColor('#4fb4ee');
+    // O arredondamento da Phaser prende a câmera em pixels do mundo e o cenário anda aos trancos.
+    // Aqui só o resultado final é arredondado, em pixels reais.
+    this.cameras.main.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, (camera: Phaser.Cameras.Scene2D.Camera) => {
+      (camera as unknown as { renderRoundPixels: boolean }).renderRoundPixels = true;
+    });
     this.add.image(0, 0, 'fundo_ceu').setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
     this.perigo = this.add.graphics().setDepth(-5);
     this.heroi = new Heroi(this);
@@ -115,7 +120,8 @@ export class Jogo extends Phaser.Scene {
   /** Posição do mundo em pixels reais da tela. */
   naTela(x: number, y: number): { x: number; y: number } {
     const { scrollX, scrollY } = this.cameras.main;
-    return { x: (x - scrollX) * this.tela.escala, y: (y - scrollY) * this.tela.escala };
+    const { escala } = this.tela;
+    return { x: Math.round(x * escala) - Math.round(scrollX * escala), y: Math.round(y * escala) - Math.round(scrollY * escala) };
   }
 
   progresso(): Salvamento {
@@ -176,11 +182,13 @@ export class Jogo extends Phaser.Scene {
   private seguirHeroi(): void {
     const { heroi } = this.mundo;
     const sala = salaAtual(this.mundo);
-    const largura = this.tela.largura / this.tela.escala;
-    const altura = this.tela.altura / this.tela.escala;
-    const x = limitar(Math.round(heroi.x - largura / 2), 0, Math.max(0, Math.floor(sala.largura - largura)));
+    const { escala } = this.tela;
+    const largura = this.tela.largura / escala;
+    const altura = this.tela.altura / escala;
+    // Metade da tela fica encaixada à parte, para o herói não tremer em relação à câmera.
+    const x = limitar(encaixar(heroi.x, escala) - encaixar(largura / 2, escala), 0, Math.max(0, Math.floor(sala.largura - largura)));
     const sobra = Math.floor(sala.altura - altura);
-    const y = limitar(Math.round(heroi.y - altura * 0.5), Math.min(0, sobra), Math.max(0, sobra));
+    const y = limitar(encaixar(heroi.y, escala) - encaixar(altura / 2, escala), Math.min(0, sobra), Math.max(0, sobra));
     this.cameras.main.setScroll(x, sobra < 0 ? sobra : y);
   }
 
@@ -259,7 +267,8 @@ export class Jogo extends Phaser.Scene {
       case 'golpe':
         this.inimigos[evento.inimigo].piscar();
         this.soltarFaiscas(evento.x, evento.y - 18, evento.critico ? 10 : 5);
-        if (evento.critico) this.congelado = PARADA_CRITICO;
+        // Correndo, a pausa pareceria uma travada.
+        if (evento.critico && !this.mundo.heroi.andando) this.congelado = PARADA_CRITICO;
         break;
       case 'morte':
         this.soltarLuzes(evento.x, evento.y - 18, evento.premio ? 0xffffff : 0xffcf5c);
