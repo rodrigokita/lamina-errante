@@ -3,14 +3,16 @@ import { apagar, gravar } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { INICIO_DO_CORTE } from '../arte/personagens';
 import { ARMAS } from '../dados/armas';
+import type { IdRegiao } from '../dados/regioes';
 import { BALANCO, LENTO } from '../dados/balanceamento';
-import { CHEFE, INIMIGOS } from '../dados/inimigos';
-import { FALAS, TEXTOS } from '../dados/textos';
-import { ArmaFlutuante } from '../entidades/ArmaFlutuante';
+import { INIMIGOS, RAIO_PANCADA } from '../dados/inimigos';
+import { FALAS, FALAS_DA_SALA, TEXTOS } from '../dados/textos';
+import { ArmaFlutuante, HORA_DA_QUEDA } from '../entidades/ArmaFlutuante';
 import { Heroi } from '../entidades/Heroi';
 import { Inimigo } from '../entidades/Inimigo';
 import { limitar } from '../sistemas/espaco';
-import { criarMundo, inimigosAqui, salaAtual, type Evento, type Mundo } from '../sistemas/estado';
+import { criarMundo, inimigosAqui, regiaoAtual, salaAtual, type Evento, type Mundo } from '../sistemas/estado';
+import { emLinha } from '../sistemas/inimigos';
 import { passagemAberta } from '../sistemas/mapa';
 import { atualizar, renascer } from '../sistemas/mundo';
 import { guardar, restaurar, type Salvamento } from '../sistemas/salvar';
@@ -31,6 +33,8 @@ const PASSO_MAXIMO = 0.05;
 const SALVAR_A_CADA = 10;
 /** Segundos entre uma nuvenzinha de poeira e outra na corrida. */
 const ESPACO_DA_POEIRA = 0.2;
+const MUSICA = { 1: 'vale', 2: 'campos' } as const satisfies Record<IdRegiao, string>;
+const NO_VENTO: Record<IdRegiao, string> = { 1: 'petala', 2: 'semente' };
 
 export class Jogo extends Phaser.Scene {
   mundo!: Mundo;
@@ -39,6 +43,8 @@ export class Jogo extends Phaser.Scene {
   private heroi!: Heroi;
   private inimigos: Inimigo[] = [];
   private flutuantes: (ArmaFlutuante | null)[] = [];
+  private ceu!: Phaser.GameObjects.Image;
+  private regiao: IdRegiao = 1;
   private fundo: Phaser.GameObjects.Image[] = [];
   private passagens: Phaser.GameObjects.GameObject[] = [];
   private brilho!: Phaser.GameObjects.Image;
@@ -73,7 +79,7 @@ export class Jogo extends Phaser.Scene {
     this.cameras.main.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, (camera: Phaser.Cameras.Scene2D.Camera) => {
       (camera as unknown as { renderRoundPixels: boolean }).renderRoundPixels = true;
     });
-    this.add.image(0, 0, 'fundo_ceu').setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
+    this.ceu = this.add.image(0, 0, 'fundo_ceu_1').setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
     this.perigo = this.add.graphics().setDepth(-5);
     this.papel = this.add.container(0, 0).setScrollFactor(0).setDepth(CAMADA_SILHUETA - 500).setVisible(false);
     this.petalas = new Petalas(this);
@@ -95,9 +101,9 @@ export class Jogo extends Phaser.Scene {
     this.escolherClima();
     if (partida.acabouDeAcordar) {
       this.salvar();
-      void mostrarFalas(FALAS.acordar).then(() => mostrarFaixa(this.mundo.regiao));
+      void mostrarFalas(FALAS.acordar).then(() => mostrarFaixa(regiaoAtual(this.mundo)));
     } else {
-      mostrarFaixa(this.mundo.regiao);
+      mostrarFaixa(regiaoAtual(this.mundo));
     }
   }
 
@@ -273,6 +279,9 @@ export class Jogo extends Phaser.Scene {
     for (const inimigo of this.inimigos) inimigo.destruir();
     const id = this.mundo.sala;
     const sala = salaAtual(this.mundo);
+    this.regiao = sala.regiao;
+    this.ceu.setTexture(`fundo_ceu_${sala.regiao}`);
+    this.petalas.trocar(NO_VENTO[sala.regiao]);
     const por = (nome: string, y: number, movimento: number, camada: number) =>
       this.add.image(0, y, `${nome}_${id}`).setOrigin(0).setScrollFactor(movimento, 1).setDepth(camada);
     this.brilho = por('agua_brilho', sala.chaoBase + 24, 1, -6);
@@ -313,21 +322,22 @@ export class Jogo extends Phaser.Scene {
   private desenharPerigo(): void {
     this.perigo.clear();
     for (const inimigo of inimigosAqui(this.mundo)) {
-      const g = inimigo.golpeChefe;
-      if (!g || inimigo.estado !== 'preparar') continue;
-      const cheio = 1 - inimigo.tempo / g.preparo;
-      if (g.jeito === 'giro') {
-        const d = INIMIGOS[inimigo.especie].alcanceGolpe * 2;
-        this.perigo.fillStyle(0xd2232a, 0.25).fillEllipse(g.de.x, g.de.y, d, d / 1.5, 40);
-        this.perigo.lineStyle(2, 0xff5a52, 0.9).strokeEllipse(g.de.x, g.de.y, d, d / 1.5, 40);
-        this.perigo.fillStyle(0xd2232a, 0.35).fillEllipse(g.de.x, g.de.y, d * cheio, (d / 1.5) * cheio, 40);
-      } else {
-        const { de, ate } = g;
-        const grossura = CHEFE.investidaLargura * 1.7;
+      const g = inimigo.golpeAvisado;
+      // No salto a área continua marcada até ele cair.
+      if (!g || (inimigo.estado !== 'preparar' && g.jeito !== 'salto')) continue;
+      const cheio = inimigo.estado === 'preparar' ? 1 - inimigo.tempo / g.preparo : 1;
+      const { de, ate, raio } = g;
+      if (emLinha(g.jeito)) {
+        const grossura = raio * 1.7;
         this.perigo.lineStyle(grossura, 0xd2232a, 0.28).lineBetween(de.x, de.y, ate.x, ate.y);
         this.perigo
           .lineStyle(grossura, 0xd2232a, 0.38)
           .lineBetween(de.x, de.y, de.x + (ate.x - de.x) * cheio, de.y + (ate.y - de.y) * cheio);
+      } else {
+        const d = raio * 2;
+        this.perigo.fillStyle(0xd2232a, 0.25).fillEllipse(ate.x, ate.y, d, d / 1.5, 40);
+        this.perigo.lineStyle(2, 0xff5a52, 0.9).strokeEllipse(ate.x, ate.y, d, d / 1.5, 40);
+        this.perigo.fillStyle(0xd2232a, 0.35).fillEllipse(ate.x, ate.y, d * cheio, (d / 1.5) * cheio, 40);
       }
     }
   }
@@ -337,9 +347,8 @@ export class Jogo extends Phaser.Scene {
       case 'ataque':
         tocar(ARMAS[evento.arma].tipo);
         if (evento.espaco === 0) this.heroi.atacar();
-        else this.flutuantes[evento.espaco]?.atacar(evento.angulo, ARMAS[evento.arma].alcance);
-        if (ARMAS[evento.arma].forma.jeito === 'arco') this.mostrarArco(evento.x, evento.y, evento.angulo);
-        else this.mostrarRisco(evento.x, evento.y, evento.angulo, ARMAS[evento.arma].alcance);
+        else this.flutuantes[evento.espaco]?.atacar(evento.angulo, evento.alvo);
+        this.mostrarGolpe(evento);
         break;
       case 'golpe':
         this.inimigos[evento.inimigo].piscar();
@@ -355,7 +364,7 @@ export class Jogo extends Phaser.Scene {
         this.lento = LENTO.duracao;
         this.comecarSilhueta();
         tocar('vitoria');
-        escolherMusica('vale');
+        escolherMusica(MUSICA[this.regiao]);
         this.soltarFaiscas(this.mundo.heroi.x, this.mundo.heroi.y - 30, 16);
         this.montarArmas();
         this.montarPassagens();
@@ -369,21 +378,30 @@ export class Jogo extends Phaser.Scene {
         break;
       case 'heroiCaiu':
         tocar('queda');
-        escolherMusica('vale');
+        escolherMusica(MUSICA[this.regiao]);
         break;
       case 'chefeGolpeou':
-        tocar(evento.jeito === 'giro' ? 'chefe' : 'investida');
-        if (evento.jeito === 'giro' && preferencias.tremor) this.balanco = BALANCO.duracao;
+        tocar(evento.jeito === 'investida' ? 'investida' : 'chefe');
+        if (evento.jeito !== 'investida' && preferencias.tremor) this.balanco = BALANCO.duracao;
         break;
-      case 'mudouSala':
+      case 'inimigoGolpeou':
+        tocar(evento.jeito === 'pancada' ? 'pancada' : 'perfuracao');
+        if (evento.jeito === 'pancada') this.mostrarOnda(evento.x, evento.y, RAIO_PANCADA);
+        break;
+      case 'mudouSala': {
+        const regiaoAntes = this.regiao;
         this.montarSala();
         this.seguirHeroi();
         this.cameras.main.fadeIn(220, 27, 22, 38);
         tocar('passagem');
         this.escolherClima();
         this.salvar();
-        if (evento.sala === '1-4' && evento.primeiraVez) void mostrarFalas(FALAS.chefe);
+        if (this.regiao !== regiaoAntes) telas().querySelector('.faixa')?.remove();
+        const falas = evento.primeiraVez ? FALAS_DA_SALA[evento.sala] : undefined;
+        const conversa = falas ? mostrarFalas(falas) : Promise.resolve();
+        if (this.regiao !== regiaoAntes) void conversa.then(() => mostrarFaixa(regiaoAtual(this.mundo)));
         break;
+      }
     }
   }
 
@@ -391,7 +409,29 @@ export class Jogo extends Phaser.Scene {
     const chefe = inimigosAqui(this.mundo).some(
       (i) => INIMIGOS[i.especie].comportamento === 'chefe' && i.estado !== 'morto',
     );
-    escolherMusica(chefe ? 'chefe' : 'vale');
+    escolherMusica(chefe ? 'chefe' : MUSICA[this.regiao]);
+  }
+
+  private mostrarGolpe({ arma, x, y, angulo, alvo }: Extract<Evento, { tipo: 'ataque' }>): void {
+    const { forma, alcance } = ARMAS[arma];
+    if (forma.jeito === 'arco') this.mostrarArco(x, y, angulo);
+    else if (forma.jeito === 'linha') this.mostrarRisco(x, y, angulo, alcance);
+    else this.mostrarOnda(alvo.x, alvo.y, forma.raio, HORA_DA_QUEDA * 1000);
+  }
+
+  /** Anel de poeira de quem bate no chão. */
+  private mostrarOnda(x: number, y: number, raio: number, atraso = 0): void {
+    const onda = this.add.ellipse(x, y, raio * 2, (raio * 2) / 1.5).setStrokeStyle(2, 0xffffff, 0.9).setScale(0.25).setDepth(2).setVisible(false);
+    this.tweens.add({
+      targets: onda,
+      scale: 1,
+      alpha: 0,
+      delay: atraso,
+      duration: 260,
+      ease: 'Quad.out',
+      onStart: () => onda.setVisible(true),
+      onComplete: () => onda.destroy(),
+    });
   }
 
   private mostrarArco(x: number, y: number, direcao: number): void {

@@ -5,7 +5,7 @@ import { ORDEM_SALAS, REGIAO_1, SALAS, SANTUARIO } from '../src/dados/regioes';
 import { absorver, sortearPremio } from '../src/sistemas/absorcao';
 import { dpsDoHeroi, equipar, ganharCopia, golpeDaArma } from '../src/sistemas/armas';
 import { dentroDaLinha, distancia, vetorDoControle } from '../src/sistemas/espaco';
-import { criarMundo, inimigosAqui } from '../src/sistemas/estado';
+import { criarMundo, espacoCom, inimigosAqui } from '../src/sistemas/estado';
 import { bandeiras } from '../src/sistemas/mapa';
 import { atualizar } from '../src/sistemas/mundo';
 import { mundoCom, PARADO, PASSO, rodar, semCritico } from './apoio';
@@ -89,7 +89,7 @@ describe('armas', () => {
     ganharCopia(heroi, 'espadaRetaComum');
     expect(heroi.espacos.map((e) => e.arma)).toEqual(['laminaCurvaComum']);
     expect(equipar(heroi, 'espadaRetaComum', 1)).toBe(false);
-    heroi.espacos.push({ arma: 'espadaRetaComum', recarga: 0 });
+    heroi.espacos.push(espacoCom('espadaRetaComum'));
     expect(equipar(heroi, 'espadaRetaComum', 0)).toBe(true);
     expect(heroi.espacos.map((e) => e.arma)).toEqual(['espadaRetaComum', 'laminaCurvaComum']);
   });

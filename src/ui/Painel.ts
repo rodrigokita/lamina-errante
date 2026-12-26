@@ -7,8 +7,10 @@ import { imagem } from './imagens';
 const LINHAS: [string, (heroi: Heroi) => number][] = [
   ['icone_vida', (h) => h.atributos.vida],
   ['icone_regeneracao', (h) => h.atributos.regeneracao],
-  ['icone_corte', (h) => h.atributos.dano.corte],
   ['icone_defesa', (h) => h.atributos.defesa.corte],
+  ['icone_corte', (h) => h.atributos.dano.corte],
+  ['icone_perfuracao', (h) => h.atributos.dano.perfuracao],
+  ['icone_impacto', (h) => h.atributos.dano.impacto],
 ];
 
 /** Retrato, nome e atributos do herói no canto de cima. */
@@ -20,13 +22,16 @@ export class Painel {
     const retrato = criar('div', 'moldura');
     retrato.append(imagem('retrato_heroi', 2));
     painel.append(retrato, criar('strong', '', TEXTOS.heroi));
-    this.valores = LINHAS.map(([icone, ler]) => {
+    const defesas = criar('div', 'fila');
+    const danos = criar('div', 'fila');
+    this.valores = LINHAS.map(([icone, ler], i) => {
       const texto = criar('span');
       const linha = criar('div', 'atributo');
       linha.append(imagem(icone, 1.3), texto);
-      painel.append(linha);
+      (i === 0 ? painel : i < 3 ? defesas : danos).append(linha);
       return { ler, texto };
     });
+    painel.append(defesas, danos);
     telas().append(painel);
   }
 

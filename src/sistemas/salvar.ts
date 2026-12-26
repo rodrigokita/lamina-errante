@@ -1,12 +1,13 @@
 /** Transforma o jogo em texto e de volta. Quem grava no aparelho é `armazem.ts`. */
-import { ARMAS, ESPACOS_DE_ARMA, type IdArma } from '../dados/armas';
+import { ARMAS, ESPACOS_DE_ARMA, EVOLUCAO, type IdArma } from '../dados/armas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
 import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
-import { ORDEM_SALAS, SALA_INICIAL, SANTUARIO, type IdSala } from '../dados/regioes';
+import { ORDEM_SALAS, santuarioDe, type IdSala } from '../dados/regioes';
 import type { Atributos, PorTipo } from '../dados/tipos';
-import { criarMundo, prenderNoChao, salaAtual, type Mundo, type Sorte } from './estado';
+import { criarMundo, espacoCom, prenderNoChao, salaAtual, type Mundo, type Sorte } from './estado';
 
-export const VERSAO = 1;
+/** A versão 1 não tinha estrelas nem espaços presos. */
+export const VERSAO = 2;
 const PREFIXO = 'LAMINA';
 
 export interface Salvamento {
@@ -22,6 +23,9 @@ export interface Salvamento {
   armas: Partial<Record<IdArma, number>>;
   /** Um item por espaço aberto. */
   espacos: (IdArma | null)[];
+  estrelas: Partial<Record<IdArma, number>>;
+  /** Espaços que a melhor combinação não troca. */
+  fixos: boolean[];
   chefesVencidos: IdInimigo[];
   salasVisitadas: IdSala[];
   /** Quem está morto e quando volta. */
@@ -31,6 +35,7 @@ export interface Salvamento {
 export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
   const { heroi } = mundo;
   const caido = heroi.caido > 0;
+  const santuario = santuarioDe(mundo.sala);
   const mortos: Record<string, number> = {};
   for (const inimigo of Object.values(mundo.inimigos).flat()) {
     if (inimigo.estado === 'morto') mortos[inimigo.id] = inimigo.voltaEm;
@@ -41,13 +46,15 @@ export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
     jogado: mundo.jogado,
     introVista,
     // Fechou o jogo caído: abre de novo já no santuário.
-    sala: caido ? SALA_INICIAL : mundo.sala,
-    x: caido ? SANTUARIO.x : heroi.x,
-    y: caido ? SANTUARIO.y : heroi.y,
+    sala: caido ? santuario.sala : mundo.sala,
+    x: caido ? santuario.x : heroi.x,
+    y: caido ? santuario.y : heroi.y,
     vida: caido ? heroi.atributos.vida : heroi.vida,
     atributos: structuredClone(heroi.atributos),
     armas: { ...heroi.armas },
     espacos: heroi.espacos.map((e) => e.arma),
+    estrelas: { ...heroi.estrelas },
+    fixos: heroi.espacos.map((e) => e.fixo),
     chefesVencidos: [...mundo.chefesVencidos],
     salasVisitadas: [...mundo.salasVisitadas],
     mortos,
@@ -67,7 +74,8 @@ export function restaurar(salvo: Salvamento, agora: number, sorte: Sorte): Mundo
   heroi.atributos = structuredClone(salvo.atributos);
   heroi.vida = Math.min(salvo.vida, salvo.atributos.vida);
   heroi.armas = { ...salvo.armas };
-  heroi.espacos = salvo.espacos.map((arma) => ({ arma, recarga: 0 }));
+  heroi.estrelas = { ...salvo.estrelas };
+  heroi.espacos = salvo.espacos.map((arma, i) => espacoCom(arma, salvo.fixos[i]));
   for (const inimigo of Object.values(mundo.inimigos).flat()) {
     const voltaEm = salvo.mortos[inimigo.id];
     if (voltaEm === undefined || voltaEm <= agora) continue;
@@ -81,8 +89,7 @@ export function restaurar(salvo: Salvamento, agora: number, sorte: Sorte): Mundo
 /** Confere tudo antes de aceitar. Devolve nulo se o progresso não servir. */
 export function conferir(bruto: unknown): Salvamento | null {
   if (!objeto(bruto)) return null;
-  // Quando o formato mudar, converter aqui o progresso das versões antigas.
-  if (bruto.versao !== VERSAO) return null;
+  if (bruto.versao !== 1 && bruto.versao !== VERSAO) return null;
 
   const atributos = lerAtributos(bruto.atributos);
   const { armas, espacos, sala, mortos } = bruto;
@@ -100,6 +107,14 @@ export function conferir(bruto: unknown): Salvamento | null {
   );
   if (espacosCertos.every((e) => e === null)) return null;
 
+  const estrelas: Salvamento['estrelas'] = {};
+  if (objeto(bruto.estrelas)) {
+    for (const [id, n] of Object.entries(bruto.estrelas)) {
+      if (ehArma(id) && armasCertas[id] && positivo(n) && n > 0) estrelas[id] = Math.min(Math.floor(n), EVOLUCAO.maximo);
+    }
+  }
+  const fixos = lista(bruto.fixos);
+
   return {
     versao: VERSAO,
     salvoEm: bruto.salvoEm,
@@ -112,6 +127,8 @@ export function conferir(bruto: unknown): Salvamento | null {
     atributos,
     armas: armasCertas,
     espacos: espacosCertos,
+    estrelas,
+    fixos: espacosCertos.map((arma, i) => arma !== null && fixos[i] === true),
     chefesVencidos: lista(bruto.chefesVencidos).filter(ehInimigo),
     salasVisitadas: lista(bruto.salasVisitadas).filter(ehSala),
     mortos: Object.fromEntries(

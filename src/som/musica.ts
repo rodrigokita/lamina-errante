@@ -13,7 +13,9 @@ interface Tema {
   tambor: Linha | null;
 }
 
-const TEMAS: Record<'vale' | 'chefe', Tema> = {
+export type Clima = 'vale' | 'campos' | 'chefe';
+
+const TEMAS: Record<Clima, Tema> = {
   vale: {
     tempo: 0.36,
     escala: [0, 2, 5, 7, 9],
@@ -32,6 +34,27 @@ const TEMAS: Record<'vale' | 'chefe', Tema> = {
       [0, null, null, 3, null, null, null, null],
       [-2, null, null, null, 1, null, null, null],
       [-1, null, null, 2, null, null, null, null],
+    ],
+    tambor: null,
+  },
+  campos: {
+    tempo: 0.3,
+    escala: [0, 2, 3, 7, 9],
+    melodia: [
+      [5, null, 6, 7, null, 8, null, null],
+      [7, null, null, 6, 5, null, null, null],
+      [8, null, 9, null, 10, null, 9, 8],
+      [7, null, null, null, null, null, null, null],
+      [6, null, 7, 6, null, 5, null, 3],
+      [5, null, null, 6, 7, null, null, null],
+      [8, null, 7, null, 6, null, 5, null],
+      [5, null, null, null, null, null, null, null],
+    ],
+    baixo: [
+      [0, null, null, 2, null, null, 3, null],
+      [0, null, null, 3, null, null, null, null],
+      [-1, null, null, 1, null, null, 3, null],
+      [-2, null, null, 0, null, null, null, null],
     ],
     tambor: null,
   },
@@ -60,7 +83,7 @@ const ADIANTADO = 0.9;
 const VOLUME = 0.3;
 
 export class Musica {
-  static clima: 'vale' | 'chefe' = 'vale';
+  static clima: Clima = 'vale';
   private readonly saida: GainNode;
   private readonly cordas = new Map<number, AudioBuffer>();
   private relogio: ReturnType<typeof setInterval> | null = null;

@@ -2,13 +2,38 @@ import type { TipoDano } from './tipos';
 
 export type Raridade = 'comum' | 'incomum' | 'raro' | 'epico' | 'lendario' | 'mitico';
 
-export const RARIDADES: Record<Raridade, { nome: string; cor: string }> = {
-  comum: { nome: 'Comum', cor: '#8d8a94' },
-  incomum: { nome: 'Incomum', cor: '#4f9e58' },
-  raro: { nome: 'Raro', cor: '#3f78c9' },
-  epico: { nome: 'Épico', cor: '#8a4fc4' },
-  lendario: { nome: 'Lendário', cor: '#d19a2e' },
-  mitico: { nome: 'Mítico', cor: '#c23a3a' },
+/** `copias` é quanto precisa juntar para evoluir. O plano pedia o dobro: levaria horas até ver a primeira estrela. */
+export const RARIDADES: Record<Raridade, { nome: string; cor: string; copias: number }> = {
+  comum: { nome: 'Comum', cor: '#8d8a94', copias: 30 },
+  incomum: { nome: 'Incomum', cor: '#4f9e58', copias: 25 },
+  raro: { nome: 'Raro', cor: '#3f78c9', copias: 20 },
+  epico: { nome: 'Épico', cor: '#8a4fc4', copias: 15 },
+  lendario: { nome: 'Lendário', cor: '#d19a2e', copias: 10 },
+  mitico: { nome: 'Mítico', cor: '#c23a3a', copias: 5 },
+};
+
+/**
+ * A estrela gasta só metade das cópias pedidas. No plano gastava quase todas,
+ * e a arma saía muito mais fraca do que entrou.
+ */
+export const EVOLUCAO = { maximo: 5, multiplicador: 2.5, parteGasta: 0.5 };
+
+export type IdHabilidade = 'sede' | 'ritmo' | 'tremor' | 'olhoClinico' | 'eco';
+
+export const HABILIDADES: Record<IdHabilidade, { nome: string; efeito: string }> = {
+  sede: { nome: 'Sede', efeito: 'Golpe crítico tem 10% de chance de curar 9% da vida.' },
+  ritmo: { nome: 'Ritmo', efeito: 'Cada ataque deixa esta arma 5% mais rápida, até 10 vezes, por 30 s.' },
+  tremor: { nome: 'Tremor', efeito: 'Deixa o inimigo tonto por 0,5 s. Chefes só ficam lentos.' },
+  olhoClinico: { nome: 'Olho Clínico', efeito: '+25% de dano em quem é fraco a este tipo.' },
+  eco: { nome: 'Eco', efeito: '15% de chance de repetir o golpe com metade do dano.' },
+};
+
+export const EFEITO_HABILIDADE = {
+  sede: { chance: 0.1, cura: 0.09 },
+  ritmo: { porAtaque: 0.05, maximo: 10, duracao: 30 },
+  tremor: { duracao: 0.5, lentidaoDoChefe: 0.5 },
+  olhoClinico: { bonus: 0.25 },
+  eco: { chance: 0.15, dano: 0.5 },
 };
 
 export interface DadosArma {
@@ -20,31 +45,32 @@ export interface DadosArma {
   recarga: number;
   /** Distância em pixels do mundo. */
   alcance: number;
-  /** Arco pega vários em volta; linha atravessa quem estiver na frente. */
-  forma: { jeito: 'arco'; meioArco: number } | { jeito: 'linha'; meiaLargura: number };
+  /** Arco pega vários em volta; linha atravessa quem estiver na frente; queda cai em cima do alvo. */
+  forma:
+    | { jeito: 'arco'; meioArco: number }
+    | { jeito: 'linha'; meiaLargura: number }
+    | { jeito: 'queda'; raio: number };
+  /** Abre na primeira estrela. */
+  habilidade: IdHabilidade;
 }
 
-export type IdArma = 'laminaCurvaComum' | 'espadaRetaComum';
+const CURVA = { tipo: 'corte', recarga: 1, alcance: 38, forma: { jeito: 'arco', meioArco: 80 } } as const;
+const RETA = { tipo: 'perfuracao', recarga: 1.3, alcance: 70, forma: { jeito: 'linha', meiaLargura: 12 } } as const;
+const LARGA = { tipo: 'impacto', recarga: 1.8, alcance: 60, forma: { jeito: 'queda', raio: 34 } } as const;
+
+export type IdArma =
+  | 'laminaCurvaComum'
+  | 'espadaRetaComum'
+  | 'laminaCurvaIncomum'
+  | 'espadaRetaIncomum'
+  | 'espadaLargaIncomum';
 
 export const ARMAS: Record<IdArma, DadosArma> = {
-  laminaCurvaComum: {
-    nome: 'Lâmina Curva',
-    raridade: 'comum',
-    tipo: 'corte',
-    danoPorCopia: 10,
-    recarga: 1,
-    alcance: 38,
-    forma: { jeito: 'arco', meioArco: 80 },
-  },
-  espadaRetaComum: {
-    nome: 'Espada Reta',
-    raridade: 'comum',
-    tipo: 'perfuracao',
-    danoPorCopia: 13,
-    recarga: 1.3,
-    alcance: 70,
-    forma: { jeito: 'linha', meiaLargura: 12 },
-  },
+  laminaCurvaComum: { ...CURVA, nome: 'Lâmina Curva', raridade: 'comum', danoPorCopia: 10, habilidade: 'ritmo' },
+  espadaRetaComum: { ...RETA, nome: 'Espada Reta', raridade: 'comum', danoPorCopia: 13, habilidade: 'olhoClinico' },
+  laminaCurvaIncomum: { ...CURVA, nome: 'Foice de Jade', raridade: 'incomum', danoPorCopia: 40, habilidade: 'sede' },
+  espadaRetaIncomum: { ...RETA, nome: 'Ferrão do Brejo', raridade: 'incomum', danoPorCopia: 52, habilidade: 'eco' },
+  espadaLargaIncomum: { ...LARGA, nome: 'Espada Larga', raridade: 'incomum', danoPorCopia: 72, habilidade: 'tremor' },
 };
 
 /** Espaços da barra de baixo e como cada um abre. */

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { chaoPorQuadro, DURACAO_GOLPE, GOLPE, maoDaArma, poseDoGolpe, QUADROS } from '../arte/personagens';
+import { ARMAS } from '../dados/armas';
 import { HEROI } from '../dados/balanceamento';
 import type { Heroi as DadosHeroi } from '../sistemas/estado';
 import { Boneco } from './Boneco';
@@ -7,6 +8,8 @@ import { Boneco } from './Boneco';
 /** Lâmina baixa, para trás do corpo. */
 const GIRO_PARADO = 152;
 const GIRO_CORRENDO = 172;
+/** Espada reta: a lâmina vai de ponta, sem rodar. */
+const GIRO_ESTOCADA = [-14, -4, 0, 0, 30];
 
 export class Heroi extends Boneco {
   private readonly arma: Phaser.GameObjects.Image;
@@ -39,7 +42,9 @@ export class Heroi extends Boneco {
     const naMao = dados.espacos[0].arma;
     this.arma.clearTint().setVisible(!caido && naMao !== null);
     if (naMao) this.arma.setTexture(`arma_${naMao}`);
-    const giro = this.ataque > 0 ? GOLPE[this.poseGolpe()].giro : dados.andando ? GIRO_CORRENDO : GIRO_PARADO;
+    const golpe = this.poseGolpe();
+    const giroDoGolpe = naMao && ARMAS[naMao].forma.jeito === 'linha' ? GIRO_ESTOCADA[golpe] : GOLPE[golpe].giro;
+    const giro = this.ataque > 0 ? giroDoGolpe : dados.andando ? GIRO_CORRENDO : GIRO_PARADO;
     this.segurar(this.arma, maoDaArma(quadro), giro, dados.lado);
   }
 

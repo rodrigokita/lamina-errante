@@ -1,10 +1,10 @@
 /** O estado do jogo inteiro, sem nada de desenho. */
 import type { IdArma } from '../dados/armas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
-import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
+import { INIMIGOS, type IdInimigo, type Jeito } from '../dados/inimigos';
 import {
   ORDEM_SALAS,
-  REGIAO_1,
+  REGIOES,
   SALA_INICIAL,
   SALAS,
   SANTUARIO,
@@ -26,13 +26,16 @@ export type EstadoInimigo =
   | 'voltar'
   | 'morto';
 
-export interface GolpeDoChefe {
-  jeito: 'giro' | 'investida';
+/** Golpe com aviso no chão. */
+export interface GolpeAvisado {
+  jeito: Jeito;
   de: Ponto;
+  /** Fim da faixa ou centro da área. */
   ate: Ponto;
+  /** Raio da área ou meia largura da faixa. */
+  raio: number;
   /** Duração do aviso, para a tela encher a área vermelha. */
   preparo: number;
-  jaFeriu: boolean;
 }
 
 export interface Inimigo {
@@ -55,15 +58,21 @@ export interface Inimigo {
   tempo: number;
   /** Momento do relógio em que volta, quando morto. */
   voltaEm: number;
-  golpeChefe: GolpeDoChefe | null;
+  golpeAvisado: GolpeAvisado | null;
+  /** Segundos de tontura que faltam. */
+  tonto: number;
 }
 
 export interface EspacoArma {
   arma: IdArma | null;
   recarga: number;
+  /** Preso pelo jogador: a melhor combinação não troca. */
+  fixo: boolean;
+  /** Habilidade Ritmo: ataques acumulados e segundos que faltam. */
+  ritmo: { vezes: number; resta: number };
 }
 
-export type Dica = 'parado' | 'fraco' | 'chefe';
+export type Dica = 'parado' | 'fraco' | 'tipo' | 'chefe';
 
 export interface Heroi {
   x: number;
@@ -74,6 +83,8 @@ export interface Heroi {
   atributos: Atributos;
   /** Quantas cópias tem de cada arma. */
   armas: Partial<Record<IdArma, number>>;
+  /** Estrelas de cada arma evoluída. */
+  estrelas: Partial<Record<IdArma, number>>;
   /** Só os espaços já abertos. */
   espacos: EspacoArma[];
   tempoRegeneracao: number;
@@ -82,10 +93,12 @@ export interface Heroi {
   /** Golpes levados nesta vida, para escolher a dica. */
   golpesParado: number;
   golpesAndando: number;
+  /** Golpes dados nesta vida, e quantos o inimigo resistiu. */
+  golpesDados: number;
+  golpesResistidos: number;
 }
 
 export interface Mundo {
-  regiao: DadosRegiao;
   salas: Record<IdSala, DadosSala>;
   sala: IdSala;
   heroi: Heroi;
@@ -101,11 +114,13 @@ export interface Mundo {
 }
 
 export type Evento =
-  | { tipo: 'ataque'; espaco: number; arma: IdArma; x: number; y: number; angulo: number }
+  | { tipo: 'ataque'; espaco: number; arma: IdArma; x: number; y: number; angulo: number; alvo: Ponto }
   | { tipo: 'golpe'; inimigo: number; x: number; y: number; dano: number; critico: boolean; relacao: Relacao; tipoDano: TipoDano }
   | { tipo: 'morte'; inimigo: number; x: number; y: number; premio: Premio | null; arma: IdArma | null }
   | { tipo: 'chefeVencido'; especie: IdInimigo; primeiraVez: boolean }
-  | { tipo: 'chefeGolpeou'; jeito: GolpeDoChefe['jeito'] }
+  | { tipo: 'chefeGolpeou'; jeito: Jeito }
+  | { tipo: 'inimigoGolpeou'; jeito: Jeito; x: number; y: number }
+  | { tipo: 'curou'; valor: number }
   | { tipo: 'heroiFerido'; dano: number }
   | { tipo: 'heroiCaiu'; dica: Dica }
   | { tipo: 'heroiRenasceu' }
@@ -118,16 +133,14 @@ export function criarMundo(
   agora: number,
   sorte: Sorte,
   salas: Record<IdSala, DadosSala> = SALAS,
-  regiao: DadosRegiao = REGIAO_1,
 ): Mundo {
   const inimigos = {} as Record<IdSala, Inimigo[]>;
   for (const sala of ORDEM_SALAS) {
     inimigos[sala] = salas[sala].inimigos.map((lugar, i) =>
-      criarInimigo(`${sala}#${i}`, lugar, regiao, sorte),
+      criarInimigo(`${sala}#${i}`, lugar, REGIOES[salas[sala].regiao], sorte),
     );
   }
   return {
-    regiao,
     salas,
     sala: SALA_INICIAL,
     heroi: {
@@ -137,11 +150,14 @@ export function criarMundo(
       vida: ATRIBUTOS_INICIAIS.vida,
       atributos: structuredClone(ATRIBUTOS_INICIAIS),
       armas: { laminaCurvaComum: 1 },
-      espacos: [{ arma: 'laminaCurvaComum', recarga: 0 }],
+      estrelas: {},
+      espacos: [espacoCom('laminaCurvaComum')],
       tempoRegeneracao: 0,
       caido: 0,
       golpesParado: 0,
       golpesAndando: 0,
+      golpesDados: 0,
+      golpesResistidos: 0,
     },
     inimigos,
     agora,
@@ -152,13 +168,17 @@ export function criarMundo(
   };
 }
 
+export function espacoCom(arma: IdArma | null, fixo = false): EspacoArma {
+  return { arma, recarga: 0, fixo, ritmo: { vezes: 0, resta: 0 } };
+}
+
 export function criarInimigo(id: string, lugar: LugarInimigo, regiao: DadosRegiao, sorte: Sorte): Inimigo {
   const dados = INIMIGOS[lugar.especie];
   const vida = regiao.vida * dados.fatorVida;
-  let premio: Premio | null = sortearPremio(regiao, dados.fatorAbsorcao, sorte());
-  if (lugar.especie === 'armado') premio = null;
+  let premio: Premio | null = sortearPremio(regiao, dados.fatorAbsorcao, sorte(), dados.da);
   // O chefe sempre dá dano: a recompensa grande não depende de sorte.
-  if (dados.comportamento === 'chefe') premio = sortearPremio(regiao, dados.fatorAbsorcao, 0);
+  if (dados.comportamento === 'chefe') premio = sortearPremio(regiao, dados.fatorAbsorcao, 0, dados.da);
+  else if (lugar.arma) premio = null;
   return {
     id,
     especie: lugar.especie,
@@ -175,12 +195,17 @@ export function criarInimigo(id: string, lugar: LugarInimigo, regiao: DadosRegia
     estado: 'parado',
     tempo: 0,
     voltaEm: 0,
-    golpeChefe: null,
+    golpeAvisado: null,
+    tonto: 0,
   };
 }
 
 export function salaAtual(mundo: Mundo): DadosSala {
   return mundo.salas[mundo.sala];
+}
+
+export function regiaoAtual(mundo: Mundo): DadosRegiao {
+  return REGIOES[salaAtual(mundo).regiao];
 }
 
 export function inimigosAqui(mundo: Mundo): Inimigo[] {
@@ -195,13 +220,14 @@ export function acalmar(inimigo: Inimigo): void {
   inimigo.vida = inimigo.vidaMaxima;
   inimigo.estado = 'parado';
   inimigo.tempo = 0;
-  inimigo.golpeChefe = null;
+  inimigo.golpeAvisado = null;
+  inimigo.tonto = 0;
 }
 
 export function reviver(mundo: Mundo, sala: IdSala, indice: number, sorte: Sorte): void {
   const antigo = mundo.inimigos[sala][indice];
   const lugar = mundo.salas[sala].inimigos[indice];
-  Object.assign(antigo, criarInimigo(antigo.id, lugar, mundo.regiao, sorte));
+  Object.assign(antigo, criarInimigo(antigo.id, lugar, REGIOES[mundo.salas[sala].regiao], sorte));
 }
 
 export function prenderNoChao(quem: Ponto, sala: DadosSala): void {

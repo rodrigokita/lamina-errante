@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { chaoPorQuadro, GOLPE, maoDaArma, QUADROS } from '../arte/personagens';
-import { INIMIGOS } from '../dados/inimigos';
+import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import type { Inimigo as DadosInimigo } from '../sistemas/estado';
 import { Boneco } from './Boneco';
 
@@ -9,6 +9,18 @@ const DURACAO_SUMIR = 0.8;
 const DURACAO_SUMIR_PLANTA = 0.25;
 const DURACAO_SUMIR_CHEFE = 3.2;
 const ESPACO_ENTRE_VULTOS = 0.05;
+const ALTURA_DO_SALTO = 58;
+
+/** Quem não está aqui usa a lâmina dos renegados. */
+const ARMA_NA_MAO: Partial<Record<IdInimigo, string>> = {
+  elite: 'arma_elite',
+  capitao: 'arma_capitao',
+  lanceiro: 'arma_lanca',
+  batedor: 'arma_lanca',
+  couracado: 'arma_couracado',
+  brejeiro: 'arma_brejeiro',
+};
+const USA_LANCA: IdInimigo[] = ['lanceiro', 'batedor', 'brejeiro'];
 
 /** O aviso já foi a preparação: aqui a lâmina só desce. */
 function poseAoGolpear({ especie, tempo }: DadosInimigo): number {
@@ -23,13 +35,15 @@ export class Inimigo extends Boneco {
   private sumindo = 0;
   private readonly duracaoSumir: number;
   private proximoVulto = 0;
+  private readonly lanca: boolean;
 
   constructor(cena: Phaser.Scene, dados: DadosInimigo) {
     const luta = INIMIGOS[dados.especie].comportamento !== 'planta';
     super(cena, luta ? `${dados.especie}_parado_0` : dados.especie);
+    this.lanca = USA_LANCA.includes(dados.especie);
     if (luta) {
       const chefe = INIMIGOS[dados.especie].comportamento === 'chefe';
-      this.arma = cena.add.image(0, 0, chefe || dados.especie === 'elite' ? `arma_${dados.especie}` : 'arma_inimigo');
+      this.arma = cena.add.image(0, 0, ARMA_NA_MAO[dados.especie] ?? 'arma_inimigo');
       this.duracaoSumir = chefe ? DURACAO_SUMIR_CHEFE : DURACAO_SUMIR;
     } else {
       this.duracaoSumir = DURACAO_SUMIR_PLANTA;
@@ -56,35 +70,53 @@ export class Inimigo extends Boneco {
     const visivel = !morto || this.sumindo < this.duracaoSumir;
     const opacidade = morto ? Math.min(1, Math.max(0, (this.duracaoSumir - this.sumindo) / DURACAO_SUMIR_PLANTA)) : 1;
     this.corpo.setVisible(visivel).setAlpha(opacidade);
-    this.sombra.setVisible(visivel).setScale(INIMIGOS[dados.especie].altura > 60 ? 2 : dados.especie === 'elite' ? 1.25 : 1);
+    this.sombra.setVisible(visivel).setScale(INIMIGOS[dados.especie].altura > 60 ? 2 : INIMIGOS[dados.especie].altura >= 50 ? 1.25 : 1);
     if (!this.arma) return;
 
     const quadro = this.quadro(dados);
     this.corpo.setTexture(quadro);
 
-    let giro = 148;
+    // Em descanso a lâmina aponta para trás; a lança fica em pé.
+    let giro = this.lanca ? -80 : 148;
+    let pega = this.lanca ? 0.42 : 0.13;
     let { lado } = dados;
+    const g = dados.golpeAvisado;
+    const mira = g ? (Math.atan2(g.ate.y - g.de.y, Math.abs(g.ate.x - g.de.x)) * 180) / Math.PI : 0;
+    if (dados.tonto > 0) this.corpo.setTint(0x9fc4ff);
     if (dados.estado === 'preparar') {
       // Espada erguida e corpo avermelhado: é o aviso para sair de perto.
-      const total = dados.golpeChefe?.preparo ?? INIMIGOS[dados.especie].preparo;
+      const total = dados.golpeAvisado?.preparo ?? INIMIGOS[dados.especie].preparo;
       giro = -115 - 30 * (1 - dados.tempo / total);
+      if (this.lanca) {
+        giro = g?.jeito === 'salto' ? -80 : g?.jeito === 'giro' ? -150 : mira;
+        // Puxa a lança para trás antes de estocar.
+        pega = 0.5;
+      }
       this.corpo.setTint(Math.floor(this.relogio * 16) % 2 ? 0xff8a7a : 0xffffff);
     } else if (quadro.endsWith('_atacar_3')) {
       giro = GOLPE[3].giro;
     } else if (dados.estado === 'golpear') {
       giro = GOLPE[poseAoGolpear(dados)].giro;
-      if (dados.golpeChefe?.jeito === 'giro') {
+      if (dados.golpeAvisado?.jeito === 'giro') {
         // Rodopia: vira de lado a cada instante, com a lâmina na horizontal.
         giro = 4;
         if (Math.floor(dados.tempo / 0.05) % 2) lado = lado > 0 ? -1 : 1;
         this.corpo.setFlipX(lado < 0);
-      } else if (dados.golpeChefe) {
-        giro = 0;
+      } else if (g?.jeito === 'salto') {
+        const t = 1 - dados.tempo / INIMIGOS[dados.especie].duracaoGolpe;
+        this.corpo.y -= Math.sin(t * Math.PI) * ALTURA_DO_SALTO;
+        giro = 80;
+        pega = 0.3;
+      } else if (g?.jeito === 'investida') {
+        giro = mira;
         this.deixarVulto(dt);
+      } else if (g?.jeito === 'estocada') {
+        giro = mira;
+        pega = 0.12;
       }
     }
     this.arma.clearTint().setVisible(visivel && !morto).setAlpha(opacidade);
-    this.segurar(this.arma, maoDaArma(quadro), giro, lado);
+    this.segurar(this.arma, maoDaArma(quadro), giro, lado, pega);
   }
 
   /** Sombra lilás que fica para trás na investida. */
@@ -99,14 +131,15 @@ export class Inimigo extends Boneco {
   }
 
   private quadro(dados: DadosInimigo): string {
-    const { especie, estado, golpeChefe } = dados;
+    const { especie, estado, golpeAvisado } = dados;
     const andando = estado === 'perseguir' || estado === 'voltar';
     if (estado === 'morto') {
       const t = this.sumindo;
       return `${especie}_cair_${t < 0.1 ? 0 : t < 0.22 ? 1 : t < 0.4 ? 2 : t < 0.47 ? 3 : 4}`;
     }
-    if (estado === 'preparar') return `${especie}_atacar_0`;
-    if (estado === 'golpear' && golpeChefe) return `${especie}_atacar_2`;
+    // A lança é puxada na altura da cintura, não por cima da cabeça.
+    if (estado === 'preparar') return `${especie}_atacar_${this.lanca && golpeAvisado?.jeito !== 'giro' ? 4 : 0}`;
+    if (estado === 'golpear' && golpeAvisado && golpeAvisado.jeito !== 'pancada') return `${especie}_atacar_2`;
     if (estado === 'golpear') return `${especie}_atacar_${poseAoGolpear(dados)}`;
     if (estado === 'descansar' && dados.tempo > INIMIGOS[especie].descanso - 0.14) return `${especie}_atacar_3`;
     if (this.ferido) return `${especie}_dano_0`;

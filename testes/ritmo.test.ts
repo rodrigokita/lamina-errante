@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jogarRegiao1, type Jogador, type Resultado } from '../ferramentas/robo';
+import { jogarRegiao1, jogarRegiao2, type Jogador, type Resultado } from '../ferramentas/robo';
 
 const media = (lista: Resultado[], campo: keyof Resultado) =>
   lista.reduce((soma, r) => soma + Number(r[campo]), 0) / lista.length;
@@ -28,5 +28,21 @@ describe('ritmo da Região 1', () => {
   it('quem corre direto para o chefe perde a primeira luta', () => {
     const partidas = Array.from({ length: 10 }, (_, i) => jogarRegiao1({ desvio: 0.6, voltas: 1 }, i + 1));
     expect(partidas.every((p) => p.tentativas > 1)).toBe(true);
+  });
+});
+
+describe('ritmo da Região 2', () => {
+  const jogar = (jogador: Jogador, limite?: number) => Array.from({ length: 5 }, (_, i) => jogarRegiao2(jogador, i + 1, limite));
+
+  it.each(JOGADORES)('jogador %s', (_, jogador) => {
+    const partidas = jogar(jogador);
+    expect(partidas.every((p) => p.venceu)).toBe(true);
+    expect(media(partidas, 'minutos')).toBeGreaterThan(12);
+    expect(media(partidas, 'minutos')).toBeLessThan(30);
+  });
+
+  it('insistir só em corte não vence nem no dobro do tempo', () => {
+    const certo = media(jogar({ desvio: 0.6, voltas: 5 }), 'minutos');
+    expect(jogar({ desvio: 0.6, voltas: 5, teimoso: true }, certo * 2).some((p) => p.venceu)).toBe(false);
   });
 });

@@ -2,7 +2,8 @@ import type { IdArma } from './armas';
 import type { IdInimigo } from './inimigos';
 import type { TipoDano } from './tipos';
 
-export type IdSala = '1-1' | '1-2' | '1-3' | '1-4';
+export type IdRegiao = 1 | 2;
+export type IdSala = '1-1' | '1-2' | '1-3' | '1-4' | '2-1' | '2-2' | '2-3' | '2-4';
 
 export interface DadosRegiao {
   nome: string;
@@ -37,6 +38,7 @@ export interface Passagem {
 }
 
 export interface DadosSala {
+  regiao: IdRegiao;
   largura: number;
   altura: number;
   /** Faixa do chão em que dá para andar. */
@@ -59,6 +61,19 @@ export const REGIAO_1: DadosRegiao = {
   tipoDanoAbsorvido: 'corte',
 };
 
+export const REGIAO_2: DadosRegiao = {
+  nome: 'Campos de Junco',
+  inimigosUsam: 'corte',
+  fraqueza: 'perfuracao',
+  vida: 350,
+  ataque: 65,
+  danoAbsorvido: 6,
+  vidaAbsorvida: 60,
+  tipoDanoAbsorvido: 'perfuracao',
+};
+
+export const REGIOES: Record<IdRegiao, DadosRegiao> = { 1: REGIAO_1, 2: REGIAO_2 };
+
 const CHAO = { altura: 478, chaoTopo: 192, chaoBase: 405 };
 const MEIO = 300;
 /** Distância da borda em que ficam a passagem e o ponto de chegada. */
@@ -68,14 +83,20 @@ const CHEGADA = 62;
 const L1 = 680;
 const L2 = 760;
 const L3 = 760;
-const L4 = 560;
+const L4 = 620;
+const L5 = 720;
+const L6 = 780;
+const L7 = 780;
+const L8 = 640;
 
 export const SALA_INICIAL: IdSala = '1-1';
 export const SANTUARIO = { x: 60, y: 235 };
+const SANTUARIO_2 = { x: 120, y: 235 };
 
 export const SALAS: Record<IdSala, DadosSala> = {
   '1-1': {
     ...CHAO,
+    regiao: 1,
     largura: L1,
     santuario: SANTUARIO,
     passagens: [{ x: L1 - BORDA, y: MEIO, para: { sala: '1-2', x: CHEGADA, y: MEIO } }],
@@ -95,6 +116,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
   },
   '1-2': {
     ...CHAO,
+    regiao: 1,
     largura: L2,
     passagens: [
       { x: BORDA, y: MEIO, para: { sala: '1-1', x: L1 - CHEGADA, y: MEIO } },
@@ -115,6 +137,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
   },
   '1-3': {
     ...CHAO,
+    regiao: 1,
     largura: L3,
     passagens: [
       { x: BORDA, y: MEIO, para: { sala: '1-2', x: L2 - CHEGADA, y: MEIO } },
@@ -134,13 +157,14 @@ export const SALAS: Record<IdSala, DadosSala> = {
   },
   '1-4': {
     ...CHAO,
+    regiao: 1,
     largura: L4,
     passagens: [
       { x: BORDA, y: MEIO, para: { sala: '1-3', x: L3 - CHEGADA, y: MEIO } },
       {
         x: L4 - BORDA,
         y: MEIO,
-        para: null,
+        para: { sala: '2-1', x: CHEGADA, y: MEIO },
         exigeChefe: 'capitao',
         motivo: 'Vença o chefe da Região 1',
       },
@@ -151,6 +175,89 @@ export const SALAS: Record<IdSala, DadosSala> = {
       { especie: 'capitao', x: 350, y: MEIO, arma: 'espadaRetaComum' },
     ],
   },
+  '2-1': {
+    ...CHAO,
+    regiao: 2,
+    largura: L5,
+    santuario: SANTUARIO_2,
+    passagens: [
+      { x: BORDA, y: MEIO, para: { sala: '1-4', x: L4 - CHEGADA, y: MEIO } },
+      { x: L5 - BORDA, y: MEIO, para: { sala: '2-2', x: CHEGADA, y: MEIO } },
+    ],
+    inimigos: [
+      { especie: 'junco', x: 190, y: 215 },
+      { especie: 'junco', x: 215, y: 385 },
+      { especie: 'junco', x: 250, y: 300 },
+      { especie: 'junco', x: 390, y: 205 },
+      { especie: 'junco', x: 560, y: 390 },
+      { especie: 'ceifeiro', x: 350, y: 320, grupo: 'a' },
+      { especie: 'lanceiro', x: 450, y: 255, grupo: 'b' },
+      { especie: 'ceifeiro', x: 480, y: 350, grupo: 'b' },
+      { especie: 'batedor', x: 545, y: 235, arma: 'espadaRetaComum' },
+    ],
+  },
+  '2-2': {
+    ...CHAO,
+    regiao: 2,
+    largura: L6,
+    passagens: [
+      { x: BORDA, y: MEIO, para: { sala: '2-1', x: L5 - CHEGADA, y: MEIO } },
+      { x: L6 - BORDA, y: MEIO, para: { sala: '2-3', x: CHEGADA, y: MEIO } },
+    ],
+    inimigos: [
+      { especie: 'junco', x: 140, y: 210 },
+      { especie: 'junco', x: 170, y: 390 },
+      { especie: 'junco', x: 430, y: 395 },
+      { especie: 'junco', x: 650, y: 210 },
+      { especie: 'lanceiro', x: 270, y: 235, grupo: 'a' },
+      { especie: 'ceifeiro', x: 290, y: 330, grupo: 'a' },
+      { especie: 'batedor', x: 380, y: 280, arma: 'espadaRetaComum' },
+      { especie: 'lanceiro', x: 490, y: 340, grupo: 'b' },
+      { especie: 'lanceiro', x: 520, y: 240, grupo: 'b' },
+      { especie: 'batedor', x: 600, y: 330, arma: 'laminaCurvaIncomum' },
+    ],
+  },
+  '2-3': {
+    ...CHAO,
+    regiao: 2,
+    largura: L7,
+    passagens: [
+      { x: BORDA, y: MEIO, para: { sala: '2-2', x: L6 - CHEGADA, y: MEIO } },
+      { x: L7 - BORDA, y: MEIO, para: { sala: '2-4', x: CHEGADA, y: MEIO } },
+    ],
+    inimigos: [
+      { especie: 'junco', x: 150, y: 390 },
+      { especie: 'junco', x: 360, y: 205 },
+      { especie: 'junco', x: 660, y: 390 },
+      { especie: 'ceifeiro', x: 250, y: 235, grupo: 'a' },
+      { especie: 'lanceiro', x: 280, y: 310, grupo: 'a' },
+      { especie: 'ceifeiro', x: 245, y: 385, grupo: 'a' },
+      { especie: 'batedor', x: 400, y: 350, arma: 'espadaRetaIncomum' },
+      { especie: 'couracado', x: 505, y: 280 },
+      { especie: 'batedor', x: 610, y: 235, arma: 'espadaRetaIncomum' },
+    ],
+  },
+  '2-4': {
+    ...CHAO,
+    regiao: 2,
+    largura: L8,
+    passagens: [
+      { x: BORDA, y: MEIO, para: { sala: '2-3', x: L7 - CHEGADA, y: MEIO } },
+      { x: L8 - BORDA, y: MEIO, para: null, exigeChefe: 'brejeiro', motivo: 'Vença o chefe da Região 2' },
+    ],
+    inimigos: [
+      { especie: 'junco', x: 100, y: 215 },
+      { especie: 'junco', x: 115, y: 390 },
+      { especie: 'brejeiro', x: 370, y: MEIO, arma: 'espadaLargaIncomum' },
+    ],
+  },
 };
 
 export const ORDEM_SALAS = Object.keys(SALAS) as IdSala[];
+
+/** Onde o herói renasce: o santuário da região em que caiu. */
+export function santuarioDe(sala: IdSala): { sala: IdSala; x: number; y: number } {
+  const { regiao } = SALAS[sala];
+  const id = ORDEM_SALAS.find((s) => SALAS[s].regiao === regiao && SALAS[s].santuario) ?? SALA_INICIAL;
+  return { sala: id, ...SALAS[id].santuario! };
+}

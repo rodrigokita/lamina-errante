@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 import { ARMAS, type IdArma } from '../dados/armas';
-import { INIMIGOS } from '../dados/inimigos';
+import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import { LENTO } from '../dados/balanceamento';
-import { DICAS, TEXTOS } from '../dados/textos';
-import type { Relacao, TipoDano } from '../dados/tipos';
-import { inimigosAqui, type Evento, type Inimigo } from '../sistemas/estado';
+import { DICA_DO_CHEFE, DICAS, TEXTOS, VITORIA } from '../dados/textos';
+import { podeEvoluir, copiasParaEvoluir } from '../sistemas/armas';
+import { relacoesDe } from '../sistemas/combate';
+import { inimigosAqui, regiaoAtual, type Evento, type Inimigo } from '../sistemas/estado';
 import { bandeiras } from '../sistemas/mapa';
 import { formatar } from '../sistemas/numeros';
-import { Barra, criarTexto, escrever } from '../ui/Barra';
+import { Barra, COR_RELACAO, criarTexto, escrever, iconeDaRelacao } from '../ui/Barra';
 import { abrirBolsa } from '../ui/Bolsa';
 import { BarraEspacos } from '../ui/BarraEspacos';
 import { abrirConfiguracoes } from '../ui/Configuracoes';
@@ -20,7 +21,6 @@ import { Mapa } from '../ui/Mapa';
 import { Painel } from '../ui/Painel';
 import type { Jogo } from './Jogo';
 
-const COR_RELACAO: Record<Relacao, string> = { fraco: '#7dff8a', normal: '#ffffff', resisteLeve: '#ff9a6b', resiste: '#ff6b61' };
 const DURACAO_BORDA = 0.35;
 const MAXIMO_BANDEIRAS = 8;
 
@@ -50,6 +50,7 @@ export class Interface extends Phaser.Scene {
   private queda!: Phaser.GameObjects.Container;
   private dica!: Phaser.GameObjects.Text;
   private jaAndou = false;
+  private avisouResistencia = false;
   private ferido = 0;
 
   constructor() {
@@ -134,6 +135,10 @@ export class Interface extends Phaser.Scene {
         this.flutuantes.soltar(
           p.x, p.y, texto, COR_RELACAO[evento.relacao], ICONE_TIPO[evento.tipoDano], evento.critico ? 22 : 16,
         );
+        if (evento.relacao === 'resiste' && !this.avisouResistencia) {
+          this.avisouResistencia = true;
+          avisar(TEXTOS.resistiu, 6);
+        }
         break;
       }
       case 'morte': {
@@ -147,6 +152,11 @@ export class Interface extends Phaser.Scene {
         });
         break;
       }
+      case 'curou': {
+        const p = this.jogo.naTela(heroi.x, heroi.y - 40);
+        this.flutuantes.soltar(p.x, p.y, `+${formatar(evento.valor)}`, '#7dff8a', 'icone_vida', 18);
+        break;
+      }
       case 'heroiFerido': {
         const p = this.jogo.naTela(heroi.x, heroi.y - 24);
         this.flutuantes.soltar(p.x, p.y, evento.dano > 0 ? `-${formatar(evento.dano)}` : '0', '#ff9a8f', null, 15);
@@ -154,16 +164,21 @@ export class Interface extends Phaser.Scene {
         break;
       }
       case 'heroiCaiu':
-        this.dica.setText(DICAS[evento.dica]);
+        this.dica.setText((evento.dica === 'chefe' && this.dicaDoChefe()) || DICAS[evento.dica]);
         break;
       case 'chefeVencido':
         // Espera a cena em silhueta acabar.
-        setTimeout(() => this.mostrarVitoria(evento.primeiraVez), LENTO.duracao * 1000 + 350);
+        setTimeout(() => this.mostrarVitoria(evento.especie, evento.primeiraVez), LENTO.duracao * 1000 + 350);
         break;
       case 'portaTrancada':
         avisar(evento.motivo ?? TEXTOS.caminhoFechado);
         break;
     }
+  }
+
+  private dicaDoChefe(): string | undefined {
+    const chefe = inimigosAqui(this.jogo.mundo).find(ehChefe);
+    return chefe && DICA_DO_CHEFE[chefe.especie];
   }
 
   private anunciarCopia(arma: IdArma): void {
@@ -172,9 +187,14 @@ export class Interface extends Phaser.Scene {
     this.bolsa.classList.add('novidade');
     const copias = heroi.armas[arma]!;
     avisar(copias === 1 ? `Arma nova: ${ARMAS[arma].nome}!` : `+1 cópia: ${ARMAS[arma].nome} (x${copias})`);
+    // Só na hora em que completa: depois disso o ! da bolsa já lembra.
+    if (copias === copiasParaEvoluir(arma) && podeEvoluir(heroi, arma)) avisar(`${ARMAS[arma].nome} pode evoluir! Abra a bolsa.`, 5);
   }
 
-  private mostrarVitoria(primeiraVez: boolean): void {
+  private mostrarVitoria(especie: IdInimigo, primeiraVez: boolean): void {
+    const { mundo } = this.jogo;
+    const { nome, texto } = VITORIA[especie]!;
+    const arma = inimigosAqui(mundo).find((i) => i.especie === especie)?.arma;
     const { caixa, fechar } = abrirModal('Vitória!');
     caixa.classList.add('vitoria');
     const premios = criar('div', 'premios');
@@ -183,12 +203,12 @@ export class Interface extends Phaser.Scene {
       l.append(imagem(icone, 1.6), texto);
       premios.append(l);
     };
-    linha('icone_corte', 'Você absorveu a força do Capitão');
-    linha('arma_espadaRetaComum', primeiraVez ? 'Arma nova: Espada Reta' : '+1 cópia: Espada Reta');
-    if (primeiraVez) linha('cadeado', 'Espaço Arma 2 aberto');
+    linha(ICONE_TIPO[INIMIGOS[especie].da ?? regiaoAtual(mundo).tipoDanoAbsorvido], `Você absorveu a força ${nome}`);
+    if (arma) linha(`arma_${arma}`, `${primeiraVez ? 'Arma nova' : '+1 cópia'}: ${ARMAS[arma].nome}`);
+    if (primeiraVez && especie === 'capitao') linha('cadeado', 'Espaço Arma 2 aberto');
     caixa.append(
       premios,
-      criar('p', '', primeiraVez ? 'A Espada Reta agora luta ao seu lado. O caminho para a Região 2 ainda está em construção.' : 'O Capitão volta em 10 minutos.'),
+      criar('p', '', primeiraVez ? texto : 'O chefe volta em 10 minutos.'),
       botao('Continuar', fechar),
     );
   }
@@ -221,7 +241,7 @@ export class Interface extends Phaser.Scene {
     const { jogo } = this;
     const abrir = () => {
       this.bolsa.classList.remove('novidade');
-      abrirBolsa(jogo.mundo.heroi, () => {
+      abrirBolsa(jogo.mundo, () => {
         jogo.montarArmas();
         this.espacos.redesenhar(jogo.mundo.heroi);
         jogo.salvar();
@@ -247,7 +267,8 @@ export class Interface extends Phaser.Scene {
   private montar(): void {
     const { mundo, tela } = this.jogo;
     const d = tela.densidade;
-    this.barras = inimigosAqui(mundo).map(() => new Barra(this, d, 44, 0xd9484d, true));
+    const regiao = regiaoAtual(mundo);
+    this.barras = inimigosAqui(mundo).map((i) => new Barra(this, d, 44, 0xd9484d, true, relacoesDe(i.especie, regiao)));
     this.barraHeroi = new Barra(this, d, 54, 0x4fbf67, false);
     this.flutuantes = new Flutuantes(this, d);
     this.borda = this.add.graphics().setDepth(30).setAlpha(0);
@@ -300,11 +321,10 @@ export class Interface extends Phaser.Scene {
     const fundo = this.add.rectangle(x, y, largura + 6 * d, 20 * d, 0x261a30);
     const cheio = this.add.rectangle(x - largura / 2, y, largura, 14 * d, 0xd9484d).setOrigin(0, 0.5);
     const numero = criarTexto(this, 13 * d).setOrigin(0.5).setPosition(x, y);
-    const icones = (Object.entries(dados.relacoes) as [TipoDano, Relacao][]).map(([tipo, relacao], i) =>
-      this.add
-        .image(x + nome.width / 2 + (12 + i * 16) * d, y - 20 * d, ICONE_TIPO[tipo])
-        .setScale(Math.max(1, Math.round(d * 1.3)))
-        .setTint(Phaser.Display.Color.HexStringToColor(COR_RELACAO[relacao]).color),
+    const { especie } = inimigosAqui(mundo)[indice];
+    const icones = relacoesDe(especie, regiaoAtual(mundo)).map(([tipo, relacao], i) =>
+      iconeDaRelacao(this, tipo, relacao, Math.max(1, Math.round(d * 1.3)))
+        .setPosition(x + nome.width / 2 + (12 + i * 16) * d, y - 20 * d),
     );
     const grupo = this.add.container(0, 0, [nome, fundo, cheio, numero, ...icones]).setDepth(12).setVisible(false);
     this.chefe = { indice, grupo, cheio, numero };

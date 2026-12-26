@@ -1,3 +1,4 @@
+import { INIMIGOS } from '../dados/inimigos';
 import type { IdSala, Passagem } from '../dados/regioes';
 import type { Ponto } from './espaco';
 import { acalmar, reviver, salaAtual, type Evento, type Inimigo, type Mundo, type Sorte } from './estado';
@@ -51,7 +52,7 @@ export interface Bandeira extends Ponto {
 export function bandeiras(mundo: Mundo, sala: IdSala): Bandeira[] {
   const grupos = new Map<string, Inimigo[]>();
   for (const inimigo of mundo.inimigos[sala]) {
-    if (inimigo.especie === 'planta') continue;
+    if (INIMIGOS[inimigo.especie].comportamento === 'planta') continue;
     const chave = inimigo.grupo ?? inimigo.id;
     grupos.set(chave, [...(grupos.get(chave) ?? []), inimigo]);
   }
