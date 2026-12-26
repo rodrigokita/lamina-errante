@@ -38,6 +38,7 @@ export type IdInimigo =
   | 'planta' | 'espadachim' | 'armado' | 'elite' | 'capitao'
   | 'junco' | 'ceifeiro' | 'lanceiro' | 'batedor' | 'couracado' | 'brejeiro'
   | 'cardo' | 'arqueiro' | 'sentinela' | 'sentinelaArmada' | 'monge' | 'lobo' | 'guardiao'
+  | 'loboSombra' | 'loboAlfa'
   | 'cogumelo' | 'vulto' | 'vultoArmado' | 'maceiro' | 'guardaLua' | 'tecela'
   | 'brasa' | 'foguista' | 'foguistaArmado' | 'cinzento' | 'caldeireiro' | 'ogro'
   | 'lotus' | 'pescador' | 'pescadorArmado' | 'zarabatana' | 'afogado' | 'barqueiro'
@@ -132,6 +133,25 @@ const VELOZ: DadosInimigo = {
   descanso: 1.1,
   recuo: 3,
   desvio: 0.4,
+};
+
+const LOBO: DadosInimigo = {
+  ...VELOZ,
+  nome: 'Lobo do Passo',
+  fatorVida: 6,
+  fatorAtaque: 1.4,
+  fatorAbsorcao: 5,
+  retorno: Infinity,
+  altura: 30,
+  velocidade: 120,
+  visao: 140,
+  coleira: 400,
+  distanciaAtaque: 66,
+  alcanceGolpe: 100,
+  descanso: 1,
+  recuo: 1,
+  desvio: 0.25,
+  da: 'corte',
 };
 
 export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
@@ -241,24 +261,22 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     relacoes: { perfuracao: 'resiste' },
     da: 'impacto',
   },
-  /** Missão de Kiba: um por vez, e não volta. */
-  lobo: {
-    ...VELOZ,
-    nome: 'Lobo do Passo',
-    fatorVida: 6,
-    fatorAtaque: 1.4,
-    fatorAbsorcao: 5,
-    retorno: Infinity,
-    altura: 30,
-    velocidade: 120,
-    visao: 140,
-    coleira: 400,
-    distanciaAtaque: 66,
-    alcanceGolpe: 100,
-    descanso: 1,
-    recuo: 1,
-    desvio: 0.25,
-    da: 'corte',
+  lobo: LOBO,
+  /** Desvia mais que o do trovão. */
+  loboSombra: { ...LOBO, nome: 'Lobo da Sombra', velocidade: 130, desvio: 0.35 },
+  loboAlfa: {
+    ...LOBO,
+    nome: 'Alfa da Sombra',
+    fatorVida: 14,
+    fatorAtaque: 1.8,
+    fatorAbsorcao: 10,
+    altura: 42,
+    velocidade: 125,
+    distanciaAtaque: 74,
+    alcanceGolpe: 112,
+    preparo: 0.6,
+    recuo: 0,
+    desvio: 0.3,
   },
   guardiao: {
     nome: 'Guardião de Bronze',
@@ -468,12 +486,15 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   },
 };
 
+/** Os lobos das caçadas de Kiba: um por vez, e não voltam. */
+export const ehLobo = (especie: IdInimigo): boolean => especie === 'lobo' || especie === 'loboSombra' || especie === 'loboAlfa';
+
 /** Tinta que cada um deixa. Plantas não deixam nada. */
 export function tintaDe(especie: IdInimigo): number {
   const { comportamento, altura } = INIMIGOS[especie];
   if (comportamento === 'planta') return 0;
   if (comportamento === 'chefe') return 20;
-  return altura >= 50 || especie === 'lobo' ? 5 : 1;
+  return altura >= 50 || ehLobo(especie) ? 5 : 1;
 }
 
 export type Jeito = 'giro' | 'investida' | 'salto' | 'estocada' | 'pancada' | 'flecha' | 'bote' | 'raio';

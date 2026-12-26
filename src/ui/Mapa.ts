@@ -27,7 +27,7 @@ export class Mapa {
   private proximo = 0;
 
   constructor(private readonly mundo: () => Mundo, private readonly viajar: (sala: IdSala) => void) {
-    const b = botao('', () => this.ampliar(), 'minimapa');
+    const b = botao('', () => this.abrir(), 'minimapa');
     b.setAttribute('aria-label', 'Abrir mapa');
     preparar(this.tela, LARGURA_MINI, ALTURA_MINI);
     b.append(this.tela, this.nome);
@@ -54,12 +54,12 @@ export class Mapa {
     desenhar(this.tela, mundo, ESCALA_MINI, -inicio, ALTURA_MINI);
   }
 
-  /** Uma faixa por região já visitada, a atual primeiro. */
-  private ampliar(): void {
+  /** Uma faixa por região já visitada, a atual primeiro. Com `sala`, começa por ela. */
+  abrir(sala: IdSala = this.mundo().sala): void {
     const mundo = this.mundo();
     const { caixa, fechar } = abrirModal('Mapa');
     const rolavel = criar('div', 'rolavel');
-    const atual = SALAS[mundo.sala].regiao;
+    const atual = SALAS[sala].regiao;
     const santuarios = destinos(mundo);
     const regioes = (Object.keys(REGIOES).map(Number) as IdRegiao[])
       .filter((r) => mundo.salasVisitadas.some((s) => SALAS[s].regiao === r))
@@ -88,7 +88,7 @@ export class Mapa {
       rolavel.append(topo, area);
       if (regiao === atual) {
         centralizar.push(() => {
-          area.scrollLeft = MARGEM_GRANDE + (inicioDaSala(mundo, mundo.sala) - inicio + mundo.heroi.x) * escala - area.clientWidth / 2;
+          area.scrollLeft = MARGEM_GRANDE + (inicioDaSala(mundo, sala) - inicio + (sala === mundo.sala ? mundo.heroi.x : mundo.salas[sala].largura / 2)) * escala - area.clientWidth / 2;
         });
       }
     }

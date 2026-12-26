@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { INIMIGOS } from '../src/dados/inimigos';
 import { CAMINHOS, custoDaTecnica } from '../src/dados/livro';
-import { SALAS_DOS_LOBOS, type IdSala, type LugarInimigo } from '../src/dados/regioes';
+import { RASTROS } from '../src/dados/missoes';
+import { type IdSala, type LugarInimigo } from '../src/dados/regioes';
 import { melhorCombinacao } from '../src/sistemas/armas';
 import { criarMundo, inimigosAqui, type Evento, type Mundo } from '../src/sistemas/estado';
 import { aprender, bonus, custoDoCaminho, defesaDoHeroi, vidaMaxima } from '../src/sistemas/livro';
@@ -97,7 +98,7 @@ describe('Rastro dos Lobos', () => {
       const lobos = Object.values(mundo.inimigos).flat().filter((i) => i.especie === 'lobo' && i.estado !== 'morto');
       expect(lobos).toHaveLength(1);
       const sala = mundo.lobos.sala!;
-      expect(SALAS_DOS_LOBOS).toContain(sala);
+      expect(RASTROS.lobos.salas).toContain(sala);
       expect(sala).not.toBe(mundo.sala);
       expect(objetivos(mundo)[0].texto).toBe(`Lobo ${n + 1} de 4: ${sala}`);
       entrarNaSala(mundo, sala, semCritico, []);
@@ -105,7 +106,7 @@ describe('Rastro dos Lobos', () => {
       lobos[0].vida = 1;
       Object.assign(mundo.heroi, { x: lobos[0].x - 20, y: lobos[0].y, vida: 1e6 });
       mundo.heroi.atributos.vida = 1e6;
-      expect(rodar(mundo, 3)).toContainEqual({ tipo: 'loboVencido', vencidos: n + 1 });
+      expect(rodar(mundo, 3)).toContainEqual({ tipo: 'loboVencido', rastro: 'lobos', vencidos: n + 1, premio: RASTROS.lobos.etapas[n].premio });
     }
     expect(mundo.lobos).toEqual({ estado: 'pronta', vencidos: 4, sala: null });
     expect(falar(mundo, '3-1')).toBe('lobosPronta');

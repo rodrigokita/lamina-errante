@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { chaoPorQuadro, GOLPE, maoDaArma, QUADROS } from '../arte/personagens';
-import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
+import { ehLobo, INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import type { Inimigo as DadosInimigo } from '../sistemas/estado';
 import { Boneco } from './Boneco';
 
@@ -66,7 +66,7 @@ export class Inimigo extends Boneco {
     this.lanca = USA_LANCA.includes(dados.especie);
     if (luta) {
       const chefe = INIMIGOS[dados.especie].comportamento === 'chefe';
-      if (dados.especie !== 'lobo') this.arma = cena.add.image(0, 0, ARMA_NA_MAO[dados.especie] ?? 'arma_inimigo');
+      if (!ehLobo(dados.especie)) this.arma = cena.add.image(0, 0, ARMA_NA_MAO[dados.especie] ?? 'arma_inimigo');
       this.duracaoSumir = chefe ? DURACAO_SUMIR_CHEFE : DURACAO_SUMIR;
     } else {
       this.duracaoSumir = DURACAO_SUMIR_PLANTA;

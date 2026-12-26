@@ -950,3 +950,102 @@ body {
 .caixa.vitoria > * {
   flex: none;
 }
+
+/* Etapas das caçadas e materiais da forja */
+.andamento {
+  position: relative;
+  height: 22px;
+  border: 2px solid #1f1524;
+  border-radius: 4px;
+  background: #3a2c3c;
+}
+
+.andamento div {
+  height: 100%;
+  background: linear-gradient(#8fe07a, #4f9e58);
+}
+
+.andamento span {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 22px;
+}
+
+.etapas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.etapa {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #3a2c3ce6;
+  box-shadow: inset 0 0 0 1px #1f1524;
+}
+
+.etapa.agora {
+  box-shadow: inset 0 0 0 2px #e8b95c;
+}
+
+.etapa.trancada > .pixel:first-child {
+  filter: brightness(0.25);
+}
+
+.etapa.trancada .texto {
+  opacity: 0.65;
+}
+
+.etapa .texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.etapa .ganho {
+  color: #a8f0a0;
+}
+
+.etapa .ganho .pixel {
+  margin-right: 5px;
+}
+
+.etapa .marca {
+  color: #8af08f;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+#telas .etapa button {
+  flex: none;
+}
+
+/* Modo de teste */
+.gradeDeTeste {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#telas .emTeste {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--base) + 78px);
+  transform: translateX(-50%);
+  background: #6a43a2;
+}

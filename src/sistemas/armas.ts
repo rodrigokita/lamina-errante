@@ -1,6 +1,6 @@
 import { ARMAS, EFEITO_HABILIDADE, EVOLUCAO, RARIDADES, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
 import { CHANCE_CRITICO, MULT_CRITICO } from '../dados/balanceamento';
-import { INIMIGOS, tintaDe } from '../dados/inimigos';
+import { ehLobo, INIMIGOS, tintaDe } from '../dados/inimigos';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
 import { absorver } from './absorcao';
 import { ataqueDaArma, danoCausado, danoComEstrelas, dps, golpe, relacaoCom } from './combate';
@@ -291,7 +291,7 @@ function derrotar(mundo: Mundo, inimigo: Inimigo, indice: number, sorte: Sorte, 
     mundo.tintaRara = true;
     eventos.push({ tipo: 'tintaRara' });
   }
-  if (inimigo.especie === 'lobo') loboVencido(mundo, sorte, eventos);
+  if (ehLobo(inimigo.especie)) loboVencido(mundo, sorte, eventos);
   // Na Torre, só o do topo é uma vitória nova; os outros são velhos conhecidos.
   if (dados.comportamento === 'chefe' && (!mundo.arena || inimigo.especie === 'rubro')) {
     const primeiraVez = !mundo.chefesVencidos.includes(inimigo.especie);

@@ -1,4 +1,4 @@
-import { INIMIGOS } from '../dados/inimigos';
+import { ehLobo, INIMIGOS } from '../dados/inimigos';
 import { ARENAS, ORDEM_SALAS, type IdSala, type Passagem } from '../dados/regioes';
 import { premioDaCacada } from './arena';
 import { ganharCopia } from './armas';
@@ -40,7 +40,7 @@ export function entrarNaSala(mundo: Mundo, sala: IdSala, sorte: Sorte, eventos: 
   mundo.naPortaTrancada = false;
   mundo.pertoDe = null;
   // Lobo vencido não volta: sai da lista enquanto ninguém está olhando.
-  mundo.inimigos[sala] = mundo.inimigos[sala].filter((i) => i.especie !== 'lobo' || i.estado !== 'morto');
+  mundo.inimigos[sala] = mundo.inimigos[sala].filter((i) => !ehLobo(i.especie) || i.estado !== 'morto');
   mundo.inimigos[sala].forEach((inimigo, i) => {
     if (inimigo.estado === 'morto' && mundo.agora >= inimigo.voltaEm) reviver(mundo, sala, i, sorte);
   });
@@ -85,7 +85,7 @@ export function bandeiras(mundo: Mundo, sala: IdSala): Bandeira[] {
   if (ARENAS.includes(sala)) return [];
   const grupos = new Map<string, Inimigo[]>();
   for (const inimigo of mundo.inimigos[sala]) {
-    if (INIMIGOS[inimigo.especie].comportamento === 'planta' || inimigo.especie === 'lobo') continue;
+    if (INIMIGOS[inimigo.especie].comportamento === 'planta' || ehLobo(inimigo.especie)) continue;
     const chave = inimigo.grupo ?? inimigo.id;
     grupos.set(chave, [...(grupos.get(chave) ?? []), inimigo]);
   }

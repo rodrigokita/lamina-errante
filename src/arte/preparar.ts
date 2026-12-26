@@ -2,7 +2,8 @@
 import type Phaser from 'phaser';
 import { CACADA } from '../dados/arenas';
 import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
-import { ARENAS, ORDEM_SALAS, SALAS, SALAS_DOS_LOBOS, type IdSala } from '../dados/regioes';
+import { ARENAS, ORDEM_SALAS, SALAS, type IdSala } from '../dados/regioes';
+import { RASTROS } from '../dados/missoes';
 import { camadasDoCenario } from './cenario';
 import { movimentosDe } from './personagens';
 
@@ -12,7 +13,7 @@ export function faltaDesenhar(cena: Phaser.Scene, id: IdSala, deFora: IdInimigo[
   const quem = new Set<string>([
     ...[...sala.inimigos.map((i) => i.especie), ...deFora].filter((e) => INIMIGOS[e].comportamento !== 'planta'),
     ...(sala.pessoas ?? []).map((p) => p.id),
-    ...(SALAS_DOS_LOBOS.includes(id) ? ['lobo'] : []),
+    ...Object.values(RASTROS).filter((r) => r.salas.includes(id)).flatMap((r) => r.etapas.map((e) => e.especie)),
   ]);
   return [
     ...camadasDoCenario(id, sala, [...ORDEM_SALAS, ...ARENAS].indexOf(id) + 1)

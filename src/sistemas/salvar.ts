@@ -1,18 +1,21 @@
 /** Transforma o jogo em texto e de volta. Quem grava no aparelho é `armazem.ts`. */
 import { ARMAS, ESPACOS_DE_ARMA, EVOLUCAO, type IdArma } from '../dados/armas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
-import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
+import { ehLobo, INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import { TORRE } from '../dados/arenas';
-import { ARENAS, LAMPIOES, ORDEM_SALAS, SALAS_DOS_LOBOS, santuarioDe, TOTAL_DE_LOBOS, type IdSala } from '../dados/regioes';
+import { ARENAS, LAMPIOES, ORDEM_SALAS, santuarioDe, type IdSala } from '../dados/regioes';
+import { MATERIAIS, RASTROS, type IdRastro } from '../dados/missoes';
 import { CAMINHOS, type IdCaminho } from '../dados/livro';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
 import type { Atributos, PorTipo } from '../dados/tipos';
+import { absorver } from './absorcao';
 import { vidaMaxima } from './livro';
 import { porLobo } from './missoes';
-import { criarMundo, espacoCom, prenderNoChao, salaAtual, type Mundo, type Sorte } from './estado';
+import { criarMundo, espacoCom, prenderNoChao, salaAtual, type Mundo, type Rastro, type Sorte } from './estado';
 
-/** A versão 1 não tinha estrelas nem espaços presos; a 2, missões, livro e elmos; a 3, Torre, Caçada e couraças. */
-export const VERSAO = 4;
+/** A versão 1 não tinha estrelas nem espaços presos; a 2, missões, livro e elmos; a 3, Torre, Caçada e couraças;
+ * a 4, a segunda caçada de Kiba e a forja. */
+export const VERSAO = 5;
 const PREFIXO = 'LAMINA';
 
 export interface Salvamento {
@@ -36,6 +39,8 @@ export interface Salvamento {
   /** Quem está morto e quando volta. */
   mortos: Record<string, number>;
   lobos: Mundo['lobos'];
+  sombras: Mundo['sombras'];
+  forja: Mundo['forja'];
   tinta: number;
   tintaRara: boolean;
   livro: Mundo['livro'];
@@ -58,7 +63,7 @@ export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
   const santuario = santuarioDe(mundo.sala);
   const mortos: Record<string, number> = {};
   for (const inimigo of ORDEM_SALAS.flatMap((s) => mundo.inimigos[s])) {
-    if (inimigo.estado === 'morto' && inimigo.especie !== 'lobo') mortos[inimigo.id] = inimigo.voltaEm;
+    if (inimigo.estado === 'morto' && !ehLobo(inimigo.especie)) mortos[inimigo.id] = inimigo.voltaEm;
   }
   return {
     versao: VERSAO,
@@ -79,6 +84,8 @@ export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
     salasVisitadas: [...mundo.salasVisitadas],
     mortos,
     lobos: { ...mundo.lobos },
+    sombras: { ...mundo.sombras },
+    forja: structuredClone(mundo.forja),
     tinta: mundo.tinta,
     tintaRara: mundo.tintaRara,
     livro: mundo.livro,
@@ -118,10 +125,13 @@ export function restaurar(salvo: Salvamento, agora: number, sorte: Sorte): Mundo
   mundo.torre = { ...salvo.torre };
   mundo.recordes = [...salvo.recordes];
   mundo.lobos = { ...salvo.lobos };
+  mundo.sombras = { ...salvo.sombras };
+  mundo.forja = structuredClone(salvo.forja);
   mundo.tinta = salvo.tinta;
   mundo.tintaRara = salvo.tintaRara;
   mundo.livro = salvo.livro;
-  porLobo(mundo, sorte);
+  porLobo(mundo, 'lobos', sorte);
+  porLobo(mundo, 'sombras', sorte);
   heroi.armas = { ...salvo.armas };
   heroi.estrelas = { ...salvo.estrelas };
   heroi.espacos = salvo.espacos.map((arma, i) => espacoCom(arma, salvo.fixos[i]));
@@ -140,7 +150,7 @@ export function conferir(bruto: unknown): Salvamento | null {
   if (!objeto(bruto)) return null;
   if (!Number.isInteger(bruto.versao) || (bruto.versao as number) < 1 || (bruto.versao as number) > VERSAO) return null;
 
-  const atributos = lerAtributos(bruto.atributos);
+  let atributos = lerAtributos(bruto.atributos);
   const { armas, espacos, sala, mortos } = bruto;
   if (!atributos || !objeto(armas) || !Array.isArray(espacos) || !objeto(mortos)) return null;
   if (!ehSala(sala) || !positivo(bruto.x) || !positivo(bruto.y)) return null;
@@ -182,6 +192,12 @@ export function conferir(bruto: unknown): Salvamento | null {
     }
   }
 
+  const lobos = lerRastro(bruto.lobos, 'lobos');
+  // Antes da versão 5 os lobos não davam prêmio por etapa: quem já caçou recebe agora.
+  if ((bruto.versao as number) < 5) {
+    for (const { premio } of RASTROS.lobos.etapas.slice(0, lobos.vencidos)) atributos = absorver(atributos, premio);
+  }
+
   return {
     versao: VERSAO,
     salvoEm: bruto.salvoEm,
@@ -201,7 +217,9 @@ export function conferir(bruto: unknown): Salvamento | null {
     mortos: Object.fromEntries(
       Object.entries(mortos).filter((par): par is [string, number] => positivo(par[1])),
     ),
-    lobos: lerLobos(bruto.lobos),
+    lobos,
+    sombras: lerRastro(bruto.sombras, 'sombras'),
+    forja: lerForja(bruto.forja),
     tinta: positivo(bruto.tinta) ? bruto.tinta : 0,
     tintaRara: bruto.tintaRara === true,
     livro: bruto.livro === 'restaurado' || bruto.livro === 'apagado' ? bruto.livro : 'desconhecido',
@@ -219,13 +237,22 @@ export function conferir(bruto: unknown): Salvamento | null {
 }
 
 /** Uma caçada ativa sem lobo à solta não teria como acabar: nesse caso volta ao começo. */
-function lerLobos(bruto: unknown): Mundo['lobos'] {
-  const nova: Mundo['lobos'] = { estado: 'nova', vencidos: 0, sala: null };
+function lerRastro(bruto: unknown, rastro: IdRastro): Rastro {
+  const { salas, etapas } = RASTROS[rastro];
+  const nova: Rastro = { estado: 'nova', vencidos: 0, sala: null };
   if (!objeto(bruto) || !positivo(bruto.vencidos)) return nova;
   const { estado, vencidos, sala } = bruto;
-  if (estado === 'pronta' || estado === 'feita') return { estado, vencidos: TOTAL_DE_LOBOS, sala: null };
-  if (estado !== 'ativa' || !ehSala(sala) || !SALAS_DOS_LOBOS.includes(sala) || vencidos >= TOTAL_DE_LOBOS) return nova;
+  if (estado === 'pronta' || estado === 'feita') return { estado, vencidos: etapas.length, sala: null };
+  if (estado !== 'ativa' || !ehSala(sala) || !salas.includes(sala) || vencidos >= etapas.length) return nova;
   return { estado, vencidos: Math.floor(vencidos), sala };
+}
+
+function lerForja(bruto: unknown): Mundo['forja'] {
+  if (!objeto(bruto)) return { estado: 'nova', entregues: [] };
+  const todos = MATERIAIS.map((m) => m.id);
+  if (bruto.estado === 'feita') return { estado: 'feita', entregues: todos };
+  if (bruto.estado !== 'ativa') return { estado: 'nova', entregues: [] };
+  return { estado: 'ativa', entregues: todos.filter((id) => lista(bruto.entregues).includes(id)) };
 }
 
 function lerLuzes(bruto: unknown): Mundo['luzes'] {

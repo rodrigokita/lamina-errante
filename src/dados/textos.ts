@@ -132,10 +132,32 @@ export const CONVERSAS: Record<Assunto, Fala[]> = {
     { ...KIBA, texto: 'Prenda a terceira arma nas costas, assim. Pronto: agora são três.' },
   ],
   lobosFeita: [{ ...KIBA, texto: 'Sem uivo à noite, até eu durmo. Boa caçada, Ren.' }],
+  sombrasAntes: [{ ...KIBA, texto: 'Estou de olho em umas sombras aqui. Mas primeiro, os quatro lobos do Passo.' }],
+  sombrasNova: [
+    { ...KIBA, texto: 'Os lobos do Passo fugiam de alguma coisa. Achei: ela anda entre os bambus.' },
+    { ...KIBA, texto: 'São três sombras e um alfa. Cada uma que cair te deixa mais forte.' },
+  ],
+  sombrasAtiva: [{ ...KIBA, texto: 'Elas desviam muito. Espere o bote passar e bata.' }],
+  sombrasPronta: [
+    { ...KIBA, texto: 'O alfa caiu? Então a caçada acabou de verdade.' },
+    { ...KIBA, texto: 'Fique com a presa dele. Dona Tomo, lá do Vale, sabe o que fazer com isso.' },
+  ],
+  sombrasFeita: [{ ...KIBA, texto: 'Agora o bambuzal só faz barulho de bambu. Obrigado, Ren.' }],
+  forjaNova: [
+    { ...TOMO, texto: 'Eu ainda sei fazer uma lâmina que corta a noite. Só me faltam cinco coisas.' },
+    { ...TOMO, texto: 'Cada uma está em um canto do vale. O que você trouxer, eu guardo na bancada.' },
+  ],
+  forjaEntrega: [{ ...TOMO, texto: 'Isso! Direto para a bancada. A lâmina já está tomando forma.' }],
+  forjaPronta: [
+    { ...TOMO, texto: 'Os cinco materiais! Afaste, garoto, que agora voa faísca.' },
+    { ...TOMO, texto: 'Pronto. O nome dela é Alvorada. Rubro não tem resposta para esta.' },
+  ],
+  tomoEscolha: [{ ...TOMO, texto: 'A bancada espera, e a lua está vermelha. O que vai ser?' }],
   livroNovo: [
     { ...CORUJAO, texto: 'Hu! Este é o Livro das Técnicas. Era. A tinta fugiu das páginas.' },
     { ...CORUJAO, texto: 'Só Tinta Rara acorda ele. Dizem que um guarda do Bambuzal da Lua carrega um frasco.' },
     { ...CORUJAO, texto: 'A tinta comum você já junta sozinho: todo inimigo deixa um pouco.' },
+    { ...CORUJAO, texto: 'E eu guardo a arma de cada chefe que cair. Com as seis, abro a porta da Torre.' },
   ],
   livroApagado: [{ ...CORUJAO, texto: 'Páginas em branco, hu. A Tinta Rara está no Bambuzal da Lua, na Região 4.' }],
   livroRestaurado: [
@@ -147,6 +169,7 @@ export const CONVERSAS: Record<Assunto, Fala[]> = {
     { ...CORUJAO, texto: 'São trinta andares. No topo mora o homem da lâmina vermelha.' },
   ],
   torre: [{ ...CORUJAO, texto: 'A porta está destrancada, hu. Suba quando quiser.' }],
+  torreTrancada: [{ ...CORUJAO, texto: 'Só falta a última escada, hu. Ela só abre para a lâmina que Dona Tomo forja.' }],
   torreVencida: [{ ...CORUJAO, texto: 'O topo está vazio e o vale, em paz. Hu... quem diria.' }],
   tomoNova: [
     { ...TOMO, texto: 'Ei, garoto! Essa lâmina bebe a força de quem cai. Só vi uma igual.' },

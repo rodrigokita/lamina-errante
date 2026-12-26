@@ -316,8 +316,9 @@ Todo golpe forte tem aviso visível antes. O jogador precisa entender por que mo
 
 | Personagem | Onde | Função |
 |---|---|---|
-| Dona Tomo, ferreira | 1-2 | conduz a história, ensina armas e evolução |
+| Dona Tomo, ferreira | 1-2 | conduz a história, ensina armas e evolução, forja a Alvorada |
 | Kiba, caçadora | Região 3 | missão "Rastro dos Lobos": 4 lobos, um por vez, em salas sorteadas. Abre a Arma 3 |
+| Kiba, de novo | Região 4 | "Rastro da Sombra": três sombras e um alfa. Cada etapa dá força para sempre |
 | Corujão, bibliotecário | 1-3 | guarda o Livro das Técnicas e a entrada da Torre |
 | Barqueira Umi | Região 6 | missão que abre a Arma 4 |
 
@@ -325,6 +326,13 @@ Todo golpe forte tem aviso visível antes. O jogador precisa entender por que mo
 - A derrota do começo é roteirizada.
 - Falas de no máximo duas linhas, com retrato e opção de pular.
 - Missão ativa aparece embaixo do minimapa e marca "!" na sala certa.
+
+### Forja
+
+- Cinco materiais, um por região: Casca de Rio (Lanceiro, R2), Dente de Trovão (Kiba, R3), Presa da Sombra (Kiba, R4), Carvão Sem Fim (Ogro, R5) e Óleo de Vagalume (Umi, R6).
+- Com os cinco, a lâmina Alvorada sai na hora, sem espera. Sem ela, a Torre para no andar 29.
+- Quem já tinha feito as missões antes da forja existir só precisa falar com Dona Tomo.
+- A arma de cada chefe vencido fica fincada ao lado do Corujão, com a conta em cima.
 
 ### Livro das Técnicas
 

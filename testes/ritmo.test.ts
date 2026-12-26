@@ -52,7 +52,7 @@ describe('ritmo da Região 2', () => {
 describe.each([[3, 15, 35], [4, 12, 35], [5, 12, 40], [6, 12, 40]] as const)('ritmo da Região %i', (regiao, minimo, maximo) => {
   it.each(JOGADORES.slice(0, 3))('jogador %s', (_, jogador) => {
     const partidas = Array.from({ length: 5 }, (_, i) => jogarAte(regiao, jogador, i + 1));
-    expect(partidas.every((p) => p.venceu && p.lobos === 4 && p.luzes === (regiao === 6 ? 5 : 0))).toBe(true);
+    expect(partidas.every((p) => p.venceu && p.lobos === 4 && p.sombras === (regiao >= 4 ? 4 : 0) && p.luzes === (regiao === 6 ? 5 : 0))).toBe(true);
     expect(media(partidas, 'minutos')).toBeGreaterThan(minimo);
     expect(media(partidas, 'minutos')).toBeLessThan(maximo);
   }, 40_000);

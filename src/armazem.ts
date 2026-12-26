@@ -4,6 +4,15 @@ import { conferir, type Salvamento } from './sistemas/salvar';
 const BANCO = 'lamina-errante';
 const GAVETA = 'progresso';
 
+/** Partida de mentira do modo de teste. Enquanto ela existir, a de verdade fica parada em 'atual'. */
+const TESTE = 'teste';
+let emTeste = false;
+
+export interface Leitura {
+  salvo: Salvamento | null;
+  teste: boolean;
+}
+
 let conexao: Promise<IDBDatabase> | null = null;
 
 function abrir(): Promise<IDBDatabase> {
@@ -37,6 +46,12 @@ async function tentarGravar(salvo: Salvamento): Promise<void> {
   await new Promise<void>((certo, errado) => {
     const troca = banco.transaction(GAVETA, 'readwrite');
     const gaveta = troca.objectStore(GAVETA);
+    troca.oncomplete = () => certo();
+    troca.onerror = troca.onabort = () => errado(troca.error);
+    if (emTeste) {
+      gaveta.put(salvo, TESTE);
+      return;
+    }
     const atual = gaveta.get('atual');
     atual.onsuccess = () => {
       // Só vira reserva o que está inteiro.
@@ -44,12 +59,10 @@ async function tentarGravar(salvo: Salvamento): Promise<void> {
       else if (atual.result) gaveta.put(atual.result, 'estragado');
       gaveta.put(salvo, 'atual');
     };
-    troca.oncomplete = () => certo();
-    troca.onerror = troca.onabort = () => errado(troca.error);
   });
 }
 
-export async function ler(): Promise<Salvamento | null> {
+export async function ler(): Promise<Leitura> {
   const banco = await abrir();
   const pegar = (chave: string) =>
     new Promise<unknown>((certo, errado) => {
@@ -57,15 +70,24 @@ export async function ler(): Promise<Salvamento | null> {
       pedido.onsuccess = () => certo(pedido.result);
       pedido.onerror = () => errado(pedido.error);
     });
-  return conferir(await pegar('atual')) ?? conferir(await pegar('anterior'));
+  const teste = conferir(await pegar(TESTE));
+  emTeste = teste !== null;
+  return { salvo: teste ?? conferir(await pegar('atual')) ?? conferir(await pegar('anterior')), teste: emTeste };
 }
 
-export async function apagar(): Promise<void> {
+async function mexer(fazer: (gaveta: IDBObjectStore) => void): Promise<void> {
   const banco = await abrir();
   await new Promise<void>((certo, errado) => {
     const troca = banco.transaction(GAVETA, 'readwrite');
-    troca.objectStore(GAVETA).clear();
+    fazer(troca.objectStore(GAVETA));
     troca.oncomplete = () => certo();
-    troca.onerror = () => errado(troca.error);
+    troca.onerror = troca.onabort = () => errado(troca.error);
   });
 }
+
+/** Recomeça do zero a partida que está aberta: no teste, só a de mentira. */
+export const apagar = (): Promise<void> => (emTeste ? terminarTeste() : mexer((gaveta) => gaveta.clear()));
+
+export const comecarTeste = (salvo: Salvamento): Promise<void> => mexer((gaveta) => gaveta.put(salvo, TESTE));
+
+export const terminarTeste = (): Promise<void> => mexer((gaveta) => gaveta.delete(TESTE));

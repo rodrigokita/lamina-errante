@@ -12,7 +12,7 @@ import { imagem } from './imagens';
 
 const pontuar = (n: number) => `${n} ${n === 1 ? 'ponto' : 'pontos'}`;
 
-function linha(painel: HTMLElement, icone: string, texto: string): void {
+export function linha(painel: HTMLElement, icone: string, texto: string): void {
   const l = criar('div');
   l.append(imagem(icone, 1.6), texto);
   painel.append(l);

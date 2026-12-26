@@ -8,6 +8,8 @@ interface Acoes {
   trocar: (salvo: Salvamento) => Promise<void>;
   recomecar: () => Promise<void>;
   destravar: () => void;
+  /** Nulo dentro do teste: lá não se mexe no progresso. */
+  testar: (() => void) | null;
 }
 
 export function abrirConfiguracoes(acoes: Acoes): void {
@@ -20,13 +22,20 @@ export function abrirConfiguracoes(acoes: Acoes): void {
   opcoes.append(chave('Música', 'musica'), chave('Efeitos', 'efeitos'), chave('Tremor', 'tremor'));
   caixa.append(
     opcoes,
-    criar('p', '', 'O jogo salva sozinho neste navegador. Limpar os dados do navegador apaga o progresso, então guarde um código de vez em quando.'),
+    criar('p', '', acoes.testar
+      ? 'O jogo salva sozinho neste navegador. Limpar os dados do navegador apaga o progresso, então guarde um código de vez em quando.'
+      : 'Você está no modo de teste. Seu progresso de verdade está guardado.'),
+  );
+  const destravar = botao('Destravar personagem', irPara(acoes.destravar));
+  if (!acoes.testar) {
+    caixa.append(destravar);
+    return;
+  }
+  caixa.append(
     botao('Exportar progresso', irPara(() => exportar(acoes))),
     botao('Importar progresso', irPara(() => importar(acoes))),
-    botao('Destravar personagem', () => {
-      fechar();
-      acoes.destravar();
-    }),
+    botao('Modo de teste', irPara(acoes.testar)),
+    destravar,
     botao('Recomeçar do zero', irPara(() => recomecar(acoes)), 'perigo'),
   );
 }
@@ -97,7 +106,7 @@ function recomecar(acoes: Acoes): void {
   );
 }
 
-async function executar(acao: () => Promise<void>, erro: HTMLElement): Promise<void> {
+export async function executar(acao: () => Promise<void>, erro: HTMLElement): Promise<void> {
   try {
     await acao();
   } catch {

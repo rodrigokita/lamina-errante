@@ -17,6 +17,7 @@ import {
   type IdSala,
   type LugarInimigo,
 } from '../dados/regioes';
+import type { IdMaterial, IdRastro } from '../dados/missoes';
 import type { Atributos, Premio, Relacao, TipoDano } from '../dados/tipos';
 import { sortearPremio } from './absorcao';
 import type { Arena } from './arena';
@@ -117,6 +118,13 @@ export interface Heroi {
   golpesResistidos: number;
 }
 
+export interface Rastro {
+  estado: 'nova' | 'ativa' | 'pronta' | 'feita';
+  vencidos: number;
+  /** Onde está o lobo da vez. */
+  sala: IdSala | null;
+}
+
 export interface Mundo {
   salas: Record<IdSala, DadosSala>;
   sala: IdSala;
@@ -132,7 +140,11 @@ export interface Mundo {
   naPortaTrancada: boolean;
   /** Com quem está conversando; evita repetir a conversa. */
   pertoDe: IdPessoa | null;
-  lobos: { estado: 'nova' | 'ativa' | 'pronta' | 'feita'; vencidos: number; sala: IdSala | null };
+  /** Caçadas de Kiba, na Região 3 e na 4. */
+  lobos: Rastro;
+  sombras: Rastro;
+  /** Forja de Dona Tomo: o que já foi entregue. */
+  forja: { estado: 'nova' | 'ativa' | 'feita'; entregues: IdMaterial[] };
   /** Missão de Umi: quais lampiões já acendeu. */
   luzes: { estado: 'nova' | 'ativa' | 'pronta' | 'feita'; acesos: number[] };
   /** Dona Tomo já se apresentou e já contou da Caçada. */
@@ -157,10 +169,11 @@ export type Evento =
   | { tipo: 'chefeGolpeou'; jeito: Jeito; especie: IdInimigo; lugares: Ponto[] }
   | { tipo: 'desviou'; quem: 'heroi' | 'inimigo'; x: number; y: number }
   | { tipo: 'conversou'; assunto: Assunto }
-  | { tipo: 'loboVencido'; vencidos: number }
+  | { tipo: 'loboVencido'; rastro: IdRastro; vencidos: number; premio: Premio }
   | { tipo: 'tintaRara' }
   | { tipo: 'lampiaoAceso'; qual: number; acesos: number }
   | { tipo: 'andarVencido'; andar: number }
+  | { tipo: 'topoTrancado' }
   | { tipo: 'cacadaFim'; pontos: number; recorde: boolean; arma: IdArma; copias: number }
   | { tipo: 'inimigoGolpeou'; jeito: Jeito; especie: IdInimigo; de: Ponto; lugares: Ponto[] }
   | { tipo: 'curou'; valor: number }
@@ -217,6 +230,8 @@ export function criarMundo(
     naPortaTrancada: false,
     pertoDe: null,
     lobos: { estado: 'nova', vencidos: 0, sala: null },
+    sombras: { estado: 'nova', vencidos: 0, sala: null },
+    forja: { estado: 'nova', entregues: [] },
     luzes: { estado: 'nova', acesos: [] },
     tomo: 'nova',
     torre: { andar: 0, vista: false },

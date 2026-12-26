@@ -15,6 +15,7 @@ function pronto(): Mundo {
   const mundo = criarMundo(1000, semCritico);
   mundo.chefesVencidos = [...TORRE.chefes];
   mundo.livro = 'restaurado';
+  mundo.forja.estado = 'feita';
   Object.assign(mundo.heroi.atributos, { vida: 1e12, dano: { corte: 1e12, perfuracao: 0, impacto: 0 } });
   mundo.heroi.vida = 1e12;
   return mundo;
