@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { apagar, gravar } from '../armazem';
+import { ALTURA_BOSQUE } from '../arte/cenario';
 import { ARMAS } from '../dados/armas';
 import { PARADA_CRITICO } from '../dados/balanceamento';
 import { CHEFE, INIMIGOS } from '../dados/inimigos';
@@ -35,7 +36,6 @@ export class Jogo extends Phaser.Scene {
   private fundo: Phaser.GameObjects.Image[] = [];
   private passagens: Phaser.GameObjects.GameObject[] = [];
   private brilho!: Phaser.GameObjects.Image;
-  private ceu!: Phaser.GameObjects.Image;
   private perigo!: Phaser.GameObjects.Graphics;
   private congelado = 0;
   private lento = 0;
@@ -53,8 +53,8 @@ export class Jogo extends Phaser.Scene {
     this.mundo = partida.salvo ? restaurar(partida.salvo, agora, Math.random) : criarMundo(agora, Math.random);
     this.controle = new Controle(document.getElementById('jogo')!);
 
-    this.cameras.main.setOrigin(0, 0).setRoundPixels(true).setBackgroundColor('#8f86c9');
-    this.ceu = this.add.image(-1, 0, 'fundo_ceu').setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
+    this.cameras.main.setOrigin(0, 0).setRoundPixels(true).setBackgroundColor('#4fb4ee');
+    this.add.image(0, 0, 'fundo_ceu').setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
     this.perigo = this.add.graphics().setDepth(-5);
     this.heroi = new Heroi(this);
     this.montarSala();
@@ -169,7 +169,6 @@ export class Jogo extends Phaser.Scene {
   private medir(): void {
     this.tela = medirTela();
     this.cameras.main.setZoom(this.tela.escala);
-    this.ceu.setDisplaySize(Math.ceil(this.tela.largura / this.tela.escala) + 2, this.ceu.height);
     this.seguirHeroi();
   }
 
@@ -196,6 +195,7 @@ export class Jogo extends Phaser.Scene {
       por('fundo_montanhas', 0, 0.1, -9),
       por('fundo_arvores', 0, 0.4, -8),
       por('chao', sala.chaoTopo - 12, 1, -7),
+      por('bosque', sala.chaoTopo - 12 - ALTURA_BOSQUE, 1, -6.5),
       this.brilho,
     ];
     if (sala.santuario) {

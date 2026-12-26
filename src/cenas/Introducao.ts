@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ALTURA_BOSQUE } from '../arte/cenario';
 import { SALAS } from '../dados/regioes';
 import { FALAS } from '../dados/textos';
 import { medirTela } from '../tela';
@@ -24,10 +25,11 @@ export class Introducao extends Phaser.Scene {
     // O vale de noite: o mesmo cenário, escurecido.
     const noite = 0x5a5490;
     const horizonte = SALAS['1-1'].chaoTopo - 12;
+    this.add.circle(meio + 20, 40, 16, 0xf3ead7);
     this.add.image(0, chao - 30 - horizonte, 'fundo_montanhas_1-1').setOrigin(0).setTint(noite);
     this.add.image(0, chao - 30 - horizonte, 'fundo_arvores_1-1').setOrigin(0).setTint(noite);
     this.add.image(0, chao - 30, 'chao_1-1').setOrigin(0).setTint(noite);
-    this.add.circle(meio + 55, 45, 16, 0xf3ead7);
+    this.add.image(0, chao - 30 - ALTURA_BOSQUE, 'bosque_1-1').setOrigin(0).setTint(noite);
 
     const ren = this.add.image(meio - 55, chao + 30, 'heroi_parado_0').setOrigin(0.5, 1);
     const rubro = this.add.image(meio + 55, chao + 30, 'rubro_parado_0').setOrigin(0.5, 1).setFlipX(true);

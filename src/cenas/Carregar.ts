@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import { ler } from '../armazem';
+import { criarCenario } from '../arte/cenario';
+import { criarObjetos } from '../arte/objetos';
+import { criarPersonagens } from '../arte/personagens';
 import { ORDEM_SALAS, SALAS } from '../dados/regioes';
 import type { Salvamento } from '../sistemas/salvar';
 import { abrirModal, botao, criar } from '../ui/dom';
 import { usarTexturas } from '../ui/imagens';
-import { criarCenario, criarIcones, criarPersonagens } from './arteProvisoria';
+import { criarIcones, criarProvisorios } from './arteProvisoria';
 
 /** No iPhone, o banco às vezes não responde logo que o navegador abre. */
 const ESPERA_MAXIMA = 4000;
@@ -25,6 +28,8 @@ export class Carregar extends Phaser.Scene {
   create(): void {
     usarTexturas(this.textures);
     criarPersonagens(this);
+    criarObjetos(this);
+    criarProvisorios(this);
     criarIcones(this);
     ORDEM_SALAS.forEach((id, i) => criarCenario(this, id, SALAS[id], i + 1));
     void this.comecar();
