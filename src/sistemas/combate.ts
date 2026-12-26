@@ -1,5 +1,24 @@
+import { EVOLUCAO } from '../dados/armas';
 import { MULT_CRITICO, MULT_TIPO } from '../dados/balanceamento';
-import type { Relacao } from '../dados/tipos';
+import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
+import type { DadosRegiao } from '../dados/regioes';
+import type { Relacao, TipoDano } from '../dados/tipos';
+
+/** Como este tipo de dano funciona neste inimigo. Os dados dele valem mais que os da região. */
+export function relacaoCom(especie: IdInimigo, tipo: TipoDano, regiao: DadosRegiao): Relacao {
+  return INIMIGOS[especie].relacoes[tipo] ?? (regiao.fraqueza === tipo ? 'fraco' : 'normal');
+}
+
+/** Só o que foge do normal, para mostrar os ícones. */
+export function relacoesDe(especie: IdInimigo, regiao: DadosRegiao): [TipoDano, Relacao][] {
+  return (['corte', 'perfuracao', 'impacto'] as const)
+    .map((tipo): [TipoDano, Relacao] => [tipo, relacaoCom(especie, tipo, regiao)])
+    .filter(([, relacao]) => relacao !== 'normal');
+}
+
+export function danoComEstrelas(danoPorCopia: number, estrelas: number): number {
+  return danoPorCopia * EVOLUCAO.multiplicador ** estrelas;
+}
 
 export function ataqueDaArma(copias: number, danoPorCopia: number): number {
   return copias * danoPorCopia;

@@ -37,6 +37,7 @@ export function abrirModal(titulo: string, obrigatoria = false): { caixa: HTMLEl
   caixa.append(criar('h2', '', titulo));
   fundo.append(caixa);
   telas().append(fundo);
+  telas().querySelector('.avisos')?.replaceChildren();
   abertos++;
   let aberto = true;
   const fechar = () => {

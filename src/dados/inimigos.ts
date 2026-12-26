@@ -4,7 +4,7 @@ import type { Relacao, TipoDano } from './tipos';
 /** Os fatores multiplicam os números do inimigo comum da região. */
 export interface DadosInimigo {
   nome: string;
-  comportamento: 'planta' | 'espadachim' | 'chefe';
+  comportamento: 'planta' | 'espadachim' | 'lanceiro' | 'bruto' | 'chefe';
   fatorVida: number;
   fatorAtaque: number;
   fatorAbsorcao: number;
@@ -26,10 +26,15 @@ export interface DadosInimigo {
   descanso: number;
   /** Quanto recua ao levar um golpe. */
   recuo: number;
+  /** Diferenças em relação à fraqueza da região. */
   relacoes: Partial<Record<TipoDano, Relacao>>;
+  /** Tipo do dano que ele dá ao ser absorvido, quando não é o da região. */
+  da?: TipoDano;
 }
 
-export type IdInimigo = 'planta' | 'espadachim' | 'armado' | 'elite' | 'capitao';
+export type IdInimigo =
+  | 'planta' | 'espadachim' | 'armado' | 'elite' | 'capitao'
+  | 'junco' | 'ceifeiro' | 'lanceiro' | 'batedor' | 'couracado' | 'brejeiro';
 
 const ESPADACHIM: DadosInimigo = {
   nome: 'Espadachim',
@@ -51,26 +56,44 @@ const ESPADACHIM: DadosInimigo = {
   relacoes: {},
 };
 
+const PLANTA: DadosInimigo = {
+  nome: 'Broto de glicínia',
+  comportamento: 'planta',
+  fatorVida: 0.2,
+  fatorAtaque: 0,
+  fatorAbsorcao: 0.2,
+  retorno: RETORNO.comum,
+  altura: 22,
+  velocidade: 0,
+  visao: 0,
+  coleira: 0,
+  distanciaAtaque: 0,
+  alcanceGolpe: 0,
+  preparo: 0,
+  duracaoGolpe: 0,
+  descanso: 0,
+  recuo: 0,
+  relacoes: {},
+};
+
+/** Fica a uma lança de distância e avisa a estocada com uma faixa no chão. */
+const LANCEIRO: DadosInimigo = {
+  ...ESPADACHIM,
+  nome: 'Lanceiro',
+  comportamento: 'lanceiro',
+  velocidade: 58,
+  visao: 110,
+  coleira: 150,
+  distanciaAtaque: 58,
+  alcanceGolpe: 74,
+  preparo: 0.6,
+  duracaoGolpe: 0.2,
+  descanso: 1,
+  da: 'perfuracao',
+};
+
 export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
-  planta: {
-    nome: 'Broto de glicínia',
-    comportamento: 'planta',
-    fatorVida: 0.2,
-    fatorAtaque: 0,
-    fatorAbsorcao: 0.2,
-    retorno: RETORNO.comum,
-    altura: 22,
-    velocidade: 0,
-    visao: 0,
-    coleira: 0,
-    distanciaAtaque: 0,
-    alcanceGolpe: 0,
-    preparo: 0,
-    duracaoGolpe: 0,
-    descanso: 0,
-    recuo: 0,
-    relacoes: {},
-  },
+  planta: PLANTA,
   espadachim: ESPADACHIM,
   /** Dá uma cópia da arma que carrega, no lugar de atributo. */
   armado: { ...ESPADACHIM, nome: 'Espadachim armado', fatorVida: 1.6, retorno: RETORNO.armado },
@@ -109,14 +132,69 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     recuo: 0,
     relacoes: { corte: 'resisteLeve' },
   },
+  junco: { ...PLANTA, nome: 'Tufo de junco', da: 'perfuracao' },
+  ceifeiro: { ...ESPADACHIM, nome: 'Ceifeiro', velocidade: 70, da: 'corte' },
+  lanceiro: LANCEIRO,
+  batedor: { ...LANCEIRO, nome: 'Batedor armado', fatorVida: 1.6, retorno: RETORNO.armado },
+  couracado: {
+    ...ESPADACHIM,
+    nome: 'Couraçado',
+    comportamento: 'bruto',
+    fatorVida: 4,
+    fatorAtaque: 1.6,
+    fatorAbsorcao: 3,
+    retorno: RETORNO.elite,
+    altura: 50,
+    velocidade: 40,
+    distanciaAtaque: 34,
+    alcanceGolpe: 46,
+    preparo: 0.9,
+    duracaoGolpe: 0.25,
+    descanso: 1.3,
+    recuo: 0,
+    relacoes: { corte: 'resiste', perfuracao: 'normal', impacto: 'fraco' },
+    da: 'impacto',
+  },
+  brejeiro: {
+    nome: 'Lanceiro do Brejo',
+    comportamento: 'chefe',
+    fatorVida: 260,
+    fatorAtaque: 7,
+    fatorAbsorcao: 25,
+    retorno: RETORNO.chefe,
+    altura: 78,
+    velocidade: 46,
+    visao: 200,
+    coleira: Infinity,
+    distanciaAtaque: 56,
+    alcanceGolpe: 66,
+    preparo: 0.85,
+    duracaoGolpe: 0.32,
+    descanso: 1.1,
+    recuo: 0,
+    relacoes: { corte: 'resiste', perfuracao: 'fraco' },
+    da: 'perfuracao',
+  },
 };
+
+export type Jeito = 'giro' | 'investida' | 'salto' | 'estocada' | 'pancada';
+
+/** Golpes de cada chefe e a chance de cada um, com o herói perto e longe. */
+export const GOLPES_DO_CHEFE: Partial<Record<IdInimigo, { perto: [Jeito, number][]; longe: [Jeito, number][] }>> = {
+  capitao: { perto: [['investida', 0.35], ['giro', 1]], longe: [['investida', 1]] },
+  brejeiro: { perto: [['salto', 0.25], ['investida', 0.55], ['giro', 1]], longe: [['salto', 0.5], ['investida', 1]] },
+};
+
+/** Meia largura da faixa da estocada dos lanceiros e raio da pancada dos brutos. */
+export const LARGURA_ESTOCADA = 9;
+export const RAIO_PANCADA = 34;
 
 export const CHEFE = {
   /** Comprimento e meia largura da investida. */
   investida: 170,
   investidaLargura: 20,
-  /** Chance de usar a investida mesmo com o herói perto. */
-  chanceInvestida: 0.35,
+  /** Raio da área em que o chefe cai depois do salto. */
+  salto: 44,
   /** Espera antes da primeira investida contra quem está longe. */
   esperaLonge: 1.4,
   /** Abaixo desta parte da vida fica mais agressivo. */

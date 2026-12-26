@@ -1,10 +1,10 @@
 /** Efeitos sonoros gerados na hora, sem arquivos de áudio. */
 import { preferencias } from '../preferencias';
-import { Musica } from './musica';
+import { Musica, type Clima } from './musica';
 
 export type Efeito =
   | 'corte' | 'perfuracao' | 'impacto' | 'critico' | 'ferido' | 'absorver' | 'copia'
-  | 'chefe' | 'investida' | 'vitoria' | 'queda' | 'toque' | 'passagem';
+  | 'chefe' | 'investida' | 'pancada' | 'evoluir' | 'vitoria' | 'queda' | 'toque' | 'passagem';
 
 /** O mesmo som repetido em menos tempo que isto vira chiado. */
 const INTERVALO_MINIMO = 0.045;
@@ -32,7 +32,7 @@ export function prepararSom(): void {
   });
 }
 
-export function escolherMusica(clima: 'vale' | 'chefe'): void {
+export function escolherMusica(clima: Clima): void {
   Musica.clima = clima;
 }
 
@@ -129,6 +129,14 @@ const EFEITOS: Record<Efeito, () => void> = {
     sopro(1500, 160, 0.35, 0.8);
   },
   investida: () => sopro(300, 2600, 0.34, 0.8, 0, 0.8),
+  pancada: () => {
+    nota('sine', 120, 45, 0.25, 0.6);
+    sopro(900, 200, 0.2, 0.5);
+  },
+  evoluir: () => {
+    sopro(800, 5200, 0.5, 0.3);
+    [523, 659, 784, 1047, 1319].forEach((f, i) => nota('triangle', f, f, 0.6, 0.15, i * 0.09));
+  },
   vitoria: () => {
     nota('sine', 80, 30, 0.9, 0.9);
     [392, 587, 784, 1175].forEach((f, i) => nota('triangle', f, f, 1.6, 0.16, 0.25 + i * 0.16));

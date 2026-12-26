@@ -3,7 +3,7 @@
  * e devolve o que aconteceu. A tela só mostra o resultado.
  */
 import { HEROI, PESO_VERTICAL, INTERVALO_REGENERACAO } from '../dados/balanceamento';
-import { SALA_INICIAL, SANTUARIO } from '../dados/regioes';
+import { santuarioDe } from '../dados/regioes';
 import { atacarComHeroi } from './armas';
 import type { Ponto } from './espaco';
 import { prenderNoChao, salaAtual, type Evento, type Heroi, type Mundo, type Sorte } from './estado';
@@ -36,15 +36,18 @@ export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte
 /** Também serve para destravar o personagem. */
 export function renascer(mundo: Mundo, sorte: Sorte, eventos: Evento[]): void {
   const { heroi } = mundo;
-  heroi.x = SANTUARIO.x;
-  heroi.y = SANTUARIO.y;
+  const santuario = santuarioDe(mundo.sala);
+  heroi.x = santuario.x;
+  heroi.y = santuario.y;
   heroi.lado = 1;
   heroi.vida = heroi.atributos.vida;
   heroi.caido = 0;
   for (const espaco of heroi.espacos) espaco.recarga = 0;
   heroi.golpesParado = 0;
   heroi.golpesAndando = 0;
-  entrarNaSala(mundo, SALA_INICIAL, sorte, eventos);
+  heroi.golpesDados = 0;
+  heroi.golpesResistidos = 0;
+  entrarNaSala(mundo, santuario.sala, sorte, eventos);
 }
 
 function moverHeroi(mundo: Mundo, direcao: Ponto, dt: number): void {

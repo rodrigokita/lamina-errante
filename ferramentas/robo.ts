@@ -1,12 +1,15 @@
 /**
- * Robô que joga a Região 1 com as mesmas regras do jogo, sem tela.
+ * Robô que joga uma região com as mesmas regras do jogo, sem tela.
  * Serve para acertar os números: `npm run simular`.
  */
-import { CHEFE, INIMIGOS } from '../src/dados/inimigos';
-import type { IdSala } from '../src/dados/regioes';
-import { golpeDaArma } from '../src/sistemas/armas';
+import { ARMAS, type IdArma } from '../src/dados/armas';
+import { INIMIGOS } from '../src/dados/inimigos';
+import { ORDEM_SALAS, SALAS, type IdSala } from '../src/dados/regioes';
+import { evoluir, golpeDaArma, melhorCombinacao } from '../src/sistemas/armas';
 import { distancia, distanciaDoTrecho, type Ponto } from '../src/sistemas/espaco';
 import { criarMundo, inimigosAqui, salaAtual, type Inimigo, type Mundo } from '../src/sistemas/estado';
+import { emLinha } from '../src/sistemas/inimigos';
+import { entrarNaSala } from '../src/sistemas/mapa';
 import { atualizar } from '../src/sistemas/mundo';
 
 export interface Jogador {
@@ -14,6 +17,8 @@ export interface Jogador {
   desvio: number;
   /** Quantas vezes atravessa a região antes de tentar o chefe. */
   voltas: number;
+  /** Insiste só nas lâminas de corte, para medir quanto o tipo certo importa. */
+  teimoso?: boolean;
 }
 
 export interface Resultado {
@@ -22,7 +27,9 @@ export interface Resultado {
   tentativas: number;
   minutosPrimeiraTentativa: number;
   copias: number;
+  estrelas: number;
   golpe: number;
+  perfuracao: number;
   vida: number;
   defesa: number;
   venceu: boolean;
@@ -46,13 +53,19 @@ function ir(de: Ponto, para: Ponto): Ponto {
 
 function fugir(mundo: Mundo, inimigo: Inimigo): Ponto {
   const { heroi } = mundo;
-  const g = inimigo.golpeChefe;
-  if (g?.jeito === 'investida') {
-    if (distanciaDoTrecho(heroi, g.de, g.ate) > CHEFE.investidaLargura + 6) return PARADO;
+  const g = inimigo.golpeAvisado;
+  if (g && emLinha(g.jeito)) {
+    if (distanciaDoTrecho(heroi, g.de, g.ate) > g.raio + 6) return PARADO;
     const v = ir(g.de, g.ate);
     const sala = salaAtual(mundo);
     const lado = heroi.y + v.x * 40 > sala.chaoBase || heroi.y + v.x * 40 < sala.chaoTopo ? -1 : 1;
     return { x: -v.y * lado, y: v.x * lado };
+  }
+  if (g) {
+    if (distancia(heroi, g.ate) > g.raio + 6) return PARADO;
+    // Bem no meio do círculo qualquer lado serve: foge para o centro da sala.
+    const centro = heroi.x < salaAtual(mundo).largura / 2 ? 1 : -1;
+    return Math.abs(heroi.x - g.ate.x) + Math.abs(heroi.y - g.ate.y) < 2 ? { x: centro, y: 0 } : ir(g.ate, heroi);
   }
   if (distancia(heroi, inimigo) > INIMIGOS[inimigo.especie].alcanceGolpe + 6) return PARADO;
   return ir(inimigo, heroi);
@@ -60,7 +73,36 @@ function fugir(mundo: Mundo, inimigo: Inimigo): Ponto {
 
 export function jogarRegiao1(jogador: Jogador, semente: number, limiteMinutos = 60): Resultado {
   const sorte = sorteFixa(semente);
+  return jogar(criarMundo(0, sorte), 1, jogador, sorte, limiteMinutos);
+}
+
+/** Vence a Região 1 e continua na 2 com o que juntou. O tempo é só o da Região 2. */
+export function jogarRegiao2(jogador: Jogador, semente: number, limiteMinutos = 90): Resultado {
+  const sorte = sorteFixa(semente);
   const mundo = criarMundo(0, sorte);
+  jogar(mundo, 1, { ...jogador, teimoso: false }, sorte, 60);
+  Object.assign(mundo.heroi, { x: 62, y: 300 });
+  entrarNaSala(mundo, '2-1', sorte, []);
+  return jogar(mundo, 2, jogador, sorte, limiteMinutos);
+}
+
+/** Arruma as armas como um jogador atento faria a cada cópia nova. */
+function arrumarArmas(mundo: Mundo, jogador: Jogador): void {
+  const { heroi } = mundo;
+  for (const id of Object.keys(heroi.armas) as IdArma[]) evoluir(heroi, id);
+  if (!jogador.teimoso) {
+    melhorCombinacao(mundo);
+    return;
+  }
+  const cortes = (Object.keys(heroi.armas) as IdArma[])
+    .filter((id) => ARMAS[id].tipo === 'corte')
+    .sort((a, b) => golpeDaArma(heroi, b) - golpeDaArma(heroi, a));
+  heroi.espacos.forEach((e, i) => (e.arma = cortes[i] ?? null));
+}
+
+function jogar(mundo: Mundo, regiao: 1 | 2, jogador: Jogador, sorte: () => number, limiteMinutos: number): Resultado {
+  const inicio = mundo.jogado;
+  const [primeiraSala, , ultimaSala, salaDoChefe] = ORDEM_SALAS.filter((id) => SALAS[id].regiao === regiao);
   let quedas = 0;
   let tentativas = 0;
   let primeira = 0;
@@ -70,7 +112,8 @@ export function jogarRegiao1(jogador: Jogador, semente: number, limiteMinutos = 
   let sentido: 1 | -1 = 1;
   const desvia = new Map<Inimigo, boolean>();
 
-  while (mundo.jogado < limiteMinutos * 60 && !venceu) {
+  arrumarArmas(mundo, jogador);
+  while (mundo.jogado - inicio < limiteMinutos * 60 && !venceu) {
     const { heroi } = mundo;
     const aqui = inimigosAqui(mundo);
     for (const i of aqui) {
@@ -90,11 +133,11 @@ export function jogarRegiao1(jogador: Jogador, semente: number, limiteMinutos = 
     } else {
       const sala: IdSala = mundo.sala;
       // Uma volta é atravessar da 1-1 à 1-3, em qualquer sentido.
-      if (sala === '1-1' && sentido === -1) {
+      if (sala === primeiraSala && sentido === -1) {
         voltas++;
         sentido = 1;
       }
-      if (sala === '1-3' && sentido === 1 && !indoAoChefe) {
+      if (sala === ultimaSala && sentido === 1 && !indoAoChefe) {
         voltas++;
         if (voltas >= jogador.voltas) indoAoChefe = true;
         else sentido = -1;
@@ -107,25 +150,28 @@ export function jogarRegiao1(jogador: Jogador, semente: number, limiteMinutos = 
       if (e.tipo === 'heroiCaiu') {
         quedas++;
         // Caiu no chefe: junta mais força antes de tentar de novo.
-        if (e.dica === 'chefe') voltas = jogador.voltas - 3;
+        if (mundo.sala === salaDoChefe) voltas = jogador.voltas - 3;
         indoAoChefe = false;
         sentido = 1;
       }
-      if (e.tipo === 'mudouSala' && e.sala === '1-4') {
+      if (e.tipo === 'mudouSala' && e.sala === salaDoChefe) {
         tentativas++;
-        primeira ||= mundo.jogado / 60;
+        primeira ||= (mundo.jogado - inicio) / 60;
       }
       if (e.tipo === 'chefeVencido') venceu = true;
+      if (e.tipo === 'mudouSala' || (e.tipo === 'morte' && e.arma)) arrumarArmas(mundo, jogador);
     }
   }
   const { heroi } = mundo;
   return {
-    minutos: mundo.jogado / 60,
+    minutos: (mundo.jogado - inicio) / 60,
     quedas,
     tentativas,
     minutosPrimeiraTentativa: primeira,
-    copias: heroi.armas.laminaCurvaComum ?? 0,
-    golpe: golpeDaArma(heroi, 'laminaCurvaComum'),
+    copias: Object.values(heroi.armas).reduce((soma, n) => soma + n, 0),
+    estrelas: Object.values(heroi.estrelas).reduce((soma, n) => soma + n, 0),
+    golpe: Math.max(...heroi.espacos.map((e) => (e.arma ? golpeDaArma(heroi, e.arma) : 0))),
+    perfuracao: heroi.atributos.dano.perfuracao,
     vida: heroi.atributos.vida,
     defesa: heroi.atributos.defesa.corte,
     venceu,

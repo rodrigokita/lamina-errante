@@ -1,7 +1,7 @@
 import { INIMIGOS } from '../dados/inimigos';
-import { ORDEM_SALAS, REGIAO_1, type IdSala } from '../dados/regioes';
+import { ORDEM_SALAS, type IdRegiao, type IdSala } from '../dados/regioes';
 import { limitar } from '../sistemas/espaco';
-import type { Mundo } from '../sistemas/estado';
+import { regiaoAtual, type Mundo } from '../sistemas/estado';
 import { bandeiras, passagemAberta } from '../sistemas/mapa';
 import { abrirModal, botao, criar, formatarTempo, telas } from './dom';
 
@@ -9,6 +9,7 @@ const VAO = 90;
 const LARGURA_MINI = 116;
 const ALTURA_MINI = 58;
 const ESCALA_MINI = 0.1;
+const COR_DA_REGIAO: Record<IdRegiao, string> = { 1: '#8f7cc0', 2: '#ab8f45' };
 
 /** Minimapa no canto e mapa grande ao tocar. As salas ficam lado a lado, como no mundo. */
 export class Mapa {
@@ -40,7 +41,7 @@ export class Mapa {
 
   private ampliar(): void {
     const mundo = this.mundo();
-    const { caixa } = abrirModal(REGIAO_1.nome);
+    const { caixa } = abrirModal(regiaoAtual(mundo).nome);
     const area = criar('div', 'mapaGrande');
     const tela = criar('canvas');
     const total = tamanhoTotal(mundo);
@@ -121,7 +122,7 @@ function desenhar(
       }
     }
 
-    c.fillStyle = visitada ? '#8f7cc0' : '#453d5c';
+    c.fillStyle = visitada ? COR_DA_REGIAO[sala.regiao] : '#453d5c';
     c.fillRect(x0, y0, w, h);
     c.strokeStyle = atual ? '#ffe14d' : '#261a30';
     c.lineWidth = atual ? 2 : 1;
@@ -139,12 +140,12 @@ function desenhar(
       c.fillRect(p.x - 3, p.y - 3, 6, 6);
     }
     for (const inimigo of mundo.inimigos[id]) {
-      if (inimigo.estado === 'morto' || inimigo.especie === 'planta') continue;
+      if (inimigo.estado === 'morto' || INIMIGOS[inimigo.especie].comportamento === 'planta') continue;
       const p = naTela(inimigo);
       const chefe = INIMIGOS[inimigo.especie].comportamento === 'chefe';
       c.fillStyle = inimigo.arma && !chefe ? '#ffcf5c' : '#ff5a52';
       c.beginPath();
-      c.arc(p.x, p.y, chefe ? 5 : inimigo.especie === 'elite' ? 3 : 2, 0, Math.PI * 2);
+      c.arc(p.x, p.y, chefe ? 5 : INIMIGOS[inimigo.especie].altura >= 50 ? 3 : 2, 0, Math.PI * 2);
       c.fill();
     }
     if (completo) {

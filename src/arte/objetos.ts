@@ -10,9 +10,16 @@ export function criarObjetos(cena: Phaser.Scene): void {
   santuario().registrar(cena, 'santuario');
   lampiao(true).registrar(cena, 'lampiao');
   lampiao(false).registrar(cena, 'lampiao_apagado');
-  laminaCurva().registrar(cena, 'arma_laminaCurvaComum');
+  tufoDeJunco().registrar(cena, 'junco');
+  laminaCurva(['#7f93b8', '#a9bad6', '#d7e2f2'], ['#2a66c8', '#1e3a70', '#3f8df0']).registrar(cena, 'arma_laminaCurvaComum');
+  laminaCurva(['#3f8f6c', '#6cc79a', '#b8f2d0'], ['#8a5a34', '#5b3a28', '#e8b95c'], 2).registrar(cena, 'arma_laminaCurvaIncomum');
   laminaInimiga().registrar(cena, 'arma_inimigo');
-  espadaReta().registrar(cena, 'arma_espadaRetaComum');
+  espadaReta(['#8fa6c8', '#d7e2f2', '#9fb0cc'], ['#3a9a7a', '#22665a']).registrar(cena, 'arma_espadaRetaComum');
+  espadaReta(['#4f9e58', '#e9f7c8', '#a9cc7a'], ['#b8743c', '#7a4a2c'], true).registrar(cena, 'arma_espadaRetaIncomum');
+  laminaGrande(38, 9, ['#eef8f0', '#b4d2c0', '#7ea494', '#4c7068'], '#e8b95c', '#4f9e58').registrar(cena, 'arma_espadaLargaIncomum');
+  lanca(60, ['#ffffff', '#cbd3e6', '#8e97b5'], '#d2323c', 5).registrar(cena, 'arma_lanca');
+  lanca(92, ['#ffffff', '#bfe0f2', '#5f8fc0'], '#f5c65a', 9).registrar(cena, 'arma_brejeiro');
+  marreta().registrar(cena, 'arma_couracado');
   laminaGrande(44, 6, ['#f4eef8', '#b9b2c8', '#857d98', '#58506c'], '#c79a52', '#4b7566').registrar(cena, 'arma_elite');
   laminaGrande(66, 10, ['#ffffff', '#cbd3e6', '#8e97b5', '#5c6286'], '#f5c65a', '#6a43a2').registrar(cena, 'arma_capitao');
   laminaGrande(50, 5, ['#ffd0c8', '#ff6a5e', '#d8323c', '#8c1c2c'], '#e8b95c', '#3a3450').registrar(cena, 'arma_rubro');
@@ -99,20 +106,20 @@ function lampiao(aceso: boolean): Folha {
 }
 
 /** Lâmina curva: fio claro, dorso azulado e uma fita no cabo. */
-function laminaCurva(): Folha {
-  const f = new Folha(36, 15);
+function laminaCurva([dorso, meio, claro]: Tons, [fita, fitaEscura, ponta]: Tons, gancho = 0): Folha {
+  const f = new Folha(36, 15 + gancho);
   for (let i = 0; i < 24; i++) {
-    const sobe = Math.round((i / 23) ** 2 * 5);
+    const sobe = Math.round((i / 23) ** 2 * 5) - gancho;
     const grossura = i > 20 ? 23 - i + 1 : i > 14 ? 5 : 4;
     for (let g = 0; g < grossura; g++) {
-      const cor = g === 0 ? '#7f93b8' : g === grossura - 1 ? '#ffffff' : g === 1 ? '#a9bad6' : '#d7e2f2';
+      const cor = g === 0 ? dorso : g === grossura - 1 ? '#ffffff' : g === 1 ? meio : claro;
       f.ponto(11 + i, 6 - sobe + g + (i > 20 ? i - 20 : 0) * 0.4, cor);
     }
   }
-  f.caixa(9, 4, 2, 7, '#e8b95c');
-  f.caixa(9, 9, 2, 2, '#93652f');
-  for (let i = 0; i < 7; i++) f.caixa(2 + i, 6 + (i < 3 ? 1 : 0), 1, 3, i % 2 ? '#2a66c8' : '#1e3a70');
-  f.caixa(1, 9, 1, 4, '#3f8df0');
+  f.caixa(9, 4 + gancho, 2, 7, '#e8b95c');
+  f.caixa(9, 9 + gancho, 2, 2, '#93652f');
+  for (let i = 0; i < 7; i++) f.caixa(2 + i, 6 + gancho + (i < 3 ? 1 : 0), 1, 3, i % 2 ? fita : fitaEscura);
+  f.caixa(1, 9 + gancho, 1, 4, ponta);
   f.contornar();
   return f;
 }
@@ -133,17 +140,19 @@ function laminaInimiga(): Folha {
 }
 
 /** Espada reta de dois fios, com um sulco escuro no meio. */
-function espadaReta(): Folha {
+function espadaReta([sulco, claro, sombra]: Tons, [fita, fitaEscura]: Tons, espinhos = false): Folha {
   const f = new Folha(38, 13);
   for (let i = 0; i < 25; i++) {
     const meia = i > 21 ? 24 - i : 2;
     for (let g = -meia; g <= meia; g++) {
-      f.ponto(12 + i, 6 + g, g === 0 && i < 18 ? '#8fa6c8' : g < 0 ? '#ffffff' : g === meia ? '#9fb0cc' : '#d7e2f2');
+      f.ponto(12 + i, 6 + g, g === 0 && i < 18 ? sulco : g < 0 ? '#ffffff' : g === meia ? sombra : claro);
     }
+    // Farpas viradas para trás, como as de um ferrão.
+    if (espinhos && i < 18 && i % 5 === 3) for (const g of [-3, 3]) f.caixa(12 + i - 1, 6 + g, 2, 1, g < 0 ? claro : sombra);
   }
   f.caixa(10, 2, 2, 9, '#e8b95c');
   f.caixa(10, 8, 2, 3, '#93652f');
-  for (let i = 0; i < 7; i++) f.caixa(3 + i, 5, 1, 3, i % 2 ? '#3a9a7a' : '#22665a');
+  for (let i = 0; i < 7; i++) f.caixa(3 + i, 5, 1, 3, i % 2 ? fita : fitaEscura);
   f.caixa(1, 5, 2, 3, '#e8b95c');
   f.contornar();
   return f;
@@ -242,4 +251,58 @@ function luzDaPassagem(cena: Phaser.Scene): void {
     }
   }
   textura.refresh();
+}
+
+/** Hastes finas com espigas marrons, o broto do brejo. */
+function tufoDeJunco(): Folha {
+  const f = new Folha(30, 36);
+  const hastes = [[5, 8, -4], [9, 4, -2], [13, 1, -1], [17, 3, 1], [21, 6, 2], [25, 11, 4], [11, 13, -3], [19, 14, 3]];
+  for (const [x, topo, verga] of hastes) {
+    const alto = 33 - topo;
+    for (let n = 0; n < alto; n++) {
+      const t = n / alto;
+      const px = 15 + (x - 15) * (0.45 + t * 0.55) + (verga * t * t) / 2;
+      f.caixa(px, 33 - n, t < 0.5 ? 2 : 1, 1, t > 0.7 ? '#f4e07a' : t > 0.35 ? '#c0ab48' : '#85803c');
+    }
+    const px = Math.round(15 + (x - 15) + verga / 2);
+    f.caixa(px - 1, topo, 3, 7, '#a0643c');
+    f.caixa(px - 1, topo, 1, 7, '#c98a54');
+    f.caixa(px + 1, topo + 1, 1, 6, '#6e412c');
+  }
+  f.tufo(15, 32, 11, 4, ['#f4e07a', '#c9b14c', '#968a3e', '#5f5c34'], 21);
+  f.contornar();
+  return f;
+}
+
+/** Lança com fita perto da ponta. */
+function lanca(comprimento: number, aco: Tons, fita: string, ponta: number): Folha {
+  const f = new Folha(comprimento + 4, ponta * 2 + 5);
+  const meio = Math.floor(f.altura / 2);
+  const cabo = comprimento - ponta * 2;
+  f.caixa(2, meio - 1, cabo, 1, MADEIRA[0]);
+  f.caixa(2, meio, cabo, 1, MADEIRA[1]);
+  f.caixa(2, meio + 1, cabo, 1, MADEIRA[3]);
+  for (let i = 0; i < ponta * 2; i++) {
+    const t = i / (ponta * 2);
+    const meia = Math.round(ponta * 0.75 * (t < 0.3 ? 0.4 + t * 2 : (1 - t) * 1.43));
+    for (let g = -meia; g <= meia; g++) f.ponto(cabo + 2 + i, meio + g, aco[g < 0 ? 0 : g === 0 ? 1 : 2]);
+  }
+  f.caixa(cabo - 1, meio - 2, 3, 5, fita);
+  for (let i = 0; i < ponta; i++) f.caixa(cabo - 1 - i * 0.4, meio + 2 + i * 0.6, 2, 1, fita);
+  f.contornar();
+  return f;
+}
+
+/** Tronco com aros de ferro, a arma do Couraçado. */
+function marreta(): Folha {
+  const f = new Folha(44, 20);
+  f.membro(3, 10, 24, 10, 1.5, 1.8, MADEIRA);
+  f.membro(26, 10, 38, 10, 6, 7, ['#c48f62', '#98694a', '#70493a', '#4a302c']);
+  for (const x of [25, 36]) {
+    f.caixa(x, 3, 3, 14, PEDRA[1]);
+    f.caixa(x, 3, 3, 2, PEDRA[0]);
+    f.caixa(x, 14, 3, 3, PEDRA[3]);
+  }
+  f.contornar();
+  return f;
 }

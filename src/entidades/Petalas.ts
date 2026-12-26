@@ -26,6 +26,11 @@ export class Petalas {
     }));
   }
 
+  /** Pétalas no vale, sementes nos campos. */
+  trocar(textura: string): void {
+    for (const { imagem } of this.petalas) imagem.setTexture(textura);
+  }
+
   atualizar({ scrollX, scrollY }: Phaser.Cameras.Scene2D.Camera, tela: Tela, dt: number): void {
     this.relogio += dt;
     const largura = tela.largura / tela.escala + 8;

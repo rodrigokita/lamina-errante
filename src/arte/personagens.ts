@@ -517,7 +517,88 @@ const RUBRO: Figurino = {
   capa: ['#4a4360', '#363049', '#252035'],
 };
 
+const PALHA: Tons = ['#fff0a8', '#e8c860', '#b8923f', '#7a5c34'];
+
+/** Colheu juncos a vida toda; agora colhe viajantes. */
+const CEIFEIRO: Figurino = {
+  ...renegado(['#f0ead8', '#cfc3a4', '#a08f74', '#6f6052'], ['#f0525a', '#b82a36', '#7c1c2a']),
+  cabeca: chapeu(0.95, PALHA, '#ffe08a'),
+  cabecaEm: { x: 0, y: 0 },
+  manga: ['#dba57e', '#b07a5e', '#865846', '#5f4038'],
+  calca: ['#5f7fb0', '#466292', '#344a74', '#263655'],
+  pano: null,
+};
+
+/** Pano azul na cabeça e no rosto: vive com os pés na água. */
+function lanceiro(casaco: Tons, pano: Tons): Figurino {
+  const base = renegado(casaco, pano);
+  return {
+    ...base,
+    cabeca: [
+      '...............',
+      '....ffffff.....',
+      '..ffFFffffff...',
+      '.fffffffffffF..',
+      '.ffFFFFfffffFF.',
+      '.fFF...FFFFFFF.',
+      'ffF.Kssssssss..',
+      'fF..KSsBBsBBs..',
+      'F...kSssesses..',
+      '....kSsssssss..',
+      '.....mmmmmmmm..',
+      '.....MmmmmmM...',
+      '......MMMM.....',
+    ],
+    cores: { ...base.cores, m: pano[1], M: pano[2] },
+    cabecaEm: { x: -8, y: -12 },
+    canela: ['#efe2c6', '#cdb894', '#a08a6e'],
+    pano: { tons: pano, tamanho: 9, altura: -7 },
+    gordo: 0.2,
+  };
+}
+
+/** Casco de tartaruga do rio nas costas e no peito: lâmina nenhuma entra de lado. */
+const COURACADO: Figurino = {
+  ...VETERANO,
+  cabeca: elmo(1.28, {
+    elmo: ['#b8c46a', '#8a9a4a', '#5f7040', '#3f4d34'],
+    rosto: ['#c99a78', '#9c7058', '#6f4c42'],
+    mascara: ['#d8b060', '#a88040', '#785830', '#4a3626'],
+    olho: '#ffd24a',
+    crista: ['#f4e8c8', '#cfb98c', '#8f7a5a'],
+    chifre: 1,
+  }),
+  casaco: ['#6d6a50', '#524f3e', '#3b392f', '#282722'],
+  manga: ['#6d6a50', '#524f3e', '#3b392f', '#282722'],
+  faixa: ['#7ab0e0', '#4a80b8', '#335a88'],
+  canela: ['#8a9a4a', '#5f7040', '#3f4d34'],
+  gordo: 2.6,
+  folego: 0.5,
+  tamanho: 1.28,
+  placas: { tons: ['#c9d07c', '#97a552', '#687842', '#445236'], friso: '#4a3c28' },
+};
+
+/** Guardião do brejo: chapéu de palha enorme, armadura azul de rio e manto de juncos secos. */
+const BREJEIRO: Figurino = {
+  ...CAPITAO,
+  cabeca: chapeu(1.75, PALHA, '#8af0ff'),
+  casaco: ['#4a6a8c', '#36506e', '#273a54', '#1b283c'],
+  manga: ['#4a6a8c', '#36506e', '#273a54', '#1b283c'],
+  faixa: ['#fff0b8', '#e8b95c', '#a8702f'],
+  calca: ['#4a5a78', '#38455e', '#283247', '#1b2232'],
+  canela: ['#efe2c6', '#c4ae88', '#93805f', '#665742'],
+  gordo: 0.8,
+  tamanho: 1.75,
+  capa: ['#f0d470', '#c4a04a', '#8c7038'],
+  placas: { tons: ['#7cc0ea', '#4a8cc8', '#30629a', '#214470'], friso: '#f5dc8a' },
+};
+
 const FIGURINOS: Record<string, Figurino> = {
+  ceifeiro: CEIFEIRO,
+  lanceiro: lanceiro(['#6fa8dc', '#4a80b8', '#335a88', '#243f62'], ['#e0685c', '#bd443f', '#8f2f35']),
+  batedor: lanceiro(['#ffd76a', '#dba53c', '#a37228', '#74501f'], ['#4fc0b4', '#2f968f', '#22716f']),
+  couracado: COURACADO,
+  brejeiro: BREJEIRO,
   heroi: REN,
   espadachim: renegado(['#e0685c', '#bd443f', '#8f2f35', '#66222c'], ['#f4e9d8', '#cbb79c', '#9a836c']),
   armado: renegado(['#4fc0b4', '#2f968f', '#22716f', '#195254'], ['#ffd76a', '#dba53c', '#a37228']),

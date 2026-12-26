@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RETORNO } from '../src/dados/balanceamento';
-import { criarMundo, type Mundo } from '../src/sistemas/estado';
+import { criarMundo, espacoCom, type Mundo } from '../src/sistemas/estado';
 import { conferir, deCodigo, guardar, paraCodigo, restaurar } from '../src/sistemas/salvar';
 import { semCritico } from './apoio';
 
@@ -14,9 +14,10 @@ function partidaAvancada(): Mundo {
   mundo.heroi.atributos.vida = 380;
   Object.assign(mundo.heroi, { x: 200, y: 333, vida: 120 });
   mundo.heroi.armas = { laminaCurvaComum: 14, espadaRetaComum: 1 };
+  mundo.heroi.estrelas = { laminaCurvaComum: 2 };
   mundo.heroi.espacos = [
-    { arma: 'espadaRetaComum', recarga: 0 },
-    { arma: 'laminaCurvaComum', recarga: 0 },
+    espacoCom('espadaRetaComum', true),
+    espacoCom('laminaCurvaComum'),
   ];
   Object.assign(mundo.inimigos['1-2'][6], { estado: 'morto', voltaEm: 5000 + RETORNO.armado });
   return mundo;
@@ -30,6 +31,11 @@ describe('salvar', () => {
     const volta = restaurar(conferir(structuredClone(salvo))!, 5010, semCritico);
     expect(volta.heroi).toEqual(mundo.heroi);
     expect(guardar(volta, true)).toEqual({ ...salvo, salvoEm: 5010 });
+  });
+
+  it('progresso da versão antiga abre sem perder nada', () => {
+    const { estrelas: _, fixos: __, ...antigo } = salvo;
+    expect(conferir({ ...antigo, versao: 1 })).toEqual({ ...salvo, estrelas: {}, fixos: [false, false] });
   });
 
   it('o retorno conta com o jogo fechado', () => {

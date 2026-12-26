@@ -1,6 +1,6 @@
 import { CHANCE_PREMIO, DEFESA_POR_DANO, REGENERACAO_POR_VIDA } from '../dados/balanceamento';
 import type { DadosRegiao } from '../dados/regioes';
-import type { Atributos, Premio } from '../dados/tipos';
+import type { Atributos, Premio, TipoDano } from '../dados/tipos';
 
 /** Devolve atributos novos, sem alterar os antigos. */
 export function absorver(atual: Atributos, premio: Premio): Atributos {
@@ -15,13 +15,13 @@ export function absorver(atual: Atributos, premio: Premio): Atributos {
 }
 
 /** `sorte` vai de 0 a 1 (sem incluir o 1). */
-export function sortearPremio(regiao: DadosRegiao, fator: number, sorte: number): Premio {
+export function sortearPremio(regiao: DadosRegiao, fator: number, sorte: number, da: TipoDano = regiao.tipoDanoAbsorvido): Premio {
   const limiteDano = CHANCE_PREMIO.dano;
   const limiteVida = limiteDano + CHANCE_PREMIO.vida;
   const limiteRegeneracao = limiteVida + CHANCE_PREMIO.regeneracao;
 
   if (sorte < limiteDano) {
-    return { atributo: 'dano', tipo: regiao.tipoDanoAbsorvido, valor: regiao.danoAbsorvido * fator };
+    return { atributo: 'dano', tipo: da, valor: regiao.danoAbsorvido * fator };
   }
   if (sorte < limiteVida) {
     return { atributo: 'vida', valor: regiao.vidaAbsorvida * fator };
