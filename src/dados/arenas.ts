@@ -91,7 +91,7 @@ export const CACADA = {
   retorno: 1.2,
   /** Segundos até a vida dos demônios dobrar. O ataque cresce mais devagar. */
   dobra: 40,
-  vida: 3,
+  vida: 1.8,
   ataque: 0.9,
   absorcao: 0.5,
   /** Pontos para cada cópia de arma no fim, e o máximo de cópias. */

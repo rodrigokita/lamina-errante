@@ -56,9 +56,9 @@ export interface DadosArma {
   segunda?: IdHabilidade;
 }
 
-const CURVA = { tipo: 'corte', recarga: 1, alcance: 38, forma: { jeito: 'arco', meioArco: 80 } } as const;
-const RETA = { tipo: 'perfuracao', recarga: 1.3, alcance: 70, forma: { jeito: 'linha', meiaLargura: 12 } } as const;
-const LARGA = { tipo: 'impacto', recarga: 1.8, alcance: 60, forma: { jeito: 'queda', raio: 34 } } as const;
+const CURVA = { tipo: 'corte', recarga: 0.75, alcance: 38, forma: { jeito: 'arco', meioArco: 80 } } as const;
+const RETA = { tipo: 'perfuracao', recarga: 1, alcance: 70, forma: { jeito: 'linha', meiaLargura: 12 } } as const;
+const LARGA = { tipo: 'impacto', recarga: 1.35, alcance: 60, forma: { jeito: 'queda', raio: 34 } } as const;
 
 export type IdArma =
   | 'laminaCurvaComum'

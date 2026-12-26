@@ -489,6 +489,12 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
 /** Os lobos das caçadas de Kiba: um por vez, e não voltam. */
 export const ehLobo = (especie: IdInimigo): boolean => especie === 'lobo' || especie === 'loboSombra' || especie === 'loboAlfa';
 
+export function porteDe(especie: IdInimigo): 'planta' | 'comum' | 'forte' {
+  const { comportamento, altura } = INIMIGOS[especie];
+  if (comportamento === 'planta') return 'planta';
+  return comportamento === 'chefe' || altura >= 50 || ehLobo(especie) ? 'forte' : 'comum';
+}
+
 /** Tinta que cada um deixa. Plantas não deixam nada. */
 export function tintaDe(especie: IdInimigo): number {
   const { comportamento, altura } = INIMIGOS[especie];

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { cacar, jogarAte, jogarRegiao1, jogarTudo, sorteFixa, subirTorre, type Jogador, type Resultado } from '../ferramentas/robo';
+import { FOLEGO } from '../src/dados/balanceamento';
+import { REGIOES } from '../src/dados/regioes';
+import { golpeDaArma } from '../src/sistemas/armas';
+import { restaurar } from '../src/sistemas/salvar';
+import { criarTeste } from '../src/sistemas/teste';
 import { criarMundo, espacoCom } from '../src/sistemas/estado';
 
 const media = (lista: Resultado[], campo: keyof Resultado) =>
@@ -84,5 +89,18 @@ describe('Torre e Caçada', () => {
     expect(pontos).toBeGreaterThan(10);
     expect(ganho).toBeGreaterThan(5);
     expect(ganho).toBeLessThan(150);
+  });
+});
+
+describe('golpes para derrubar', () => {
+  it('o comum da região atual não cai com um golpe de quem acabou de chegar, e o de duas regiões atrás cai', () => {
+    // Força de quem venceu cada região, sem contar fraqueza nem crítico.
+    for (const regiao of [2, 3, 4, 5, 6] as const) {
+      const mundo = restaurar(criarTeste({ onde: 'regiao', regiao }, 0), 0, () => 0.4);
+      const golpe = Math.max(...mundo.heroi.espacos.map((e) => golpeDaArma(mundo.heroi, e.arma!)));
+      const vida = (r: number) => REGIOES[r as 2].vida * FOLEGO.comum;
+      expect(vida(regiao) / golpe).toBeGreaterThan(1.5);
+      if (regiao > 2) expect(vida(regiao - 2) / golpe).toBeLessThan(1);
+    }
   });
 });
