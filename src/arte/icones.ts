@@ -81,6 +81,20 @@ export function criarEfeitos(cena: Phaser.Scene): void {
     p(2, 0, 2, 1, '#ffe48a');
     p(2, 2, 2, 1, '#ffe48a');
   });
+  criar(cena, 'fagulha', 3, 3, (p) => {
+    p(1, 0, 1, 3, '#ffe45c');
+    p(0, 1, 3, 1, '#ffe45c');
+    p(1, 1, 1, 1, '#ffffff');
+  });
+  criar(cena, 'folhaDeBambu', 5, 2, (p) => {
+    p(0, 0, 4, 1, '#d4f8aa');
+    p(1, 1, 4, 1, '#66bc74');
+  });
+  criar(cena, 'exclama', 7, 13, (p) => {
+    p(2, 1, 3, 7, '#ffe45c');
+    p(2, 1, 1, 7, '#fff8c0');
+    p(2, 9, 3, 3, '#ffe45c');
+  }, true);
   criar(cena, 'faisca', 2, 2, (p) => p(0, 0, 2, 2, '#ffffff'));
 
   // Meia-lua branca do golpe, apontada para a direita.

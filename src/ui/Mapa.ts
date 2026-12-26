@@ -1,28 +1,32 @@
 import { INIMIGOS } from '../dados/inimigos';
-import { ORDEM_SALAS, type IdRegiao, type IdSala } from '../dados/regioes';
+import { ORDEM_SALAS, REGIOES, SALAS, type IdRegiao, type IdSala } from '../dados/regioes';
 import { limitar } from '../sistemas/espaco';
-import { regiaoAtual, type Mundo } from '../sistemas/estado';
-import { bandeiras, passagemAberta } from '../sistemas/mapa';
+import type { Mundo } from '../sistemas/estado';
+import { bandeiras, destinos, passagemAberta } from '../sistemas/mapa';
+import { objetivos } from '../sistemas/missoes';
 import { abrirModal, botao, criar, formatarTempo, telas } from './dom';
 
 const VAO = 90;
 const LARGURA_MINI = 116;
 const ALTURA_MINI = 58;
 const ESCALA_MINI = 0.1;
-const COR_DA_REGIAO: Record<IdRegiao, string> = { 1: '#8f7cc0', 2: '#ab8f45' };
+const ALTURA_GRANDE = 104;
+const MARGEM_GRANDE = 26;
+const COR_DA_REGIAO: Record<IdRegiao, string> = { 1: '#8f7cc0', 2: '#ab8f45', 3: '#7180a4', 4: '#2f7f78' };
 
 /** Minimapa no canto e mapa grande ao tocar. As salas ficam lado a lado, como no mundo. */
 export class Mapa {
   private readonly tela = criar('canvas');
   private readonly nome = criar('span');
+  private readonly objetivo = criar('div', 'objetivo');
   private proximo = 0;
 
-  constructor(private readonly mundo: () => Mundo) {
+  constructor(private readonly mundo: () => Mundo, private readonly viajar: (sala: IdSala) => void) {
     const b = botao('', () => this.ampliar(), 'minimapa');
     b.setAttribute('aria-label', 'Abrir mapa');
     preparar(this.tela, LARGURA_MINI, ALTURA_MINI);
     b.append(this.tela, this.nome);
-    telas().append(b);
+    telas().append(b, this.objetivo);
   }
 
   /** Redesenhar 6 vezes por segundo já basta para os pontos andarem. */
@@ -31,6 +35,8 @@ export class Mapa {
     this.proximo = tempo + 160;
     const mundo = this.mundo();
     if (this.nome.textContent !== mundo.sala) this.nome.textContent = mundo.sala;
+    const texto = objetivos(mundo).map((o) => o.texto).join('\n');
+    if (this.objetivo.textContent !== texto) this.objetivo.textContent = texto;
     const { heroi } = mundo;
     const centro = (inicioDaSala(mundo, mundo.sala) + heroi.x) * ESCALA_MINI;
     const margem = 6;
@@ -39,24 +45,50 @@ export class Mapa {
     desenhar(this.tela, mundo, ESCALA_MINI, -inicio, ALTURA_MINI);
   }
 
+  /** Uma faixa por região já visitada, a atual primeiro. */
   private ampliar(): void {
     const mundo = this.mundo();
-    const { caixa } = abrirModal(regiaoAtual(mundo).nome);
-    const area = criar('div', 'mapaGrande');
-    const tela = criar('canvas');
-    const total = tamanhoTotal(mundo);
-    const escala = 0.26;
-    const margem = 10;
-    const largura = total * escala + margem * 2;
-    preparar(tela, largura, 130);
-    desenhar(tela, mundo, escala, margem, 130, true);
-    area.append(tela);
-    caixa.append(
-      area,
-      criar('p', 'legenda', 'Azul é você. Vermelho é inimigo, dourado dá arma e o ponto grande é chefe. Os números mostram quanto falta para um grupo voltar.'),
+    const { caixa, fechar } = abrirModal('Mapa');
+    const rolavel = criar('div', 'rolavel');
+    const atual = SALAS[mundo.sala].regiao;
+    const santuarios = destinos(mundo);
+    const regioes = (Object.keys(REGIOES).map(Number) as IdRegiao[])
+      .filter((r) => mundo.salasVisitadas.some((s) => SALAS[s].regiao === r))
+      .sort((a, b) => Number(b === atual) - Number(a === atual) || a - b);
+    const centralizar: (() => void)[] = [];
+    for (const regiao of regioes) {
+      const salas = ORDEM_SALAS.filter((s) => SALAS[s].regiao === regiao);
+      const topo = criar('div', 'regiaoDoMapa');
+      topo.append(criar('strong', '', REGIOES[regiao].nome));
+      const santuario = santuarios.find((s) => SALAS[s].regiao === regiao);
+      if (santuario) {
+        topo.append(botao('Viajar', () => {
+          fechar();
+          this.viajar(santuario);
+        }, 'pequeno'));
+      }
+      const area = criar('div', 'mapaGrande');
+      const tela = criar('canvas');
+      const escala = 0.22;
+      const inicio = inicioDaSala(mundo, salas[0]);
+      const ultima = salas[salas.length - 1];
+      const largura = (inicioDaSala(mundo, ultima) + mundo.salas[ultima].largura - inicio) * escala + MARGEM_GRANDE * 2;
+      preparar(tela, largura, ALTURA_GRANDE);
+      desenhar(tela, mundo, escala, MARGEM_GRANDE - inicio * escala, ALTURA_GRANDE, salas);
+      area.append(tela);
+      rolavel.append(topo, area);
+      if (regiao === atual) {
+        centralizar.push(() => {
+          area.scrollLeft = MARGEM_GRANDE + (inicioDaSala(mundo, mundo.sala) - inicio + mundo.heroi.x) * escala - area.clientWidth / 2;
+        });
+      }
+    }
+    if (!santuarios.length) rolavel.append(criar('p', 'legenda', 'Vença o chefe da Região 2 para viajar entre os santuários.'));
+    rolavel.append(
+      criar('p', 'legenda', 'Azul é você. Vermelho é inimigo, dourado dá arma ou elmo e o ponto grande é chefe. Os números mostram quanto falta para um grupo voltar.'),
     );
-    const { heroi } = mundo;
-    area.scrollLeft = (inicioDaSala(mundo, mundo.sala) + heroi.x) * escala - area.clientWidth / 2;
+    caixa.append(rolavel);
+    for (const fazer of centralizar) fazer();
   }
 }
 
@@ -89,14 +121,17 @@ function desenhar(
   escala: number,
   deslocamento: number,
   altura: number,
-  completo = false,
+  /** Salas do mapa grande; sem isto desenha todas, sem textos. */
+  salas?: IdSala[],
 ): void {
+  const completo = salas !== undefined;
+  const comObjetivo = objetivos(mundo).map((o) => o.sala);
   const c = tela.getContext('2d')!;
   c.clearRect(0, 0, tela.width, tela.height);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
 
-  for (const id of ORDEM_SALAS) {
+  for (const id of salas ?? ORDEM_SALAS) {
     const sala = mundo.salas[id];
     const x0 = deslocamento + inicioDaSala(mundo, id) * escala;
     const w = sala.largura * escala;
@@ -132,6 +167,15 @@ function desenhar(
       c.fillStyle = '#f3ead7';
       c.fillText(visitada ? id : `${id} ?`, x0 + w / 2, y0 - 12);
     }
+    if (comObjetivo.includes(id)) {
+      c.font = `900 ${completo ? 22 : 15}px system-ui`;
+      c.fillStyle = '#ffe14d';
+      c.strokeStyle = '#261a30';
+      c.lineWidth = 4;
+      const onde = [x0 + w / 2 + (completo ? 24 : 0), y0 - (completo ? 12 : 8)] as const;
+      c.strokeText('!', ...onde);
+      c.fillText('!', ...onde);
+    }
     if (!visitada) continue;
 
     if (sala.santuario) {
@@ -143,7 +187,7 @@ function desenhar(
       if (inimigo.estado === 'morto' || INIMIGOS[inimigo.especie].comportamento === 'planta') continue;
       const p = naTela(inimigo);
       const chefe = INIMIGOS[inimigo.especie].comportamento === 'chefe';
-      c.fillStyle = inimigo.arma && !chefe ? '#ffcf5c' : '#ff5a52';
+      c.fillStyle = (inimigo.arma || inimigo.peca) && !chefe ? '#ffcf5c' : '#ff5a52';
       c.beginPath();
       c.arc(p.x, p.y, chefe ? 5 : INIMIGOS[inimigo.especie].altura >= 50 ? 3 : 2, 0, Math.PI * 2);
       c.fill();

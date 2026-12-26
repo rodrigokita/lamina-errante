@@ -1,8 +1,21 @@
 import { EFEITO_HABILIDADE } from '../dados/armas';
 import { DISTANCIA_SEGURA_RETORNO, HEROI } from '../dados/balanceamento';
-import { CHEFE, GOLPES_DO_CHEFE, INIMIGOS, LARGURA_ESTOCADA, RAIO_PANCADA, type Jeito } from '../dados/inimigos';
-import { danoRecebido, defesaTotal } from './combate';
+import {
+  CHEFE,
+  GOLPES_DO_CHEFE,
+  INIMIGOS,
+  LARGURA_BOTE,
+  LARGURA_ESTOCADA,
+  LARGURA_FLECHA,
+  RAIO_PANCADA,
+  TEMPO_RODEANDO,
+  type DadosInimigo,
+  type Jeito,
+} from '../dados/inimigos';
+import { PESO_VERTICAL } from '../dados/balanceamento';
+import { danoRecebido } from './combate';
 import { distancia, distanciaDoTrecho, type Ponto } from './espaco';
+import { bonus, defesaDoHeroi } from './livro';
 import {
   acalmar,
   inimigosAqui,
@@ -33,15 +46,24 @@ export function atualizarInimigos(mundo: Mundo, dt: number, sorte: Sorte, evento
     }
     inimigo.tempo = Math.max(0, inimigo.tempo - passo);
     if (comportamento === 'chefe') agirChefe(mundo, inimigo, passo, sorte, eventos);
-    else if (comportamento !== 'planta') agirGuerreiro(mundo, inimigo, passo, eventos);
+    else if (comportamento !== 'planta') agirGuerreiro(mundo, inimigo, passo, sorte, eventos);
   });
   separar(mundo);
 }
 
-/** Espadachim, lanceiro e bruto: só muda o golpe. Os dois últimos marcam o chão antes. */
-function agirGuerreiro(mundo: Mundo, inimigo: Inimigo, dt: number, eventos: Evento[]): void {
+/** Golpe marcado no chão de cada comportamento. O espadachim bate sem marcar. */
+const GOLPE_MARCADO: Partial<Record<DadosInimigo['comportamento'], Jeito>> = {
+  lanceiro: 'estocada',
+  bruto: 'pancada',
+  arqueiro: 'flecha',
+  veloz: 'bote',
+};
+
+/** Todos os que não são chefe nem planta: mudam o golpe e o jeito de manter distância. */
+function agirGuerreiro(mundo: Mundo, inimigo: Inimigo, dt: number, sorte: Sorte, eventos: Evento[]): void {
   const { heroi } = mundo;
   const dados = INIMIGOS[inimigo.especie];
+  const { comportamento } = dados;
   const d = distancia(inimigo, heroi);
   const heroiNaArea = heroi.caido === 0 && distancia(inimigo.casa, heroi) <= dados.coleira;
 
@@ -55,10 +77,14 @@ function agirGuerreiro(mundo: Mundo, inimigo: Inimigo, dt: number, eventos: Even
         inimigo.estado = 'voltar';
       } else if (d <= dados.distanciaAtaque) {
         olharPara(inimigo, heroi);
+        if (comportamento === 'veloz' && inimigo.tempo > 0) {
+          rodear(mundo, inimigo, dt);
+          break;
+        }
         inimigo.estado = 'preparar';
         inimigo.tempo = dados.preparo;
-        if (dados.comportamento === 'lanceiro') marcar(mundo, inimigo, 'estocada', dados.preparo);
-        if (dados.comportamento === 'bruto') marcar(mundo, inimigo, 'pancada', dados.preparo);
+        const jeito = GOLPE_MARCADO[comportamento];
+        if (jeito) marcar(mundo, inimigo, jeito, dados.preparo);
       } else {
         andarAte(inimigo, heroi, dados.velocidade * dt);
       }
@@ -70,14 +96,15 @@ function agirGuerreiro(mundo: Mundo, inimigo: Inimigo, dt: number, eventos: Even
         inimigo.tempo = dados.duracaoGolpe;
         const { golpeAvisado } = inimigo;
         if (golpeAvisado) {
-          const { jeito, ate } = golpeAvisado;
-          eventos.push({ tipo: 'inimigoGolpeou', jeito, x: ate.x, y: ate.y });
+          const { jeito, de, ate } = golpeAvisado;
+          eventos.push({ tipo: 'inimigoGolpeou', jeito, especie: inimigo.especie, de, lugares: [ate] });
         }
-        if (golpeAvisado ? acertaHeroi(mundo, golpeAvisado) : d <= dados.alcanceGolpe) ferirHeroi(mundo, inimigo, eventos);
+        if (golpeAvisado ? acertaHeroi(mundo, golpeAvisado) : d <= dados.alcanceGolpe) ferirHeroi(mundo, inimigo, sorte, eventos);
       }
       break;
 
     case 'golpear':
+      if (inimigo.golpeAvisado?.jeito === 'bote') avancar(inimigo, inimigo.golpeAvisado);
       if (inimigo.tempo === 0) {
         inimigo.estado = 'descansar';
         inimigo.tempo = dados.descanso;
@@ -86,8 +113,12 @@ function agirGuerreiro(mundo: Mundo, inimigo: Inimigo, dt: number, eventos: Even
       break;
 
     case 'descansar':
-      if (inimigo.tempo === 0) inimigo.estado = 'perseguir';
-      else if (dados.comportamento === 'lanceiro' && heroiNaArea && d < dados.distanciaAtaque * 0.7) recuar(mundo, inimigo, dt);
+      if (inimigo.tempo === 0) {
+        inimigo.estado = 'perseguir';
+        if (comportamento === 'veloz') inimigo.tempo = TEMPO_RODEANDO;
+      } else if ((comportamento === 'lanceiro' || comportamento === 'arqueiro') && heroiNaArea && d < dados.distanciaAtaque * 0.7) {
+        recuar(mundo, inimigo, dt);
+      }
       break;
 
     case 'voltar':
@@ -98,6 +129,28 @@ function agirGuerreiro(mundo: Mundo, inimigo: Inimigo, dt: number, eventos: Even
       }
       break;
   }
+}
+
+/** Anda em volta do herói, cada um sempre para o mesmo lado. */
+function rodear(mundo: Mundo, inimigo: Inimigo, dt: number): void {
+  const { heroi } = mundo;
+  const { distanciaAtaque, velocidade } = INIMIGOS[inimigo.especie];
+  const sentido = Math.round(inimigo.casa.x + inimigo.casa.y) % 2 ? 1 : -1;
+  const dx = inimigo.x - heroi.x;
+  const dy = (inimigo.y - heroi.y) * PESO_VERTICAL;
+  const d = Math.hypot(dx, dy) || 1;
+  // Além de girar, corrige o raio para não encostar.
+  const fora = d < distanciaAtaque * 0.8 ? 0.6 : 0;
+  inimigo.x += ((-dy / d) * sentido + (dx / d) * fora) * velocidade * dt;
+  inimigo.y += (((dx / d) * sentido + (dy / d) * fora) * velocidade * dt) / PESO_VERTICAL;
+  prenderNoChao(inimigo, salaAtual(mundo));
+}
+
+/** Leva quem ataca pelo caminho marcado, conforme o tempo do golpe. */
+function avancar(inimigo: Inimigo, { de, ate }: GolpeAvisado): void {
+  const t = 1 - inimigo.tempo / INIMIGOS[inimigo.especie].duracaoGolpe;
+  inimigo.x = de.x + (ate.x - de.x) * t;
+  inimigo.y = de.y + (ate.y - de.y) * t;
 }
 
 /** O lanceiro se afasta de costas para manter a distância da lança. */
@@ -159,18 +212,14 @@ function agirChefe(mundo: Mundo, chefe: Inimigo, dt: number, sorte: Sorte, event
       chefe.estado = 'golpear';
       chefe.tempo = dados.duracaoGolpe;
       // No salto, o golpe é a queda.
-      if (chefe.golpeAvisado!.jeito !== 'salto') golpearComChefe(mundo, chefe, eventos);
+      if (chefe.golpeAvisado!.jeito !== 'salto') golpearComChefe(mundo, chefe, sorte, eventos);
       break;
 
     case 'golpear': {
       const g = chefe.golpeAvisado!;
-      if (g.jeito === 'investida' || g.jeito === 'salto') {
-        const t = 1 - chefe.tempo / dados.duracaoGolpe;
-        chefe.x = g.de.x + (g.ate.x - g.de.x) * t;
-        chefe.y = g.de.y + (g.ate.y - g.de.y) * t;
-      }
+      if (g.jeito === 'investida' || g.jeito === 'salto') avancar(chefe, g);
       if (chefe.tempo === 0) {
-        if (g.jeito === 'salto') golpearComChefe(mundo, chefe, eventos);
+        if (g.jeito === 'salto') golpearComChefe(mundo, chefe, sorte, eventos);
         chefe.golpeAvisado = null;
         chefe.estado = 'descansar';
         chefe.tempo = dados.descanso * ritmo;
@@ -191,10 +240,10 @@ export function emFuria(chefe: Inimigo): boolean {
   return chefe.vida <= chefe.vidaMaxima * CHEFE.furia;
 }
 
-function golpearComChefe(mundo: Mundo, chefe: Inimigo, eventos: Evento[]): void {
+function golpearComChefe(mundo: Mundo, chefe: Inimigo, sorte: Sorte, eventos: Evento[]): void {
   const g = chefe.golpeAvisado!;
-  eventos.push({ tipo: 'chefeGolpeou', jeito: g.jeito });
-  if (acertaHeroi(mundo, g)) ferirHeroi(mundo, chefe, eventos);
+  eventos.push({ tipo: 'chefeGolpeou', jeito: g.jeito, especie: chefe.especie, lugares: [g.ate, ...g.outros] });
+  if (acertaHeroi(mundo, g)) ferirHeroi(mundo, chefe, sorte, eventos);
 }
 
 /** Escolhe a área que vai ficar vermelha no chão. */
@@ -208,28 +257,43 @@ function marcar(mundo: Mundo, inimigo: Inimigo, jeito: Jeito, preparo: number): 
     const d = distancia(inimigo, heroi) || 1;
     return { x: de.x + ((heroi.x - de.x) / d) * longe, y: de.y + ((heroi.y - de.y) / d) * longe };
   };
-  const areas: Record<Jeito, () => { ate: Ponto; raio: number }> = {
+  const noHeroi = (dx: number): Ponto => ({ x: heroi.x + dx, y: heroi.y });
+  const areas: Record<Jeito, () => { ate: Ponto; raio: number; outros?: Ponto[] }> = {
     giro: () => ({ ate: { ...de }, raio: alcanceGolpe }),
     investida: () => ({ ate: adiante(CHEFE.investida), raio: CHEFE.investidaLargura }),
-    salto: () => ({ ate: { x: heroi.x, y: heroi.y }, raio: CHEFE.salto }),
+    salto: () => ({ ate: noHeroi(0), raio: CHEFE.salto }),
+    raio: () => ({
+      ate: noHeroi(0),
+      raio: CHEFE.raio,
+      outros: emFuria(inimigo) ? [noHeroi(-CHEFE.raioEspaco), noHeroi(CHEFE.raioEspaco)] : [],
+    }),
     estocada: () => ({ ate: adiante(alcanceGolpe), raio: LARGURA_ESTOCADA }),
+    flecha: () => ({ ate: adiante(alcanceGolpe), raio: LARGURA_FLECHA }),
+    bote: () => ({ ate: adiante(alcanceGolpe), raio: LARGURA_BOTE }),
     pancada: () => ({ ate: adiante(Math.min(distancia(inimigo, heroi), alcanceGolpe - 20)), raio: RAIO_PANCADA }),
   };
-  const { ate, raio } = areas[jeito]();
-  if (jeito !== 'giro') prenderNoChao(ate, salaAtual(mundo));
-  inimigo.golpeAvisado = { jeito, de, ate, raio, preparo };
+  const { ate, raio, outros = [] } = areas[jeito]();
+  if (jeito !== 'giro' && jeito !== 'flecha') prenderNoChao(ate, salaAtual(mundo));
+  inimigo.golpeAvisado = { jeito, de, ate, outros, raio, preparo };
 }
 
-export const emLinha = (jeito: Jeito): boolean => jeito === 'investida' || jeito === 'estocada';
+export const emLinha = (jeito: Jeito): boolean =>
+  jeito === 'investida' || jeito === 'estocada' || jeito === 'flecha' || jeito === 'bote';
 
-function acertaHeroi({ heroi }: Mundo, { jeito, de, ate, raio }: GolpeAvisado): boolean {
-  return emLinha(jeito) ? distanciaDoTrecho(heroi, de, ate) <= raio : distancia(ate, heroi) <= raio;
+function acertaHeroi({ heroi }: Mundo, { jeito, de, ate, outros, raio }: GolpeAvisado): boolean {
+  if (emLinha(jeito)) return distanciaDoTrecho(heroi, de, ate) <= raio;
+  return [ate, ...outros].some((lugar) => distancia(lugar, heroi) <= raio);
 }
 
-function ferirHeroi(mundo: Mundo, inimigo: Inimigo, eventos: Evento[]): void {
+function ferirHeroi(mundo: Mundo, inimigo: Inimigo, sorte: Sorte, eventos: Evento[]): void {
   const { heroi } = mundo;
   if (heroi.caido > 0) return;
-  const defesa = defesaTotal(heroi.atributos.defesa[regiaoAtual(mundo).inimigosUsam], []);
+  const desvio = bonus(heroi, 'desvio');
+  if (desvio > 0 && sorte() < desvio) {
+    eventos.push({ tipo: 'desviou', quem: 'heroi', x: heroi.x, y: heroi.y });
+    return;
+  }
+  const defesa = defesaDoHeroi(heroi, regiaoAtual(mundo).inimigosUsam);
   const dano = danoRecebido(inimigo.ataque, defesa);
   heroi.vida = Math.max(0, heroi.vida - dano);
   if (heroi.andando) heroi.golpesAndando++;
@@ -243,7 +307,10 @@ function ferirHeroi(mundo: Mundo, inimigo: Inimigo, eventos: Evento[]): void {
   const parado = heroi.golpesParado >= heroi.golpesAndando;
   // Bater quase sempre em quem resiste explica a derrota melhor que qualquer outra coisa.
   const tipoErrado = heroi.golpesResistidos > 0 && heroi.golpesResistidos * 2 >= heroi.golpesDados;
-  eventos.push({ tipo: 'heroiCaiu', dica: tipoErrado ? 'tipo' : doChefe ? 'chefe' : parado ? 'parado' : 'fraco' });
+  // Só vale depois da Região 2, quando os inimigos mudam de tipo.
+  const semDefesa = salaAtual(mundo).regiao > 2 && defesa * 10 < inimigo.ataque;
+  const dica = tipoErrado ? 'tipo' : doChefe ? 'chefe' : parado ? 'parado' : semDefesa ? 'defesa' : 'fraco';
+  eventos.push({ tipo: 'heroiCaiu', dica });
 }
 
 function olharPara(inimigo: Inimigo, alvo: Ponto): void {

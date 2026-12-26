@@ -1,5 +1,8 @@
+import { PECAS } from '../dados/pecas';
 import { ARMAS, ESPACOS_DE_ARMA, ESPACOS_DE_PECA, RARIDADES } from '../dados/armas';
+import { recargaDaArma } from '../sistemas/armas';
 import type { Heroi } from '../sistemas/estado';
+import type { Aba } from './Bolsa';
 import { avisar, botao, criar, telas } from './dom';
 import { ICONE_TIPO } from './icones';
 import { imagem } from './imagens';
@@ -9,7 +12,7 @@ export class BarraEspacos {
   private readonly barra = criar('div', 'espacos');
   private recargas: (HTMLElement | null)[] = [];
 
-  constructor(private readonly abrirBolsa: () => void) {
+  constructor(private readonly abrirBolsa: (aba?: Aba) => void) {
     telas().append(this.barra);
   }
 
@@ -19,7 +22,7 @@ export class BarraEspacos {
     const pecas = ESPACOS_DE_ARMA.map((comoAbre, i) => {
       const espaco = heroi.espacos[i];
       if (!espaco) return this.fechado(`Arma ${i + 1}`, comoAbre);
-      const b = botao('', this.abrirBolsa, 'espaco');
+      const b = botao('', () => this.abrirBolsa(), 'espaco');
       b.setAttribute('aria-label', `Arma ${i + 1}`);
       this.recargas[i] = null;
       if (espaco.arma) {
@@ -35,7 +38,7 @@ export class BarraEspacos {
       }
       return b;
     });
-    pecas.push(...ESPACOS_DE_PECA.map(({ nome, comoAbre }) => this.fechado(nome, comoAbre)));
+    pecas.push(...ESPACOS_DE_PECA.map(({ nome, comoAbre }, i) => (i === 0 && heroi.cabecaAberta ? this.cabeca(heroi) : this.fechado(nome, comoAbre))));
     this.barra.replaceChildren(...pecas);
   }
 
@@ -43,8 +46,23 @@ export class BarraEspacos {
     heroi.espacos.forEach((espaco, i) => {
       const recarga = this.recargas[i];
       if (!recarga || !espaco.arma) return;
-      recarga.style.transform = `scaleY(${(espaco.recarga / ARMAS[espaco.arma].recarga).toFixed(2)})`;
+      recarga.style.transform = `scaleY(${(espaco.recarga / recargaDaArma(heroi, espaco.arma)).toFixed(2)})`;
     });
+  }
+
+  private cabeca(heroi: Heroi): HTMLButtonElement {
+    const b = botao('', () => this.abrirBolsa('armadura'), 'espaco');
+    b.setAttribute('aria-label', 'Cabeça');
+    const { cabeca } = heroi;
+    if (cabeca) {
+      b.style.backgroundColor = RARIDADES[PECAS[cabeca].raridade].cor;
+      const tipo = imagem(ICONE_TIPO[PECAS[cabeca].tipo], 1);
+      tipo.classList.add('tipo');
+      const desenho = imagem(`peca_${cabeca}`, 1.2);
+      desenho.classList.add('elmo');
+      b.append(desenho, tipo, criar('span', 'copias', `x${heroi.pecas[cabeca]}`));
+    }
+    return b;
   }
 
   private fechado(nome: string, comoAbre: string): HTMLButtonElement {

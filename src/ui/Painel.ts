@@ -1,13 +1,15 @@
-import type { Heroi } from '../sistemas/estado';
+import { regiaoAtual, type Heroi, type Mundo } from '../sistemas/estado';
+import { defesaDoHeroi, vidaMaxima } from '../sistemas/livro';
 import { formatar } from '../sistemas/numeros';
 import { TEXTOS } from '../dados/textos';
 import { criar, telas } from './dom';
 import { imagem } from './imagens';
 
-const LINHAS: [string, (heroi: Heroi) => number][] = [
-  ['icone_vida', (h) => h.atributos.vida],
+/** A defesa mostrada é a que vale contra os inimigos do lugar. */
+const LINHAS: [string, (heroi: Heroi, mundo: Mundo) => number][] = [
+  ['icone_vida', (h) => vidaMaxima(h)],
   ['icone_regeneracao', (h) => h.atributos.regeneracao],
-  ['icone_defesa', (h) => h.atributos.defesa.corte],
+  ['icone_defesa', (h, m) => defesaDoHeroi(h, regiaoAtual(m).inimigosUsam)],
   ['icone_corte', (h) => h.atributos.dano.corte],
   ['icone_perfuracao', (h) => h.atributos.dano.perfuracao],
   ['icone_impacto', (h) => h.atributos.dano.impacto],
@@ -15,7 +17,7 @@ const LINHAS: [string, (heroi: Heroi) => number][] = [
 
 /** Retrato, nome e atributos do herói no canto de cima. */
 export class Painel {
-  private readonly valores: { ler: (heroi: Heroi) => number; texto: HTMLElement }[];
+  private readonly valores: { ler: (heroi: Heroi, mundo: Mundo) => number; texto: HTMLElement }[];
 
   constructor() {
     const painel = criar('div', 'painel');
@@ -35,9 +37,9 @@ export class Painel {
     telas().append(painel);
   }
 
-  atualizar(heroi: Heroi): void {
+  atualizar(mundo: Mundo): void {
     for (const { ler, texto } of this.valores) {
-      const valor = formatar(ler(heroi));
+      const valor = formatar(ler(mundo.heroi, mundo));
       if (texto.textContent !== valor) texto.textContent = valor;
     }
   }

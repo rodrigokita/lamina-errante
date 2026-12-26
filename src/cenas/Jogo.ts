@@ -2,18 +2,21 @@ import Phaser from 'phaser';
 import { apagar, gravar } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { INICIO_DO_CORTE } from '../arte/personagens';
+import { desenharSala, faltaDesenhar } from '../arte/preparar';
 import { ARMAS } from '../dados/armas';
-import type { IdRegiao } from '../dados/regioes';
+import type { IdRegiao, IdSala } from '../dados/regioes';
 import { BALANCO, LENTO } from '../dados/balanceamento';
-import { INIMIGOS, RAIO_PANCADA } from '../dados/inimigos';
+import { INIMIGOS, RAIO_PANCADA, type IdInimigo } from '../dados/inimigos';
 import { FALAS, FALAS_DA_SALA, TEXTOS } from '../dados/textos';
 import { ArmaFlutuante, HORA_DA_QUEDA } from '../entidades/ArmaFlutuante';
 import { Heroi } from '../entidades/Heroi';
 import { Inimigo } from '../entidades/Inimigo';
-import { limitar } from '../sistemas/espaco';
+import { Pessoa } from '../entidades/Pessoa';
+import { limitar, type Ponto } from '../sistemas/espaco';
 import { criarMundo, inimigosAqui, regiaoAtual, salaAtual, type Evento, type Mundo } from '../sistemas/estado';
 import { emLinha } from '../sistemas/inimigos';
-import { passagemAberta } from '../sistemas/mapa';
+import { passagemAberta, viajar } from '../sistemas/mapa';
+import { temNovidade } from '../sistemas/missoes';
 import { atualizar, renascer } from '../sistemas/mundo';
 import { guardar, restaurar, type Salvamento } from '../sistemas/salvar';
 import { preferencias } from '../preferencias';
@@ -33,8 +36,10 @@ const PASSO_MAXIMO = 0.05;
 const SALVAR_A_CADA = 10;
 /** Segundos entre uma nuvenzinha de poeira e outra na corrida. */
 const ESPACO_DA_POEIRA = 0.2;
-const MUSICA = { 1: 'vale', 2: 'campos' } as const satisfies Record<IdRegiao, string>;
-const NO_VENTO: Record<IdRegiao, string> = { 1: 'petala', 2: 'semente' };
+/** Segundos entre um desenho e outro das salas vizinhas. */
+const ESPACO_ENTRE_DESENHOS = 0.2;
+const MUSICA = { 1: 'vale', 2: 'campos', 3: 'passo', 4: 'bambuzal' } as const satisfies Record<IdRegiao, string>;
+const NO_VENTO: Record<IdRegiao, string> = { 1: 'petala', 2: 'semente', 3: 'fagulha', 4: 'folhaDeBambu' };
 
 export class Jogo extends Phaser.Scene {
   mundo!: Mundo;
@@ -42,6 +47,11 @@ export class Jogo extends Phaser.Scene {
   tela!: Tela;
   private heroi!: Heroi;
   private inimigos: Inimigo[] = [];
+  private pessoas: Pessoa[] = [];
+  /** Salas vizinhas e pedaços delas que ainda faltam desenhar. */
+  private vizinhas: IdSala[] = [];
+  private desenhos: (() => void)[] = [];
+  private proximoDesenho = 0;
   private flutuantes: (ArmaFlutuante | null)[] = [];
   private ceu!: Phaser.GameObjects.Image;
   private regiao: IdRegiao = 1;
@@ -79,7 +89,8 @@ export class Jogo extends Phaser.Scene {
     this.cameras.main.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, (camera: Phaser.Cameras.Scene2D.Camera) => {
       (camera as unknown as { renderRoundPixels: boolean }).renderRoundPixels = true;
     });
-    this.ceu = this.add.image(0, 0, 'fundo_ceu_1').setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
+    desenharSala(this, this.mundo.sala);
+    this.ceu = this.add.image(0, 0, `fundo_ceu_${salaAtual(this.mundo).regiao}`).setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
     this.perigo = this.add.graphics().setDepth(-5);
     this.papel = this.add.container(0, 0).setScrollFactor(0).setDepth(CAMADA_SILHUETA - 500).setVisible(false);
     this.petalas = new Petalas(this);
@@ -134,7 +145,9 @@ export class Jogo extends Phaser.Scene {
     }
     for (const arma of this.flutuantes) arma?.atualizar(this.mundo.heroi, dt);
     inimigosAqui(this.mundo).forEach((dados, i) => this.inimigos[i].atualizar(dados, dt));
+    for (const pessoa of this.pessoas) pessoa.atualizar(this.mundo.heroi, temNovidade(this.mundo, pessoa.quem), dt);
     this.desenharPerigo();
+    this.adiantarDesenhos(delta / 1000);
     this.balanco = Math.max(0, this.balanco - delta / 1000);
     this.seguirHeroi();
     this.petalas.atualizar(this.cameras.main, this.tela, pausado ? 0 : Math.min(delta / 1000, PASSO_MAXIMO));
@@ -145,6 +158,27 @@ export class Jogo extends Phaser.Scene {
 
     const ui = this.scene.get('Interface') as Interface;
     if (ui.pronta) ui.sincronizar(eventos, dt, tempo);
+  }
+
+  /** Deixa as salas vizinhas prontas aos poucos, para a troca de sala não travar. */
+  private adiantarDesenhos(dt: number): void {
+    this.proximoDesenho -= dt;
+    if (this.proximoDesenho > 0) return;
+    this.proximoDesenho = ESPACO_ENTRE_DESENHOS;
+    while (!this.desenhos.length && this.vizinhas.length) this.desenhos = faltaDesenhar(this, this.vizinhas.shift()!);
+    this.desenhos.shift()?.();
+  }
+
+  viajar(sala: IdSala): void {
+    const eventos: Evento[] = [];
+    if (!viajar(this.mundo, sala, Math.random, eventos)) return;
+    this.contar(eventos);
+  }
+
+  /** Mostra eventos que nasceram fora do passo normal do jogo. */
+  private contar(eventos: Evento[]): void {
+    for (const evento of eventos) this.mostrar(evento);
+    (this.scene.get('Interface') as Interface).trocarSala();
   }
 
   /** Vitória: o golpe final vira tinta preta sobre papel claro. */
@@ -227,8 +261,7 @@ export class Jogo extends Phaser.Scene {
   destravar(): void {
     const eventos: Evento[] = [];
     renascer(this.mundo, Math.random, eventos);
-    for (const evento of eventos) this.mostrar(evento);
-    (this.scene.get('Interface') as Interface).trocarSala();
+    this.contar(eventos);
   }
 
   /** Chamar quando mudar o que está equipado. */
@@ -277,8 +310,12 @@ export class Jogo extends Phaser.Scene {
   private montarSala(): void {
     for (const peca of this.fundo) peca.destroy();
     for (const inimigo of this.inimigos) inimigo.destruir();
+    for (const pessoa of this.pessoas) pessoa.destruir();
     const id = this.mundo.sala;
     const sala = salaAtual(this.mundo);
+    desenharSala(this, id);
+    this.desenhos = [];
+    this.vizinhas = sala.passagens.flatMap((p) => (p.para ? [p.para.sala] : [])).reverse();
     this.regiao = sala.regiao;
     this.ceu.setTexture(`fundo_ceu_${sala.regiao}`);
     this.petalas.trocar(NO_VENTO[sala.regiao]);
@@ -297,6 +334,7 @@ export class Jogo extends Phaser.Scene {
       this.fundo.push(this.add.image(x, y - 14, 'santuario').setOrigin(0.5, 1).setDepth(y - 14));
     }
     this.inimigos = inimigosAqui(this.mundo).map((dados) => new Inimigo(this, dados));
+    this.pessoas = (sala.pessoas ?? []).map((p) => new Pessoa(this, p.id, p));
     this.montarPassagens();
   }
 
@@ -335,9 +373,11 @@ export class Jogo extends Phaser.Scene {
           .lineBetween(de.x, de.y, de.x + (ate.x - de.x) * cheio, de.y + (ate.y - de.y) * cheio);
       } else {
         const d = raio * 2;
-        this.perigo.fillStyle(0xd2232a, 0.25).fillEllipse(ate.x, ate.y, d, d / 1.5, 40);
-        this.perigo.lineStyle(2, 0xff5a52, 0.9).strokeEllipse(ate.x, ate.y, d, d / 1.5, 40);
-        this.perigo.fillStyle(0xd2232a, 0.35).fillEllipse(ate.x, ate.y, d * cheio, (d / 1.5) * cheio, 40);
+        for (const { x, y } of [ate, ...g.outros]) {
+          this.perigo.fillStyle(0xd2232a, 0.25).fillEllipse(x, y, d, d / 1.5, 40);
+          this.perigo.lineStyle(2, 0xff5a52, 0.9).strokeEllipse(x, y, d, d / 1.5, 40);
+          this.perigo.fillStyle(0xd2232a, 0.35).fillEllipse(x, y, d * cheio, (d / 1.5) * cheio, 40);
+        }
       }
     }
   }
@@ -357,8 +397,8 @@ export class Jogo extends Phaser.Scene {
         break;
       case 'morte':
         this.soltarLuzes(evento.x, evento.y - 18, evento.premio ? 0xffffff : 0xffcf5c);
-        this.time.delayedCall(380, () => tocar(evento.arma ? 'copia' : 'absorver'));
-        if (evento.arma) this.salvar();
+        this.time.delayedCall(380, () => tocar(evento.arma || evento.peca ? 'copia' : 'absorver'));
+        if (evento.arma || evento.peca) this.salvar();
         break;
       case 'chefeVencido':
         this.lento = LENTO.duracao;
@@ -381,12 +421,26 @@ export class Jogo extends Phaser.Scene {
         escolherMusica(MUSICA[this.regiao]);
         break;
       case 'chefeGolpeou':
+        if (evento.jeito === 'raio') {
+          for (const lugar of evento.lugares) this.cairDoCeu(lugar, evento.especie);
+          break;
+        }
         tocar(evento.jeito === 'investida' ? 'investida' : 'chefe');
         if (evento.jeito !== 'investida' && preferencias.tremor) this.balanco = BALANCO.duracao;
         break;
       case 'inimigoGolpeou':
-        tocar(evento.jeito === 'pancada' ? 'pancada' : 'perfuracao');
-        if (evento.jeito === 'pancada') this.mostrarOnda(evento.x, evento.y, RAIO_PANCADA);
+        if (evento.jeito === 'pancada') {
+          tocar('pancada');
+          this.mostrarOnda(evento.lugares[0].x, evento.lugares[0].y, RAIO_PANCADA);
+        } else if (evento.jeito === 'flecha') {
+          tocar('flecha');
+          this.voarFlecha(evento.de, evento.lugares[0]);
+        } else {
+          tocar(evento.jeito === 'bote' ? 'investida' : 'perfuracao');
+        }
+        break;
+      case 'desviou':
+        tocar('desvio');
         break;
       case 'mudouSala': {
         const regiaoAntes = this.regiao;
@@ -403,6 +457,30 @@ export class Jogo extends Phaser.Scene {
         break;
       }
     }
+  }
+
+  private voarFlecha(de: Ponto, ate: Ponto): void {
+    const flecha = this.add
+      .image(de.x, de.y - 16, 'flecha')
+      .setRotation(Math.atan2(ate.y - de.y, ate.x - de.x))
+      .setDepth(de.y + 1);
+    this.tweens.add({ targets: flecha, x: ate.x, y: ate.y - 16, duration: 170, onComplete: () => flecha.destroy() });
+  }
+
+  /** Raio do Guardião ou teia da Tecelã. */
+  private cairDoCeu({ x, y }: Ponto, especie: IdInimigo): void {
+    const deTeia = especie === 'tecela';
+    tocar(deTeia ? 'teia' : 'raio');
+    const peca = deTeia
+      ? this.add.image(x, y, 'teia').setDepth(2).setScale(0.3)
+      : this.add.image(x, y + 3, 'raio').setOrigin(0.5, 1).setDepth(y + 3);
+    if (!deTeia) this.mostrarOnda(x, y, 32);
+    this.tweens.add({
+      targets: peca,
+      ...(deTeia ? { scale: { from: 0.3, to: 1, duration: 90 } } : {}),
+      alpha: { from: 1, to: 0, delay: deTeia ? 420 : 90, duration: 240 },
+      onComplete: () => peca.destroy(),
+    });
   }
 
   private escolherClima(): void {

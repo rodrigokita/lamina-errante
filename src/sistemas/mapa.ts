@@ -1,5 +1,5 @@
 import { INIMIGOS } from '../dados/inimigos';
-import type { IdSala, Passagem } from '../dados/regioes';
+import { ORDEM_SALAS, type IdSala, type Passagem } from '../dados/regioes';
 import type { Ponto } from './espaco';
 import { acalmar, reviver, salaAtual, type Evento, type Inimigo, type Mundo, type Sorte } from './estado';
 
@@ -35,12 +35,28 @@ export function entrarNaSala(mundo: Mundo, sala: IdSala, sorte: Sorte, eventos: 
   mundo.inimigos[mundo.sala].forEach(acalmar);
   mundo.sala = sala;
   mundo.naPortaTrancada = false;
+  mundo.pertoDe = null;
+  // Lobo vencido não volta: sai da lista enquanto ninguém está olhando.
+  mundo.inimigos[sala] = mundo.inimigos[sala].filter((i) => i.especie !== 'lobo' || i.estado !== 'morto');
   mundo.inimigos[sala].forEach((inimigo, i) => {
     if (inimigo.estado === 'morto' && mundo.agora >= inimigo.voltaEm) reviver(mundo, sala, i, sorte);
   });
   const primeiraVez = !mundo.salasVisitadas.includes(sala);
   if (primeiraVez) mundo.salasVisitadas.push(sala);
   eventos.push({ tipo: 'mudouSala', sala, primeiraVez });
+}
+
+/** Santuários para onde dá para viajar pelo mapa. Abre ao vencer o chefe da Região 2. */
+export function destinos(mundo: Mundo): IdSala[] {
+  if (!mundo.chefesVencidos.includes('brejeiro') || mundo.heroi.caido > 0) return [];
+  return ORDEM_SALAS.filter((id) => mundo.salas[id].santuario && mundo.salasVisitadas.includes(id));
+}
+
+export function viajar(mundo: Mundo, sala: IdSala, sorte: Sorte, eventos: Evento[]): boolean {
+  if (!destinos(mundo).includes(sala)) return false;
+  Object.assign(mundo.heroi, mundo.salas[sala].santuario);
+  entrarNaSala(mundo, sala, sorte, eventos);
+  return true;
 }
 
 export interface Bandeira extends Ponto {
@@ -52,7 +68,7 @@ export interface Bandeira extends Ponto {
 export function bandeiras(mundo: Mundo, sala: IdSala): Bandeira[] {
   const grupos = new Map<string, Inimigo[]>();
   for (const inimigo of mundo.inimigos[sala]) {
-    if (INIMIGOS[inimigo.especie].comportamento === 'planta') continue;
+    if (INIMIGOS[inimigo.especie].comportamento === 'planta' || inimigo.especie === 'lobo') continue;
     const chave = inimigo.grupo ?? inimigo.id;
     grupos.set(chave, [...(grupos.get(chave) ?? []), inimigo]);
   }

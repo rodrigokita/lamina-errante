@@ -1,4 +1,5 @@
 import { ARMAS, EVOLUCAO, HABILIDADES, RARIDADES, type IdArma } from '../dados/armas';
+import { PECAS, type IdPeca } from '../dados/pecas';
 import type { TipoDano } from '../dados/tipos';
 import {
   copiasDepoisDeEvoluir,
@@ -11,25 +12,33 @@ import {
   habilidadeAtiva,
   melhorCombinacao,
   podeEvoluir,
+  recargaDaArma,
+  vestir,
 } from '../sistemas/armas';
 import { ataqueDaArma } from '../sistemas/combate';
 import type { Heroi, Mundo } from '../sistemas/estado';
+import { bonus, defesaDoHeroi, vidaMaxima } from '../sistemas/livro';
 import { formatar } from '../sistemas/numeros';
 import { tocar } from '../som/som';
 import { abrirModal, avisar, botao, criar } from './dom';
 import { ICONE_TIPO } from './icones';
 import { imagem } from './imagens';
+import { paginasDoLivro } from './Livro';
 
 const NOME_TIPO: Record<TipoDano, string> = { corte: 'Corte', perfuracao: 'Perfuração', impacto: 'Impacto' };
 const TIPOS = Object.keys(NOME_TIPO) as TipoDano[];
 /** Tempo com o dedo parado para prender ou soltar um espaço. */
 const TEMPO_SEGURAR = 450;
 
-export function abrirBolsa(mundo: Mundo, aoMudar: () => void): void {
+export type Aba = 'armas' | 'armadura' | 'livro';
+const ABAS: Record<Aba, string> = { armas: 'Armas', armadura: 'Armadura', livro: 'Livro' };
+
+export function abrirBolsa(mundo: Mundo, aoMudar: () => void, aba: Aba = 'armas'): void {
   const { heroi } = mundo;
   const { caixa } = abrirModal('Bolsa');
+  const abas = criar('div', 'filtros abas');
   const conteudo = criar('div', 'rolavel');
-  caixa.append(conteudo);
+  caixa.append(abas, conteudo);
   let escolhida: IdArma = heroi.espacos.find((e) => e.arma)!.arma!;
   let filtro: TipoDano | null = null;
 
@@ -42,6 +51,25 @@ export function abrirBolsa(mundo: Mundo, aoMudar: () => void): void {
     desenhar();
   };
   const desenhar = () => {
+    abas.replaceChildren(
+      ...(Object.keys(ABAS) as Aba[]).map((id) => {
+        const b = botao(ABAS[id], () => {
+          aba = id;
+          desenhar();
+          conteudo.scrollTop = 0;
+        }, 'pequeno');
+        b.setAttribute('aria-pressed', String(id === aba));
+        return b;
+      }),
+    );
+    if (aba === 'livro') {
+      conteudo.replaceChildren(...paginasDoLivro(mundo, mudou));
+      return;
+    }
+    if (aba === 'armadura') {
+      conteudo.replaceChildren(resumo(heroi), ...armadura(heroi, mudou));
+      return;
+    }
     conteudo.replaceChildren(
       resumo(heroi),
       equipadas(mundo, escolher, mudou),
@@ -60,23 +88,25 @@ export function abrirBolsa(mundo: Mundo, aoMudar: () => void): void {
 function resumo(heroi: Heroi): HTMLElement {
   const { atributos } = heroi;
   const painel = criar('div', 'madeira');
-  const linha = (itens: [string | null, string][]) => {
+  /** O terceiro valor é o que vem de peças e técnicas: fica em verde ao lado. */
+  const linha = (itens: [icone: string | null, texto: string, extra?: number][]) => {
     const l = criar('div', 'linha');
-    for (const [icone, texto] of itens) {
+    for (const [icone, texto, extra] of itens) {
       const item = criar('span');
       if (icone) item.append(imagem(icone, 1.5));
       item.append(texto);
+      if (extra) item.append(criar('span', 'extra', ` +${formatar(extra)}`));
       l.append(item);
     }
     painel.append(l);
   };
   linha([
     [null, `Dano por segundo ${formatar(dpsDoHeroi(heroi))}`],
-    ['icone_vida', formatar(atributos.vida)],
-    ['icone_regeneracao', formatar(atributos.regeneracao)],
+    ['icone_vida', formatar(atributos.vida), vidaMaxima(heroi) - atributos.vida],
+    ['icone_regeneracao', formatar(atributos.regeneracao), atributos.regeneracao * bonus(heroi, 'regeneracao')],
   ]);
   linha([[null, 'Dano'], ...TIPOS.map((t): [string, string] => [ICONE_TIPO[t], formatar(atributos.dano[t])])]);
-  linha([[null, 'Defesa'], ...TIPOS.map((t): [string, string] => [ICONE_TIPO[t], formatar(atributos.defesa[t])])]);
+  linha([[null, 'Defesa'], ...TIPOS.map((t): [string, string, number] => [ICONE_TIPO[t], formatar(atributos.defesa[t]), defesaDoHeroi(heroi, t) - atributos.defesa[t]])]);
   return painel;
 }
 
@@ -185,7 +215,7 @@ function detalhe(heroi: Heroi, id: IdArma, aoMudar: () => void): HTMLElement {
   linha('Ataque da arma', formatar(ataque));
   linha('Cada cópia vale', formatar(porCopia));
   linha('Golpe (arma + absorvido)', formatar(golpeDaArma(heroi, id)));
-  linha('Tempo entre golpes', `${formatar(dados.recarga)} s`);
+  linha('Tempo entre golpes', `${formatar(recargaDaArma(heroi, id))} s`);
   painel.append(tabela, habilidade(heroi, id));
 
   if (estrelas < EVOLUCAO.maximo) {
@@ -216,6 +246,37 @@ function detalhe(heroi: Heroi, id: IdArma, aoMudar: () => void): HTMLElement {
   });
   painel.append(acoes);
   return painel;
+}
+
+/** Todos os elmos que já ganhou, com o botão de vestir. */
+function armadura(heroi: Heroi, mudou: () => void): HTMLElement[] {
+  const ids = (Object.keys(PECAS) as IdPeca[]).filter((id) => heroi.pecas[id]);
+  if (!ids.length) {
+    return [criar('div', 'papel', 'Nenhuma peça ainda. Os vultos armados da Região 4 carregam elmos.')];
+  }
+  const paineis = ids.map((id) => {
+    const dados = PECAS[id];
+    const copias = heroi.pecas[id]!;
+    const painel = criar('div', 'papel elmoDaBolsa');
+    const quadro = criar('div', 'quadro');
+    quadro.style.backgroundColor = RARIDADES[dados.raridade].cor;
+    quadro.append(imagem(`peca_${id}`, 1.7));
+    const texto = criar('div');
+    texto.append(
+      criar('h3', '', dados.nome),
+      criar('p', '', `${RARIDADES[dados.raridade].nome} · ${copias} ${copias === 1 ? 'cópia' : 'cópias'}`),
+      criar('p', 'defende', `+${formatar(dados.defesaPorCopia * copias)} de defesa contra ${NOME_TIPO[dados.tipo].toLowerCase()}`),
+    );
+    const vestido = heroi.cabeca === id;
+    const b = botao(vestido ? 'Vestido' : 'Vestir', () => {
+      if (vestir(heroi, id)) mudou();
+    });
+    b.disabled = vestido || !heroi.cabecaAberta;
+    painel.append(quadro, texto, b);
+    return painel;
+  });
+  if (!heroi.cabecaAberta) paineis.push(criar('div', 'madeira', 'O espaço da cabeça abre quando você vencer a chefe da Região 4. As cópias já ficam guardadas.'));
+  return paineis;
 }
 
 function habilidade(heroi: Heroi, id: IdArma): HTMLElement {

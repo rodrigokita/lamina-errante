@@ -1,9 +1,11 @@
 import type { IdArma } from './armas';
 import type { IdInimigo } from './inimigos';
+import type { IdPeca } from './pecas';
 import type { TipoDano } from './tipos';
 
-export type IdRegiao = 1 | 2;
-export type IdSala = '1-1' | '1-2' | '1-3' | '1-4' | '2-1' | '2-2' | '2-3' | '2-4';
+export type IdRegiao = 1 | 2 | 3 | 4;
+export type IdSala = `${IdRegiao}-${1 | 2 | 3 | 4}`;
+export type IdPessoa = 'kiba' | 'corujao';
 
 export interface DadosRegiao {
   nome: string;
@@ -25,6 +27,7 @@ export interface LugarInimigo {
   /** Quem tem o mesmo grupo divide uma bandeira de retorno. */
   grupo?: string;
   arma?: IdArma;
+  peca?: IdPeca;
 }
 
 export interface Passagem {
@@ -47,6 +50,7 @@ export interface DadosSala {
   santuario?: { x: number; y: number };
   passagens: Passagem[];
   inimigos: LugarInimigo[];
+  pessoas?: { id: IdPessoa; x: number; y: number }[];
 }
 
 export const REGIAO_1: DadosRegiao = {
@@ -72,7 +76,30 @@ export const REGIAO_2: DadosRegiao = {
   tipoDanoAbsorvido: 'perfuracao',
 };
 
-export const REGIOES: Record<IdRegiao, DadosRegiao> = { 1: REGIAO_1, 2: REGIAO_2 };
+export const REGIAO_3: DadosRegiao = {
+  nome: 'Passo do Trovão',
+  inimigosUsam: 'perfuracao',
+  fraqueza: 'impacto',
+  vida: 2400,
+  ataque: 360,
+  danoAbsorvido: 35,
+  vidaAbsorvida: 350,
+  tipoDanoAbsorvido: 'impacto',
+};
+
+export const REGIAO_4: DadosRegiao = {
+  nome: 'Bambuzal da Lua',
+  inimigosUsam: 'impacto',
+  fraqueza: 'corte',
+  // O plano sugeria 16.000 e 2.300: o robô atravessava a região em 10 minutos.
+  vida: 32_000,
+  ataque: 4600,
+  danoAbsorvido: 280,
+  vidaAbsorvida: 2600,
+  tipoDanoAbsorvido: 'corte',
+};
+
+export const REGIOES: Record<IdRegiao, DadosRegiao> = { 1: REGIAO_1, 2: REGIAO_2, 3: REGIAO_3, 4: REGIAO_4 };
 
 const CHAO = { altura: 478, chaoTopo: 192, chaoBase: 405 };
 const MEIO = 300;
@@ -88,6 +115,16 @@ const L5 = 720;
 const L6 = 780;
 const L7 = 780;
 const L8 = 640;
+/** Larguras das salas das Regiões 3 e 4. */
+const LARGURAS = { '3-1': 740, '3-2': 800, '3-3': 800, '3-4': 660, '4-1': 740, '4-2': 800, '4-3': 820, '4-4': 660 };
+
+/** Passagens de uma sala no meio do caminho: volta à esquerda, segue à direita. */
+function entre(sala: keyof typeof LARGURAS, antes: IdSala, larguraAntes: number, depois: IdSala): Passagem[] {
+  return [
+    { x: BORDA, y: MEIO, para: { sala: antes, x: larguraAntes - CHEGADA, y: MEIO } },
+    { x: LARGURAS[sala] - BORDA, y: MEIO, para: { sala: depois, x: CHEGADA, y: MEIO } },
+  ];
+}
 
 export const SALA_INICIAL: IdSala = '1-1';
 export const SANTUARIO = { x: 60, y: 235 };
@@ -154,6 +191,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
       { especie: 'elite', x: 495, y: 275 },
       { especie: 'armado', x: 600, y: 225, arma: 'laminaCurvaComum' },
     ],
+    pessoas: [{ id: 'corujao', x: 105, y: 222 }],
   },
   '1-4': {
     ...CHAO,
@@ -243,7 +281,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
     largura: L8,
     passagens: [
       { x: BORDA, y: MEIO, para: { sala: '2-3', x: L7 - CHEGADA, y: MEIO } },
-      { x: L8 - BORDA, y: MEIO, para: null, exigeChefe: 'brejeiro', motivo: 'Vença o chefe da Região 2' },
+      { x: L8 - BORDA, y: MEIO, para: { sala: '3-1', x: CHEGADA, y: MEIO }, exigeChefe: 'brejeiro', motivo: 'Vença o chefe da Região 2' },
     ],
     inimigos: [
       { especie: 'junco', x: 100, y: 215 },
@@ -251,7 +289,152 @@ export const SALAS: Record<IdSala, DadosSala> = {
       { especie: 'brejeiro', x: 370, y: MEIO, arma: 'espadaLargaIncomum' },
     ],
   },
+  '3-1': {
+    ...CHAO,
+    regiao: 3,
+    largura: LARGURAS['3-1'],
+    santuario: SANTUARIO_2,
+    passagens: entre('3-1', '2-4', L8, '3-2'),
+    pessoas: [{ id: 'kiba', x: 205, y: 222 }],
+    inimigos: [
+      { especie: 'cardo', x: 150, y: 385 },
+      { especie: 'cardo', x: 240, y: 340 },
+      { especie: 'cardo', x: 300, y: 210 },
+      { especie: 'cardo', x: 430, y: 395 },
+      { especie: 'cardo', x: 640, y: 390 },
+      { especie: 'sentinela', x: 390, y: 310, grupo: 'a' },
+      { especie: 'arqueiro', x: 520, y: 250, grupo: 'b' },
+      { especie: 'sentinela', x: 495, y: 350, grupo: 'b' },
+      { especie: 'sentinelaArmada', x: 600, y: 228, arma: 'espadaLargaIncomum' },
+    ],
+  },
+  '3-2': {
+    ...CHAO,
+    regiao: 3,
+    largura: LARGURAS['3-2'],
+    passagens: entre('3-2', '3-1', LARGURAS['3-1'], '3-3'),
+    inimigos: [
+      { especie: 'cardo', x: 130, y: 210 },
+      { especie: 'cardo', x: 175, y: 390 },
+      { especie: 'cardo', x: 420, y: 205 },
+      { especie: 'cardo', x: 680, y: 390 },
+      { especie: 'sentinela', x: 270, y: 250, grupo: 'a' },
+      { especie: 'arqueiro', x: 330, y: 345, grupo: 'a' },
+      { especie: 'sentinelaArmada', x: 400, y: 280, arma: 'espadaLargaIncomum' },
+      { especie: 'arqueiro', x: 560, y: 230, grupo: 'b' },
+      { especie: 'sentinela', x: 520, y: 330, grupo: 'b' },
+      { especie: 'sentinelaArmada', x: 655, y: 222, arma: 'laminaCurvaIncomum' },
+    ],
+  },
+  '3-3': {
+    ...CHAO,
+    regiao: 3,
+    largura: LARGURAS['3-3'],
+    passagens: entre('3-3', '3-2', LARGURAS['3-2'], '3-4'),
+    inimigos: [
+      { especie: 'cardo', x: 150, y: 385 },
+      { especie: 'cardo', x: 370, y: 205 },
+      { especie: 'cardo', x: 690, y: 395 },
+      { especie: 'sentinela', x: 250, y: 240, grupo: 'a' },
+      { especie: 'sentinela', x: 265, y: 360, grupo: 'a' },
+      { especie: 'arqueiro', x: 340, y: 300, grupo: 'a' },
+      { especie: 'sentinelaArmada', x: 430, y: 370, arma: 'espadaLargaIncomum' },
+      { especie: 'monge', x: 545, y: 275 },
+      { especie: 'sentinelaArmada', x: 670, y: 235, arma: 'espadaLargaIncomum' },
+    ],
+  },
+  '3-4': {
+    ...CHAO,
+    regiao: 3,
+    largura: LARGURAS['3-4'],
+    passagens: [
+      { x: BORDA, y: MEIO, para: { sala: '3-3', x: LARGURAS['3-3'] - CHEGADA, y: MEIO } },
+      {
+        x: LARGURAS['3-4'] - BORDA,
+        y: MEIO,
+        para: { sala: '4-1', x: CHEGADA, y: MEIO },
+        exigeChefe: 'guardiao',
+        motivo: 'Vença o chefe da Região 3',
+      },
+    ],
+    inimigos: [
+      { especie: 'cardo', x: 100, y: 215 },
+      { especie: 'cardo', x: 115, y: 390 },
+      { especie: 'guardiao', x: 380, y: MEIO, arma: 'laminaCurvaRara' },
+    ],
+  },
+  '4-1': {
+    ...CHAO,
+    regiao: 4,
+    largura: LARGURAS['4-1'],
+    santuario: SANTUARIO_2,
+    passagens: entre('4-1', '3-4', LARGURAS['3-4'], '4-2'),
+    inimigos: [
+      { especie: 'cogumelo', x: 190, y: 215 },
+      { especie: 'cogumelo', x: 160, y: 385 },
+      { especie: 'cogumelo', x: 255, y: 310 },
+      { especie: 'cogumelo', x: 430, y: 205 },
+      { especie: 'cogumelo', x: 600, y: 390 },
+      { especie: 'maceiro', x: 380, y: 310, grupo: 'a' },
+      { especie: 'vulto', x: 490, y: 250, grupo: 'b' },
+      { especie: 'maceiro', x: 520, y: 350, grupo: 'b' },
+      { especie: 'vultoArmado', x: 598, y: 222, arma: 'laminaCurvaRara' },
+    ],
+  },
+  '4-2': {
+    ...CHAO,
+    regiao: 4,
+    largura: LARGURAS['4-2'],
+    passagens: entre('4-2', '4-1', LARGURAS['4-1'], '4-3'),
+    inimigos: [
+      { especie: 'cogumelo', x: 130, y: 210 },
+      { especie: 'cogumelo', x: 180, y: 390 },
+      { especie: 'cogumelo', x: 450, y: 395 },
+      { especie: 'cogumelo', x: 690, y: 390 },
+      { especie: 'vulto', x: 275, y: 240, grupo: 'a' },
+      { especie: 'maceiro', x: 300, y: 340, grupo: 'a' },
+      { especie: 'vultoArmado', x: 410, y: 285, arma: 'laminaCurvaRara' },
+      { especie: 'vulto', x: 530, y: 340, grupo: 'b' },
+      { especie: 'vulto', x: 565, y: 235, grupo: 'b' },
+      { especie: 'vultoArmado', x: 640, y: 225, peca: 'elmoLua' },
+    ],
+  },
+  '4-3': {
+    ...CHAO,
+    regiao: 4,
+    largura: LARGURAS['4-3'],
+    passagens: entre('4-3', '4-2', LARGURAS['4-2'], '4-4'),
+    inimigos: [
+      { especie: 'cogumelo', x: 150, y: 390 },
+      { especie: 'cogumelo', x: 380, y: 205 },
+      { especie: 'cogumelo', x: 710, y: 390 },
+      { especie: 'maceiro', x: 255, y: 235, grupo: 'a' },
+      { especie: 'vulto', x: 300, y: 310, grupo: 'a' },
+      { especie: 'maceiro', x: 255, y: 385, grupo: 'a' },
+      { especie: 'vultoArmado', x: 430, y: 350, arma: 'laminaCurvaRara' },
+      { especie: 'guardaLua', x: 555, y: 275 },
+      { especie: 'vultoArmado', x: 672, y: 235, peca: 'elmoLua' },
+    ],
+  },
+  '4-4': {
+    ...CHAO,
+    regiao: 4,
+    largura: LARGURAS['4-4'],
+    passagens: [
+      { x: BORDA, y: MEIO, para: { sala: '4-3', x: LARGURAS['4-3'] - CHEGADA, y: MEIO } },
+      { x: LARGURAS['4-4'] - BORDA, y: MEIO, para: null, exigeChefe: 'tecela', motivo: 'Vença o chefe da Região 4' },
+    ],
+    inimigos: [
+      { especie: 'cogumelo', x: 100, y: 215 },
+      { especie: 'cogumelo', x: 115, y: 390 },
+      { especie: 'tecela', x: 390, y: MEIO, arma: 'espadaRetaRara', peca: 'elmoSeda' },
+    ],
+  },
 };
+
+/** Missão "Rastro dos Lobos". */
+export const SALAS_DOS_LOBOS: IdSala[] = ['3-1', '3-2', '3-3'];
+export const TOTAL_DE_LOBOS = 4;
 
 export const ORDEM_SALAS = Object.keys(SALAS) as IdSala[];
 

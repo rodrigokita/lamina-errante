@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jogarRegiao1, jogarRegiao2, type Jogador, type Resultado } from '../ferramentas/robo';
+import { jogarAte, jogarRegiao1, type Jogador, type Resultado } from '../ferramentas/robo';
 
 const media = (lista: Resultado[], campo: keyof Resultado) =>
   lista.reduce((soma, r) => soma + Number(r[campo]), 0) / lista.length;
@@ -32,7 +32,7 @@ describe('ritmo da Região 1', () => {
 });
 
 describe('ritmo da Região 2', () => {
-  const jogar = (jogador: Jogador, limite?: number) => Array.from({ length: 5 }, (_, i) => jogarRegiao2(jogador, i + 1, limite));
+  const jogar = (jogador: Jogador, limite?: number) => Array.from({ length: 5 }, (_, i) => jogarAte(2, jogador, i + 1, limite));
 
   it.each(JOGADORES)('jogador %s', (_, jogador) => {
     const partidas = jogar(jogador);
@@ -45,4 +45,14 @@ describe('ritmo da Região 2', () => {
     const certo = media(jogar({ desvio: 0.6, voltas: 5 }), 'minutos');
     expect(jogar({ desvio: 0.6, voltas: 5, teimoso: true }, certo * 2).some((p) => p.venceu)).toBe(false);
   });
+});
+
+/** O robô não se perde nem conversa: uma pessoa leva quase o dobro. */
+describe.each([[3, 15, 35], [4, 12, 35]] as const)('ritmo da Região %i', (regiao, minimo, maximo) => {
+  it.each(JOGADORES.slice(0, 3))('jogador %s', (_, jogador) => {
+    const partidas = Array.from({ length: 5 }, (_, i) => jogarAte(regiao, jogador, i + 1));
+    expect(partidas.every((p) => p.venceu && p.lobos === 4)).toBe(true);
+    expect(media(partidas, 'minutos')).toBeGreaterThan(minimo);
+    expect(media(partidas, 'minutos')).toBeLessThan(maximo);
+  }, 20_000);
 });

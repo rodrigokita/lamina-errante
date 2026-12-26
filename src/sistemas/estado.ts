@@ -1,5 +1,7 @@
 /** O estado do jogo inteiro, sem nada de desenho. */
 import type { IdArma } from '../dados/armas';
+import type { IdCaminho } from '../dados/livro';
+import type { IdPeca } from '../dados/pecas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
 import { INIMIGOS, type IdInimigo, type Jeito } from '../dados/inimigos';
 import {
@@ -10,12 +12,14 @@ import {
   SANTUARIO,
   type DadosRegiao,
   type DadosSala,
+  type IdPessoa,
   type IdSala,
   type LugarInimigo,
 } from '../dados/regioes';
 import type { Atributos, Premio, Relacao, TipoDano } from '../dados/tipos';
 import { sortearPremio } from './absorcao';
 import { limitar, type Ponto } from './espaco';
+import type { Assunto } from './missoes';
 
 export type EstadoInimigo =
   | 'parado'
@@ -32,6 +36,8 @@ export interface GolpeAvisado {
   de: Ponto;
   /** Fim da faixa ou centro da área. */
   ate: Ponto;
+  /** Outras áreas iguais, no golpe que cai em vários lugares. */
+  outros: Ponto[];
   /** Raio da área ou meia largura da faixa. */
   raio: number;
   /** Duração do aviso, para a tela encher a área vermelha. */
@@ -53,6 +59,7 @@ export interface Inimigo {
   /** Nulo em quem só dá arma. */
   premio: Premio | null;
   arma: IdArma | null;
+  peca: IdPeca | null;
   estado: EstadoInimigo;
   /** Segundos que faltam para o estado atual acabar. */
   tempo: number;
@@ -72,7 +79,7 @@ export interface EspacoArma {
   ritmo: { vezes: number; resta: number };
 }
 
-export type Dica = 'parado' | 'fraco' | 'tipo' | 'chefe';
+export type Dica = 'parado' | 'fraco' | 'tipo' | 'defesa' | 'chefe';
 
 export interface Heroi {
   x: number;
@@ -87,6 +94,13 @@ export interface Heroi {
   estrelas: Partial<Record<IdArma, number>>;
   /** Só os espaços já abertos. */
   espacos: EspacoArma[];
+  /** Cópias de cada peça de defesa. */
+  pecas: Partial<Record<IdPeca, number>>;
+  cabeca: IdPeca | null;
+  /** Abre ao vencer o chefe da Região 4. */
+  cabecaAberta: boolean;
+  /** Quantas técnicas aprendeu em cada caminho do livro. */
+  tecnicas: Record<IdCaminho, number>;
   tempoRegeneracao: number;
   /** Segundos que faltam para renascer; 0 quando está de pé. */
   caido: number;
@@ -111,15 +125,26 @@ export interface Mundo {
   salasVisitadas: IdSala[];
   /** Evita repetir o aviso enquanto o herói fica na porta trancada. */
   naPortaTrancada: boolean;
+  /** Com quem está conversando; evita repetir a conversa. */
+  pertoDe: IdPessoa | null;
+  lobos: { estado: 'nova' | 'ativa' | 'pronta' | 'feita'; vencidos: number; sala: IdSala | null };
+  tinta: number;
+  /** Já achou a Tinta Rara, que conserta o livro. */
+  tintaRara: boolean;
+  livro: 'desconhecido' | 'apagado' | 'restaurado';
 }
 
 export type Evento =
   | { tipo: 'ataque'; espaco: number; arma: IdArma; x: number; y: number; angulo: number; alvo: Ponto }
   | { tipo: 'golpe'; inimigo: number; x: number; y: number; dano: number; critico: boolean; relacao: Relacao; tipoDano: TipoDano }
-  | { tipo: 'morte'; inimigo: number; x: number; y: number; premio: Premio | null; arma: IdArma | null }
+  | { tipo: 'morte'; inimigo: number; x: number; y: number; premio: Premio | null; arma: IdArma | null; peca: IdPeca | null }
   | { tipo: 'chefeVencido'; especie: IdInimigo; primeiraVez: boolean }
-  | { tipo: 'chefeGolpeou'; jeito: Jeito }
-  | { tipo: 'inimigoGolpeou'; jeito: Jeito; x: number; y: number }
+  | { tipo: 'chefeGolpeou'; jeito: Jeito; especie: IdInimigo; lugares: Ponto[] }
+  | { tipo: 'desviou'; quem: 'heroi' | 'inimigo'; x: number; y: number }
+  | { tipo: 'conversou'; assunto: Assunto }
+  | { tipo: 'loboVencido'; vencidos: number }
+  | { tipo: 'tintaRara' }
+  | { tipo: 'inimigoGolpeou'; jeito: Jeito; especie: IdInimigo; de: Ponto; lugares: Ponto[] }
   | { tipo: 'curou'; valor: number }
   | { tipo: 'heroiFerido'; dano: number }
   | { tipo: 'heroiCaiu'; dica: Dica }
@@ -152,6 +177,10 @@ export function criarMundo(
       armas: { laminaCurvaComum: 1 },
       estrelas: {},
       espacos: [espacoCom('laminaCurvaComum')],
+      pecas: {},
+      cabeca: null,
+      cabecaAberta: false,
+      tecnicas: { lamina: 0, sangue: 0, vento: 0 },
       tempoRegeneracao: 0,
       caido: 0,
       golpesParado: 0,
@@ -165,6 +194,11 @@ export function criarMundo(
     chefesVencidos: [],
     salasVisitadas: [SALA_INICIAL],
     naPortaTrancada: false,
+    pertoDe: null,
+    lobos: { estado: 'nova', vencidos: 0, sala: null },
+    tinta: 0,
+    tintaRara: false,
+    livro: 'desconhecido',
   };
 }
 
@@ -178,7 +212,7 @@ export function criarInimigo(id: string, lugar: LugarInimigo, regiao: DadosRegia
   let premio: Premio | null = sortearPremio(regiao, dados.fatorAbsorcao, sorte(), dados.da);
   // O chefe sempre dá dano: a recompensa grande não depende de sorte.
   if (dados.comportamento === 'chefe') premio = sortearPremio(regiao, dados.fatorAbsorcao, 0, dados.da);
-  else if (lugar.arma) premio = null;
+  else if (lugar.arma || lugar.peca) premio = null;
   return {
     id,
     especie: lugar.especie,
@@ -192,6 +226,7 @@ export function criarInimigo(id: string, lugar: LugarInimigo, regiao: DadosRegia
     ataque: regiao.ataque * dados.fatorAtaque,
     premio,
     arma: lugar.arma ?? null,
+    peca: lugar.peca ?? null,
     estado: 'parado',
     tempo: 0,
     voltaEm: 0,
@@ -204,8 +239,12 @@ export function salaAtual(mundo: Mundo): DadosSala {
   return mundo.salas[mundo.sala];
 }
 
+export function regiaoDaSala(mundo: Mundo, sala: IdSala): DadosRegiao {
+  return REGIOES[mundo.salas[sala].regiao];
+}
+
 export function regiaoAtual(mundo: Mundo): DadosRegiao {
-  return REGIOES[salaAtual(mundo).regiao];
+  return regiaoDaSala(mundo, mundo.sala);
 }
 
 export function inimigosAqui(mundo: Mundo): Inimigo[] {

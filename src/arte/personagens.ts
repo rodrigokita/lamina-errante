@@ -1,6 +1,8 @@
 /** Ren e os espadachins: corpo articulado, desenhado pose por pose. */
 import type Phaser from 'phaser';
 import type { Ponto } from '../sistemas/espaco';
+import { cabecaDeElmo, ELMO_LUA } from './elmos';
+import { lobo } from './lobo';
 import { Folha, type Tons } from './pincel';
 
 const L = 52;
@@ -32,7 +34,7 @@ export function poseDoGolpe(passou: number): number {
   const i = GOLPE.findIndex((g) => (fim += g.tempo) > passou);
   return i < 0 ? GOLPE.length - 1 : i;
 }
-type Movimento = keyof typeof QUADROS;
+export type Movimento = keyof typeof QUADROS;
 
 interface Pose {
   quadril: Ponto;
@@ -80,6 +82,7 @@ const PASSADA = [
 
 /** Chão percorrido a cada quadro da corrida; menor que isso, o pé escorrega. */
 export function chaoPorQuadro(quem: string): number {
+  if (quem === 'lobo') return 15;
   const { folego, tamanho = 1 } = FIGURINOS[quem];
   return 12.5 * folego * tamanho;
 }
@@ -319,37 +322,6 @@ function ombreira(f: Folha, ombro: Ponto, { tons, friso }: { tons: Tons; friso: 
   }
 }
 
-interface Elmo {
-  elmo: Tons;
-  rosto: Tons;
-  /** Máscara de ferro que cobre a boca. */
-  mascara: Tons;
-  olho: string;
-  crista: Tons;
-  chifre: number;
-}
-
-function elmo(k: number, e: Elmo): (f: Folha, x: number, y: number) => void {
-  return (f, x, y) => {
-    const m = (x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, tons: Tons) =>
-      f.membro(x + x0 * k, y + y0 * k, x + x1 * k, y + y1 * k, r0 * k, r1 * k, tons);
-    // Chifre de trás, casco, protetor de nuca, rosto e máscara, nesta ordem.
-    m(-1, -11, -4, -11 - e.chifre, 1.5, 0.5, e.crista.slice(1));
-    m(-0.5, -9, 0.8, -9, 5.8, 5.4, e.elmo);
-    m(-4, -6, -6.5, -1, 2.6, 2, e.elmo.slice(1));
-    m(-4, -4, -6.8, -1, 1.2, 0.8, e.elmo);
-    m(1.2, -5, 1.4, -4, 4, 3.8, e.rosto);
-    m(2, -2.4, 3.4, -2.4, 3.2, 2.5, e.mascara);
-    for (let i = 0; i < 3; i++) f.caixa(x + (1.5 + i * 1.5) * k, y - 2.6 * k, 1, Math.round(1.8 * k), e.mascara[3]);
-    f.caixa(x + 1.2 * k, y - 6 * k, Math.round(4.6 * k), Math.round(1.6 * k), '#1a1220');
-    f.caixa(x + 2.6 * k, y - 5.6 * k, Math.round(2 * k), Math.max(1, Math.round(0.7 * k)), e.olho);
-    m(-5.5, -7.6, 6.6, -7, 1.3, 0.9, e.elmo);
-    m(-4, -8.6, 5, -8.4, 0.5, 0.5, [e.crista[1]]);
-    m(2.4, -10, 6, -11 - e.chifre, 1.7, 0.5, e.crista);
-    m(3, -9.6, 3, -9.6, 1.6, 1.6, e.crista);
-  };
-}
-
 /** Chapéu cônico de aba larga: só os olhos aparecem. */
 function chapeu(k: number, palha: Tons, olho: string): (f: Folha, x: number, y: number) => void {
   return (f, x, y) => {
@@ -444,7 +416,7 @@ function renegado(casaco: Tons, faixa: Tons): Figurino {
 
 /** Velho de guerra: armadura gasta cor de vinho e verde, um chifre curto de cada lado. */
 const VETERANO: Figurino = {
-  cabeca: elmo(1.22, {
+  cabeca: cabecaDeElmo(1.22, {
     elmo: ['#6f9a86', '#4b7566', '#33544c', '#213a38'],
     rosto: ['#d8a27c', '#ad775b', '#7e5344'],
     mascara: ['#8d8798', '#6a6478', '#4b4659', '#332f40'],
@@ -471,7 +443,7 @@ const VETERANO: Figurino = {
 
 /** Dono do vale: o dobro do Ren, laca vermelha, capa roxa e chifres dourados altos. */
 const CAPITAO: Figurino = {
-  cabeca: elmo(1.85, {
+  cabeca: cabecaDeElmo(1.85, {
     elmo: ['#ff8a62', '#d64a3e', '#9c2c37', '#681e2f'],
     rosto: ['#a06a58', '#7a4a44', '#553236'],
     mascara: ['#5d5470', '#443c56', '#302a40', '#1f1a2c'],
@@ -560,7 +532,7 @@ function lanceiro(casaco: Tons, pano: Tons): Figurino {
 /** Casco de tartaruga do rio nas costas e no peito: lâmina nenhuma entra de lado. */
 const COURACADO: Figurino = {
   ...VETERANO,
-  cabeca: elmo(1.28, {
+  cabeca: cabecaDeElmo(1.28, {
     elmo: ['#b8c46a', '#8a9a4a', '#5f7040', '#3f4d34'],
     rosto: ['#c99a78', '#9c7058', '#6f4c42'],
     mascara: ['#d8b060', '#a88040', '#785830', '#4a3626'],
@@ -593,7 +565,210 @@ const BREJEIRO: Figurino = {
   placas: { tons: ['#7cc0ea', '#4a8cc8', '#30629a', '#214470'], friso: '#f5dc8a' },
 };
 
+/** Cabeça lisa, faixa amarela na testa e contas grossas no pescoço. */
+function monge(k: number): (f: Folha, x: number, y: number) => void {
+  return (f, x, y) => {
+    f.membro(x + k, y - 6.5 * k, x + 1.4 * k, y - 5.5 * k, 5 * k, 4.8 * k, ['#e8b890', '#c08c6c', '#8c6050', '#5f4040']);
+    f.membro(x - 3.6 * k, y - 4.6 * k, x - 3.6 * k, y - 4.2 * k, 1.2 * k, 1.2 * k, ['#c08c6c', '#8c6050']);
+    f.caixa(x - 3.8 * k, y - 9 * k, Math.round(10 * k), Math.round(1.7 * k), '#ffe45c');
+    f.caixa(x - 3.8 * k, y - 7.8 * k, Math.round(10 * k), 1, '#b8841c');
+    f.caixa(x + 2 * k, y - 6 * k, Math.round(1.8 * k), Math.round(1.2 * k), '#241a24');
+    f.caixa(x + 5 * k, y - 6 * k, Math.round(k), Math.round(1.2 * k), '#241a24');
+    f.membro(x + 2 * k, y - 2.4 * k, x + 3.6 * k, y - 1.4 * k, 2.6 * k, 2 * k, ['#efe9dc', '#c4bcb0', '#8f8a8c']);
+    for (let i = -3; i <= 3; i++) f.membro(x + i * 1.9 * k, y + (2.6 - Math.abs(i) * 0.5) * k, x + i * 1.9 * k, y + (2.6 - Math.abs(i) * 0.5) * k, 1.3 * k, 1.3 * k, ['#d8925c', '#9c5838', '#643428']);
+  };
+}
+
+/** Cabelo preto até a cintura, máscara clara e um pente em forma de teia. */
+function cabecaDaTecela(k: number): (f: Folha, x: number, y: number) => void {
+  const cabelo: Tons = ['#5a4a86', '#3a2f60', '#261f44', '#17122c'];
+  return (f, x, y) => {
+    f.membro(x - 2 * k, y - 7 * k, x - 7 * k, y + 14 * k, 4.4 * k, 1.4 * k, cabelo);
+    f.membro(x, y - 8 * k, x + 0.6 * k, y - 7 * k, 5.6 * k, 5.2 * k, cabelo);
+    f.membro(x + 1.8 * k, y - 5.4 * k, x + 2 * k, y - 3 * k, 3.7 * k, 3 * k, ['#fff8f0', '#e8d8e0', '#b8a0bc']);
+    f.membro(x - 1.4 * k, y - 10 * k, x + 4.4 * k, y - 9 * k, 1.8 * k, 1.3 * k, cabelo);
+    for (const dx of [1.4, 4.2]) f.caixa(x + dx * k, y - 5.6 * k, Math.round(1.5 * k), Math.round(0.9 * k), '#c02858');
+    f.caixa(x + 2.8 * k, y - 2.4 * k, Math.round(1.6 * k), Math.max(1, Math.round(0.6 * k)), '#c02858');
+    for (const [dx, dy] of [[-6, -5], [-4, -8.5], [0, -10], [4, -9]]) {
+      f.membro(x - k, y - 12 * k, x + (dx - 1) * k, y + (dy - 8) * k, 0.7 * k, 0.4 * k, ['#ffffff', '#d8ccff']);
+    }
+    f.membro(x - k, y - 12 * k, x - k, y - 12 * k, 1.6 * k, 1.6 * k, ['#ffe0ff', '#e070b0', '#a03878']);
+  };
+}
+
+/** Coruja de óculos: penas claras, dois tufos e olhos enormes. */
+function coruja(f: Folha, x: number, y: number): void {
+  const penas: Tons = ['#e8cfa4', '#c09a6c', '#8f6a4a', '#604434'];
+  for (const d of [-1, 1]) f.membro(x + 1 + d * 5, y - 11, x + 1 + d * 7, y - 16, 2.2, 0.6, penas);
+  f.membro(x + 1, y - 7, x + 1, y - 6, 8, 7.6, penas);
+  for (const d of [-1, 1]) {
+    const ox = x + 2 + d * 3.8;
+    f.membro(ox, y - 7, ox, y - 7, 3.9, 3.9, ['#fff8e4', '#f0e0c0']);
+    f.membro(ox, y - 7, ox, y - 7, 2.3, 2.3, ['#ffc23c', '#e89a20']);
+    f.membro(ox + 0.4, y - 7, ox + 0.4, y - 7, 1.2, 1.2, ['#1c1420']);
+    f.ponto(ox, y - 8, '#ffffff');
+  }
+  f.mapa(x + 1, y - 5, ['###', '#%%', '.%.'], { '#': '#ffb84a', '%': '#c97a24' });
+}
+
+const SENTINELA = lanceiro(['#a8b4d0', '#7c89aa', '#586486', '#3c4664'], ['#ffe45c', '#d8a828', '#98701c']);
+const SENTINELA_ARMADA = lanceiro(['#c08ae0', '#9460bc', '#6a4290', '#482c66'], ['#fff6c8', '#f0d060', '#b8902c']);
+
+const ARQUEIRO: Figurino = {
+  ...renegado(['#8c9870', '#687454', '#4a5542', '#343d34'], ['#ffe45c', '#d8a828', '#98701c']),
+  cabeca: chapeu(0.95, ['#b8c0d8', '#8690b0', '#5f6a8c', '#404a68'], '#ffe45c'),
+  cabecaEm: { x: 0, y: 0 },
+  pano: { tons: ['#ffe45c', '#d8a828', '#98701c'], tamanho: 13, altura: 1 },
+  gordo: 0,
+};
+
+const MONGE: Figurino = {
+  ...VETERANO,
+  cabeca: monge(1.25),
+  casaco: ['#f0b04c', '#cc8630', '#965c26', '#643c20'],
+  manga: ['#7f8cb0', '#5f6a8e', '#454e70', '#303752'],
+  gola: '#fff0c0',
+  faixa: ['#7f8cb0', '#5f6a8e', '#454e70'],
+  calca: ['#7f8cb0', '#5f6a8e', '#454e70', '#303752'],
+  canela: ['#efe2c6', '#cdb894', '#a08a6e'],
+  gordo: 1.8,
+  folego: 0.55,
+  tamanho: 1.25,
+  placas: undefined,
+};
+
+/** Estátua que acordou: bronze com pátina verde e a boca de sino. */
+const GUARDIAO: Figurino = {
+  ...CAPITAO,
+  cabeca: cabecaDeElmo(1.95, {
+    elmo: ['#ffe2a0', '#c99a50', '#866636', '#4c4228'],
+    rosto: ['#7fb8a0', '#568c7c', '#3a665e'],
+    mascara: ['#9cd4b8', '#62a08c', '#427468', '#2a4e4a'],
+    olho: '#ffff9c',
+    crista: ['#a8ecc8', '#62b094', '#3c7a6c'],
+    chifre: 5,
+  }),
+  casaco: ['#a88a4c', '#80683a', '#5a4a2e', '#3a3222'],
+  manga: ['#c8a45c', '#957640', '#665230', '#403622'],
+  faixa: ['#a8ecc8', '#62b094', '#3c7a6c'],
+  calca: ['#80683a', '#5a4a2e', '#3f3624', '#2a251a'],
+  canela: ['#d8b468', '#a07e44', '#6c5530', '#443822'],
+  sapato: ['#6c5530', '#3a3222'],
+  pele: ['#c8a45c', '#957640', '#665230'],
+  gordo: 2.2,
+  folego: 0.55,
+  tamanho: 1.9,
+  capa: undefined,
+  placas: { tons: ['#f0c878', '#b88c48', '#7c6036', '#4a4028'], friso: '#7fd0b0' },
+};
+
+function vulto(roupa: Tons, pano: Tons): Figurino {
+  const base = lanceiro(roupa, pano);
+  return {
+    ...base,
+    cores: { ...base.cores, f: roupa[1], F: roupa[2], m: roupa[2], M: roupa[3], B: pano[0], e: pano[1] },
+    calca: roupa.slice(1),
+    canela: [roupa[2], roupa[3], roupa[3]],
+    faixa: pano,
+    pano: { tons: pano, tamanho: 20, altura: 1 },
+    gordo: -0.3,
+    folego: 1,
+  };
+}
+
+const MACEIRO: Figurino = {
+  ...renegado(['#6cae8c', '#478468', '#325e50', '#22423c'], ['#f0e6d2', '#c8b898', '#948468']),
+  gordo: 2,
+  folego: 0.6,
+};
+
+const GUARDA_LUA: Figurino = {
+  ...VETERANO,
+  cabeca: cabecaDeElmo(1.3, ELMO_LUA),
+  casaco: ['#5a78b4', '#425c94', '#2f4470', '#202f50'],
+  manga: ['#5a78b4', '#425c94', '#2f4470', '#202f50'],
+  faixa: ['#fff0b0', '#d8b860', '#94783a'],
+  calca: ['#48608e', '#36496e', '#273652', '#1b2538'],
+  canela: ['#a9c4ee', '#6f8fc8', '#4a679c'],
+  gordo: 1,
+  tamanho: 1.3,
+  placas: { tons: ['#c4dafc', '#86a6dc', '#5877ac', '#3a5280'], friso: '#fff0b0' },
+};
+
+/** Mais fina e mais alta que os outros chefes, com um manto de teia. */
+const TECELA: Figurino = {
+  ...CAPITAO,
+  cabeca: cabecaDaTecela(1.6),
+  casaco: ['#7a4a9c', '#5a3478', '#3f2458', '#29183c'],
+  manga: ['#9a68bc', '#724690', '#50306a', '#34204a'],
+  gola: '#f4e8ff',
+  faixa: ['#ff9cc8', '#d04c8c', '#8c2c60'],
+  calca: ['#5a3478', '#3f2458', '#29183c', '#1c102a'],
+  canela: ['#3f2458', '#29183c', '#1c102a'],
+  sapato: ['#d04c8c', '#8c2c60'],
+  pele: ['#fff0e8', '#e0c8d0', '#a88ca4'],
+  gordo: 0,
+  folego: 0.8,
+  tamanho: 1.65,
+  capa: ['#ece4ff', '#b8a8dc', '#8474b0'],
+  placas: undefined,
+};
+
+/** Caçadora da serra: trança ruiva, pele de lobo nos ombros. */
+const KIBA: Figurino = {
+  ...renegado(['#7a9a6c', '#587850', '#3f5a40', '#2b4030'], ['#ffe45c', '#d8a828', '#98701c']),
+  cabeca: [
+    '....kkkkkk.....',
+    '..kkKhhKKKkk...',
+    '.kKKhKKhKKKKk..',
+    '.kKhKKKKKKKKKk.',
+    '.ffFFffffffFfk.',
+    '.kKKkskKskksk..',
+    'kKKkSsssssss...',
+    'kKk.SsBssBss...',
+    'KKk.kSesseses..',
+    'hKk..Srsssrs...',
+    'KKk..Ssssss....',
+    '.kK...SSss.....',
+  ],
+  cores: {
+    k: '#7c2f22', K: '#b8502c', h: '#ee8a4c', s: '#eebb94', S: '#c48a68', B: '#2a2338', e: '#2f6a48', r: '#e8907c',
+    f: '#ffe45c', F: '#d8a828',
+  },
+  cabecaEm: { x: -8, y: -12 },
+  manga: ['#eebb94', '#c48a68', '#945f4c'],
+  faixa: ['#c48f62', '#8a583f', '#5b3a2e'],
+  capa: ['#d8dce8', '#a4a9bc', '#747a90'],
+  pele: ['#eebb94', '#c48a68', '#945f4c'],
+  pano: null,
+  gordo: 0,
+};
+
+const CORUJAO: Figurino = {
+  ...renegado(['#4f8a9c', '#386a7e', '#284e60', '#1b3644'], ['#ffe7a0', '#e8b95c', '#a87434']),
+  cabeca: coruja,
+  cabecaEm: { x: 0, y: 0 },
+  gola: '#ffe7a0',
+  faixa: ['#ffe7a0', '#e8b95c', '#a87434'],
+  pele: ['#c09a6c', '#8f6a4a', '#604434'],
+  pano: null,
+  gordo: 2.4,
+  tamanho: 1.02,
+};
+
 const FIGURINOS: Record<string, Figurino> = {
+  sentinela: SENTINELA,
+  sentinelaArmada: SENTINELA_ARMADA,
+  arqueiro: ARQUEIRO,
+  monge: MONGE,
+  guardiao: GUARDIAO,
+  vulto: vulto(['#5c74b0', '#40548c', '#2c3c68', '#1c2848'], ['#a8fff0', '#5fd0c0', '#348c8c']),
+  vultoArmado: vulto(['#e8ecf8', '#b4bcd8', '#8088ac', '#565e80'], ['#ffc0e0', '#e070a8', '#9c3c74']),
+  maceiro: MACEIRO,
+  guardaLua: GUARDA_LUA,
+  tecela: TECELA,
+  kiba: KIBA,
+  corujao: CORUJAO,
   ceifeiro: CEIFEIRO,
   lanceiro: lanceiro(['#6fa8dc', '#4a80b8', '#335a88', '#243f62'], ['#e0685c', '#bd443f', '#8f2f35']),
   batedor: lanceiro(['#ffd76a', '#dba53c', '#a37228', '#74501f'], ['#4fc0b4', '#2f968f', '#22716f']),
@@ -614,37 +789,54 @@ export function maoDaArma(quadro: string): Ponto {
   return maos.get(quadro) ?? { x: 7, y: -17 };
 }
 
-export function criarPersonagens(cena: Phaser.Scene): void {
-  const registrar = (quadro: string, p: Pose, figurino: Figurino): Folha => {
-    const folha = boneco(p, figurino);
-    folha.registrar(cena, quadro);
-    // O sprite é centrado na própria largura, não no corpo.
-    const mao = crescer(p, figurino.tamanho ?? 1, folha.largura, folha.altura).maoFrente;
-    maos.set(quadro, { x: Math.round(mao.x - folha.largura / 2), y: Math.round(mao.y - (folha.altura - 2)) });
-    return folha;
-  };
-  for (const [nome, figurino] of Object.entries(FIGURINOS)) {
-    for (const movimento of Object.keys(QUADROS) as Movimento[]) {
-      for (let i = 0; i < QUADROS[movimento]; i++) {
-        const quadro = `${nome}_${movimento}_${i}`;
-        if (movimento === 'cair' && i >= 3) {
-          const deitado = boneco(pose('dano', 0, 1), figurino).deitar(i === 3 ? 2 : 0);
-          deitado.registrar(cena, quadro);
-          continue;
-        }
-        const folha = registrar(quadro, pose(movimento, i, figurino.folego), figurino);
-        if (quadro.endsWith('_parado_0')) {
-          const k = figurino.tamanho ?? 1;
-          const lado = Math.round(20 * k) + 4;
-          const topo = folha.altura - 2 - Math.round(42 * k) - (k > 1.5 ? 8 : 0);
-          folha.recortar(Math.round(folha.largura / 2 - 2 * k - lado / 2), Math.max(0, topo), lado, lado).registrar(cena, `retrato_${nome}`);
-        }
-      }
+/** Um pedaço do trabalho por movimento, para dar para espalhar entre quadros. */
+export function movimentosDe(cena: Phaser.Scene, nome: string): (() => void)[] {
+  return (Object.keys(QUADROS) as Movimento[])
+    .filter((movimento) => !cena.textures.exists(`${nome}_${movimento}_0`))
+    .map((movimento) => () => desenharMovimento(cena, nome, movimento));
+}
+
+export function criarPersonagem(cena: Phaser.Scene, nome: string): void {
+  for (const desenhar of movimentosDe(cena, nome)) desenhar();
+}
+
+function registrar(cena: Phaser.Scene, quadro: string, p: Pose, figurino: Figurino): Folha {
+  const folha = boneco(p, figurino);
+  folha.registrar(cena, quadro);
+  // O sprite é centrado na própria largura, não no corpo.
+  const mao = crescer(p, figurino.tamanho ?? 1, folha.largura, folha.altura).maoFrente;
+  maos.set(quadro, { x: Math.round(mao.x - folha.largura / 2), y: Math.round(mao.y - (folha.altura - 2)) });
+  return folha;
+}
+
+function desenharMovimento(cena: Phaser.Scene, nome: string, movimento: Movimento): void {
+  for (let i = 0; i < QUADROS[movimento]; i++) {
+    const quadro = `${nome}_${movimento}_${i}`;
+    if (nome === 'lobo') {
+      lobo(movimento, i).registrar(cena, quadro);
+      continue;
+    }
+    const figurino = FIGURINOS[nome];
+    if (movimento === 'cair' && i >= 3) {
+      boneco(pose('dano', 0, 1), figurino).deitar(i === 3 ? 2 : 0).registrar(cena, quadro);
+      continue;
+    }
+    const folha = registrar(cena, quadro, pose(movimento, i, figurino.folego), figurino);
+    if (quadro.endsWith('_parado_0')) {
+      const k = figurino.tamanho ?? 1;
+      const lado = Math.round(20 * k) + 4;
+      const topo = folha.altura - 2 - Math.round(42 * k) - (k > 1.5 ? 8 : 0);
+      folha.recortar(Math.round(folha.largura / 2 - 2 * k - lado / 2), Math.max(0, topo), lado, lado).registrar(cena, `retrato_${nome}`);
     }
   }
+}
+
+/** Ren também corta enquanto corre. */
+export function criarHeroi(cena: Phaser.Scene): void {
+  criarPersonagem(cena, 'heroi');
   for (let golpe = 0; golpe < QUADROS.atacar; golpe++) {
     for (let passo = 0; passo < QUADROS.andar; passo++) {
-      registrar(`heroi_correrAtacar_${golpe}_${passo}`, golpeCorrendo(golpe, passo), REN);
+      registrar(cena, `heroi_correrAtacar_${golpe}_${passo}`, golpeCorrendo(golpe, passo), REN);
     }
   }
 }

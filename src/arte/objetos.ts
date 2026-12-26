@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { Folha, type Tons } from './pincel';
+import { cabecaDeElmo, ELMO_LUA, ELMO_SEDA } from './elmos';
 
 const MADEIRA: Tons = ['#b07a56', '#8a583f', '#663e33', '#472b2a'];
 const VERMELHO: Tons = ['#f0705a', '#d24a42', '#a63238', '#76242f'];
@@ -20,6 +21,25 @@ export function criarObjetos(cena: Phaser.Scene): void {
   lanca(60, ['#ffffff', '#cbd3e6', '#8e97b5'], '#d2323c', 5).registrar(cena, 'arma_lanca');
   lanca(92, ['#ffffff', '#bfe0f2', '#5f8fc0'], '#f5c65a', 9).registrar(cena, 'arma_brejeiro');
   marreta().registrar(cena, 'arma_couracado');
+  laminaCurva(['#5a678c', '#a3b2d0', '#e6edf8'], ['#ffe45c', '#b8841c', '#fff6c8'], 1).registrar(cena, 'arma_laminaCurvaRara');
+  espadaReta(['#6aa8f0', '#eef6ff', '#a8c4ea'], ['#3f8f88', '#245c60']).registrar(cena, 'arma_espadaRetaRara');
+  arco().registrar(cena, 'arma_arco');
+  flecha().registrar(cena, 'flecha');
+  malho(46, 11, 6.5, ['#ffe9a0', '#d8a84c', '#9c6c30', '#64421f']).registrar(cena, 'arma_monge');
+  malho(74, 20, 11, ['#c8ecd0', '#c79a52', '#7f6a3c', '#46492e']).registrar(cena, 'arma_guardiao');
+  malho(34, 9, 4.6, ['#c48f62', '#98694a', '#70493a', '#4a302c']).registrar(cena, 'arma_maceiro');
+  malho(48, 9, 8, ['#ffffff', '#cfe0f8', '#8fa8d4', '#5a719c']).registrar(cena, 'arma_guardaLua');
+  laminaGrande(24, 4, ['#ffffff', '#c8dcf8', '#88a4d0', '#4f6896'], '#5fd0c0', '#26345c').registrar(cena, 'arma_vulto');
+  laminaGrande(62, 4, ['#ffffff', '#e4e0f8', '#a89cd8', '#6a5ca0'], '#f0c8ff', '#4a2f6c').registrar(cena, 'arma_tecela');
+  cardo().registrar(cena, 'cardo');
+  cogumelo().registrar(cena, 'cogumelo');
+  raio().registrar(cena, 'raio');
+  teia().registrar(cena, 'teia');
+  livro().registrar(cena, 'icone_livro');
+  tinta(['#6a6f9c', '#3b3f66', '#23264a', '#15172f']).registrar(cena, 'icone_tinta');
+  tinta(['#fff0a0', '#ffc94a', '#d98a24', '#9c5418']).registrar(cena, 'icone_tintaRara');
+  elmoGuardado(ELMO_LUA).registrar(cena, 'peca_elmoLua');
+  elmoGuardado(ELMO_SEDA).registrar(cena, 'peca_elmoSeda');
   laminaGrande(44, 6, ['#f4eef8', '#b9b2c8', '#857d98', '#58506c'], '#c79a52', '#4b7566').registrar(cena, 'arma_elite');
   laminaGrande(66, 10, ['#ffffff', '#cbd3e6', '#8e97b5', '#5c6286'], '#f5c65a', '#6a43a2').registrar(cena, 'arma_capitao');
   laminaGrande(50, 5, ['#ffd0c8', '#ff6a5e', '#d8323c', '#8c1c2c'], '#e8b95c', '#3a3450').registrar(cena, 'arma_rubro');
@@ -289,6 +309,148 @@ function lanca(comprimento: number, aco: Tons, fita: string, ponta: number): Fol
   }
   f.caixa(cabo - 1, meio - 2, 3, 5, fita);
   for (let i = 0; i < ponta; i++) f.caixa(cabo - 1 - i * 0.4, meio + 2 + i * 0.6, 2, 1, fita);
+  f.contornar();
+  return f;
+}
+
+/** Cabo comprido com uma cabeça pesada de dois aros. */
+function malho(comprimento: number, cabeca: number, raio: number, tons: Tons): Folha {
+  const f = new Folha(comprimento + 4, Math.ceil(raio) * 2 + 6);
+  const meio = Math.floor(f.altura / 2);
+  const inicio = comprimento - cabeca - 2;
+  f.membro(3, meio, inicio, meio, 1.4, 1.6, MADEIRA);
+  f.caixa(2, meio - 1, 3, 3, tons[1]);
+  // Cabeça em barril, com aro claro nas duas pontas.
+  for (let i = 0; i < cabeca; i++) {
+    const t = i / (cabeca - 1);
+    const meia = Math.round(raio * (0.82 + Math.sin(t * Math.PI) * 0.18));
+    const aro = i < 2 || i > cabeca - 3;
+    for (let g = -meia; g <= meia; g++) {
+      const p = (g + meia) / (meia * 2);
+      const cor = p < 0.2 ? 0 : p < 0.5 ? 1 : p < 0.8 ? 2 : 3;
+      f.ponto(inicio + i, meio + g, tons[aro ? Math.max(0, cor - 1) : Math.min(3, cor + (i % 5 === 4 ? 1 : 0))]);
+    }
+  }
+  f.contornar();
+  return f;
+}
+
+/** Arco armado, apontado para a direita. */
+function arco(): Folha {
+  const f = new Folha(18, 40);
+  for (let y = 3; y < 37; y++) {
+    const t = (y - 20) / 17;
+    const x = 13 - t * t * 9;
+    f.caixa(x - 1, y, 3, 1, Math.abs(t) > 0.85 ? '#ffe45c' : y < 20 ? '#a9744c' : '#7c5038');
+    f.ponto(4, y, '#e9e2d0');
+  }
+  f.caixa(11, 17, 4, 6, '#3a3450');
+  f.caixa(11, 17, 1, 6, '#ffe45c');
+  f.contornar();
+  return f;
+}
+
+function flecha(): Folha {
+  const f = new Folha(26, 7);
+  f.caixa(4, 3, 16, 1, '#d8b48a');
+  for (const [x, y] of [[2, 1], [3, 2], [2, 5], [3, 4], [5, 2], [5, 4]]) f.caixa(x, y, 3, 1, '#ffe45c');
+  f.mapa(19, 1, ['##...', '####.', '#####', '####.', '##...'], { '#': '#f0f4ff' });
+  f.contornar();
+  return f;
+}
+
+/** Cardo da serra: bola de espinhos com um tufo amarelo que estala. */
+function cardo(): Folha {
+  const f = new Folha(30, 32);
+  const verde: Tons = ['#a9c08a', '#7a9470', '#56705c', '#3c5049'];
+  const amarelo: Tons = ['#fffbd0', '#ffe45c', '#e8b52c', '#b07c1c'];
+  for (const [x, topo] of [[8, 15], [22, 13], [15, 8]]) {
+    f.membro(15, 30, x, topo + 5, 1.5, 1, verde);
+    f.membro(x, topo + 2, x, topo + 2, 3.6, 3.6, verde);
+    for (let i = -3; i <= 3; i++) for (let n = 0; n < 6 - Math.abs(i); n++) f.ponto(x + i * (1 + n * 0.12), topo - n, amarelo[Math.min(3, Math.floor((5 - n) / 2) + (i > 1 ? 1 : 0))]);
+  }
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 10; i++) f.caixa(15 + d * i, 29 - Math.sin(i / 4) * 5, 2, i > 7 ? 1 : 2, verde[i % 4 === 0 ? 0 : 1]);
+  }
+  f.contornar();
+  return f;
+}
+
+/** Cogumelos que brilham como lampião. */
+function cogumelo(): Folha {
+  const f = new Folha(30, 28);
+  const chapeu: Tons = ['#eaffff', '#8ff0e4', '#48bcc4', '#2a7c98'];
+  for (const [x, y, r] of [[8, 14, 5], [22, 16, 4.4], [15, 7, 7]]) {
+    f.membro(x + (15 - x) * 0.3, 26, x, y + 2, 2, 1.7, ['#f4f0dc', '#d4ccb4', '#a49a88']);
+    for (let j = -Math.round(r * 0.8); j <= 1; j++) {
+      const meia = Math.round(r * 1.25 * Math.sqrt(Math.max(0, 1 - (j / r) ** 2)));
+      for (let i = -meia; i <= meia; i++) f.ponto(x + i, y + j, chapeu[j === 1 ? 3 : i < -meia * 0.3 && j < -1 ? 0 : i < meia * 0.5 ? 1 : 2]);
+    }
+    f.caixa(x + r * 0.3, y - 3, 2, 1, '#ffffff');
+    f.caixa(x - r * 0.6, y - 1, 1, 1, '#ffffff');
+  }
+  f.contornar();
+  return f;
+}
+
+/** Raio que cai do céu; o pé do desenho é onde ele bate. */
+function raio(): Folha {
+  const f = new Folha(34, 130);
+  const nos = [[20, 0], [12, 24], [21, 44], [11, 70], [19, 92], [16, 128]];
+  for (const [r0, r1, cor] of [[4.4, 3, '#ffd23c'], [2.6, 1.6, '#fff3a8'], [1.2, 0.8, '#ffffff']] as const) {
+    for (let i = 1; i < nos.length; i++) f.membro(nos[i - 1][0], nos[i - 1][1], nos[i][0], nos[i][1], r0, r1, [cor]);
+  }
+  f.membro(11, 70, 3, 86, 1.2, 0.5, ['#fff3a8']);
+  f.membro(21, 44, 30, 58, 1.2, 0.5, ['#fff3a8']);
+  return f;
+}
+
+/** Teia deitada no chão. */
+function teia(): Folha {
+  const f = new Folha(66, 46);
+  const em = (a: number, d: number): [number, number] => [33 + Math.cos(a) * 31 * d, 23 + Math.sin(a) * 21 * d];
+  const linha = ([x0, y0]: [number, number], [x1, y1]: [number, number], cor: string) => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+    for (let i = 0; i <= n; i++) f.ponto(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, cor);
+  };
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const b = ((i + 1) / 10) * Math.PI * 2;
+    linha(em(a, 0), em(a, 1), '#d8ccff');
+    for (const d of [0.28, 0.5, 0.74, 0.96]) linha(em(a, d), em(b, d), '#ffffff');
+  }
+  return f;
+}
+
+function livro(): Folha {
+  const f = new Folha(28, 28);
+  f.caixa(5, 4, 18, 21, '#2f5f7c');
+  f.caixa(5, 4, 3, 21, '#1f4258');
+  f.caixa(8, 4, 15, 1, '#5c97b8');
+  f.caixa(7, 22, 16, 2, '#f3e6c8');
+  f.caixa(7, 24, 16, 1, '#c9b48c');
+  for (const y of [7, 13, 19]) f.caixa(4, y, 4, 1, '#ffe7a0');
+  f.caixa(13, 7, 6, 11, '#f7ecd0');
+  f.caixa(15, 9, 2, 4, '#2a2338');
+  f.caixa(15, 14, 2, 2, '#b8323a');
+  f.contornar();
+  return f;
+}
+
+/** Vidrinho de tinta. */
+function tinta(tons: Tons): Folha {
+  const f = new Folha(16, 18);
+  f.caixa(6, 2, 4, 3, '#b07a56');
+  f.caixa(6, 5, 4, 2, '#dfe8f4');
+  f.membro(8, 11, 8, 11, 5, 5, tons);
+  f.caixa(5, 9, 2, 3, '#ffffff');
+  f.contornar();
+  return f;
+}
+
+function elmoGuardado(e: Parameters<typeof cabecaDeElmo>[1]): Folha {
+  const f = new Folha(34, 34);
+  cabecaDeElmo(1.5, e, true)(f, 15, 29);
   f.contornar();
   return f;
 }
