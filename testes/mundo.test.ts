@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ATRIBUTOS_INICIAIS, HEROI, RETORNO } from '../src/dados/balanceamento';
+import { ARMAS } from '../src/dados/armas';
+import { ATRIBUTOS_INICIAIS, FOLEGO, HEROI, RETORNO } from '../src/dados/balanceamento';
 import { INIMIGOS } from '../src/dados/inimigos';
 import { ORDEM_SALAS, REGIAO_1, SALAS, SANTUARIO } from '../src/dados/regioes';
 import { absorver, sortearPremio } from '../src/sistemas/absorcao';
@@ -68,7 +69,7 @@ describe('espadachim', () => {
     mundo.heroi.x += 200;
     rodar(mundo, 0.1);
     expect(inimigo.estado).toBe('parado');
-    expect(inimigo.vida).toBe(REGIAO_1.vida);
+    expect(inimigo.vida).toBe(REGIAO_1.vida * FOLEGO.comum);
   });
 });
 
@@ -80,7 +81,7 @@ describe('armas', () => {
     expect(mundo.heroi.armas.laminaCurvaComum).toBe(2);
     expect(mundo.heroi.atributos).toEqual(ATRIBUTOS_INICIAIS);
     expect(golpeDaArma(mundo.heroi, 'laminaCurvaComum')).toBe(20);
-    expect(dpsDoHeroi(mundo.heroi)).toBe(20);
+    expect(dpsDoHeroi(mundo.heroi)).toBeCloseTo(20 / ARMAS.laminaCurvaComum.recarga);
   });
 
   it('equipar troca de lugar e recusa o que o herói não tem', () => {

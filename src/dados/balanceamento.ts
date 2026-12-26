@@ -4,6 +4,12 @@ export const MULT_TIPO: Record<Relacao, number> = { fraco: 1.9, normal: 1, resis
 export const MULT_CRITICO = 1.88;
 export const CHANCE_CRITICO = 0.1;
 
+/**
+ * Quanto cada um aguenta a mais. As armas batem 4/3 mais rápido que no plano: `forte` só compensa isso.
+ * O comum passa disso para não cair com um golpe só na região atual; nas antigas, continua caindo.
+ */
+export const FOLEGO = { planta: 1, comum: 2.2, forte: 4 / 3 };
+
 /** De quanto em quanto tempo a regeneração inteira é somada à vida. */
 export const INTERVALO_REGENERACAO = 0.5;
 

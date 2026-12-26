@@ -184,6 +184,8 @@ No original são 110 a 130 cópias. Reduzimos porque não vendemos nada.
 | Lendário | 1.600 | 2.080 | 2.880 |
 | Mítico | 6.000 | 7.800 | 10.800 |
 
+No jogo as armas batem 4/3 mais rápido (0,75 s, 1,0 s e 1,35 s). Chefes e elites têm 4/3 da vida, para a luta durar o mesmo, e os comuns, 2,2 vezes: na região atual levam alguns golpes, e nas antigas caem com um.
+
 O dano por segundo fica igual entre os tipos. O que muda é o jeito de bater e a fraqueza.
 
 ### Evolução

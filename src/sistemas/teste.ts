@@ -43,7 +43,7 @@ const FORCA: { vida: number; regeneracao: number; dano: [number, number, number]
   { vida: 7.3e6, regeneracao: 39_000, dano: [1.1e6, 188_000, 404_000], defesa: [13_000, 56_000, 2800] },
   { vida: 4.4e8, regeneracao: 2.2e6, dano: [9e7, 640_000, 3.4e6], defesa: [290_000, 4.9e6, 77_000] },
 ];
-/** Mais forte que o normal: aqui é para ver as coisas, não para sofrer. */
+/** Aguenta mais que o normal, mas bate igual: assim o ritmo da luta é o de verdade. */
 const FOLGA = 2;
 
 /** Armas que se juntam em cada região. */
@@ -59,7 +59,7 @@ const PECAS_DA_REGIAO: Partial<Record<IdPeca, number>>[] = [{}, {}, {}, { elmoLu
 
 function atributosDe(nivel: number): Atributos {
   const { vida, regeneracao, dano, defesa } = FORCA[nivel];
-  const [corte, perfuracao, impacto] = dano.map((n) => n * FOLGA);
+  const [corte, perfuracao, impacto] = dano;
   const [dCorte, dPerfuracao, dImpacto] = defesa.map((n) => n * FOLGA);
   return {
     vida: vida * FOLGA,

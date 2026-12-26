@@ -110,7 +110,7 @@ describe('habilidades', () => {
       atualizar(mundo, PARADO, PASSO, semCritico);
     }
     expect(espaco.ritmo.vezes).toBe(10);
-    expect(espaco.recarga).toBeCloseTo(1 / 1.5);
+    expect(espaco.recarga).toBeCloseTo(ARMAS.laminaCurvaComum.recarga / 1.5);
     Object.assign(inimigo, { estado: 'morto', voltaEm: 1e9 });
     rodar(mundo, 31);
     expect(espaco.ritmo.vezes).toBe(0);
@@ -160,7 +160,7 @@ describe('inimigos da Região 2', () => {
     const vizinho = inimigosAqui(mundo).find((i) => i.especie === 'lanceiro')!;
     Object.assign(vizinho, { estado: 'parado', x: inimigo.x + 25, y: inimigo.y });
     expect(golpes(mundo)).toHaveLength(2);
-    expect(heroi.espacos[0].recarga).toBeCloseTo(1.8);
+    expect(heroi.espacos[0].recarga).toBeCloseTo(ARMAS.espadaLargaIncomum.recarga);
   });
 
   it('o chefe usa giro, investida e salto, e dá a espada larga', () => {

@@ -2,8 +2,8 @@
 import type { IdArma } from '../dados/armas';
 import type { IdCaminho } from '../dados/livro';
 import type { IdPeca } from '../dados/pecas';
-import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
-import { INIMIGOS, type IdInimigo, type Jeito } from '../dados/inimigos';
+import { ATRIBUTOS_INICIAIS, FOLEGO } from '../dados/balanceamento';
+import { INIMIGOS, porteDe, type IdInimigo, type Jeito } from '../dados/inimigos';
 import {
   ARENAS,
   ORDEM_SALAS,
@@ -249,7 +249,7 @@ export function espacoCom(arma: IdArma | null, fixo = false): EspacoArma {
 
 export function criarInimigo(id: string, lugar: LugarInimigo, regiao: DadosRegiao, sorte: Sorte): Inimigo {
   const dados = INIMIGOS[lugar.especie];
-  const vida = regiao.vida * dados.fatorVida;
+  const vida = regiao.vida * dados.fatorVida * FOLEGO[porteDe(lugar.especie)];
   let premio: Premio | null = sortearPremio(regiao, dados.fatorAbsorcao, sorte(), dados.da);
   // O chefe sempre dá dano: a recompensa grande não depende de sorte.
   if (dados.comportamento === 'chefe') premio = sortearPremio(regiao, dados.fatorAbsorcao, 0, dados.da);
