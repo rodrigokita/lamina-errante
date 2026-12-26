@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { IdArma } from '../dados/armas';
+import { encaixar } from '../tela';
 import type { Heroi } from '../sistemas/estado';
 
 const DURACAO_GOLPE = 0.28;
@@ -27,6 +28,7 @@ export class ArmaFlutuante {
   }
 
   atualizar(heroi: Heroi, dt: number): void {
+    const { zoom } = this.imagem.scene.cameras.main;
     this.relogio += dt;
     this.golpe = Math.max(0, this.golpe - dt);
     this.imagem.setVisible(heroi.caido <= 0).setDepth(heroi.y - 0.5);
@@ -35,8 +37,8 @@ export class ArmaFlutuante {
       const longe = this.alcance * ida;
       this.imagem
         .setPosition(
-          Math.round(heroi.x + Math.cos(this.direcao) * longe),
-          Math.round(heroi.y - 16 + Math.sin(this.direcao) * longe * 0.67),
+          encaixar(heroi.x + Math.cos(this.direcao) * longe, zoom),
+          encaixar(heroi.y - 16 + Math.sin(this.direcao) * longe * 0.67, zoom),
         )
         .setRotation(this.direcao);
       return;
@@ -44,8 +46,8 @@ export class ArmaFlutuante {
     const balanco = Math.sin(this.relogio * 2.2 + this.espaco) * 3;
     this.imagem
       .setPosition(
-        Math.round(heroi.x - heroi.lado * (12 + this.espaco * 6)),
-        Math.round(heroi.y - 34 - this.espaco * 4 + balanco),
+        encaixar(heroi.x - heroi.lado * (12 + this.espaco * 6), zoom),
+        encaixar(heroi.y - 34 - this.espaco * 4 + balanco, zoom),
       )
       .setAngle(-90);
   }

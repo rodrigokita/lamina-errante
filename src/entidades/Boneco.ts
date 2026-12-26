@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { encaixar } from '../tela';
 
 const DURACAO_PISCAR = 0.09;
 
@@ -43,10 +44,11 @@ export class Boneco {
     this.piscando = DURACAO_PISCAR;
   }
 
-  /** Pés em (x, y), sempre em pixel inteiro. */
+  /** Pés em (x, y), sempre encaixados no pixel real da tela. */
   protected posicionar(x: number, y: number, lado: 1 | -1, dt: number): void {
-    const px = Math.round(x);
-    const py = Math.round(y);
+    const { zoom } = this.corpo.scene.cameras.main;
+    const px = encaixar(x, zoom);
+    const py = encaixar(y, zoom);
     this.corpo.setPosition(px, py + 1).setFlipX(lado < 0).setDepth(py);
     this.sombra.setPosition(px, py);
     this.piscando = Math.max(0, this.piscando - dt);

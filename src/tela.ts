@@ -32,3 +32,11 @@ export function medirTela(): Tela {
     margemBase: (parseFloat(margens.paddingBottom) || 0) * densidade,
   };
 }
+
+/**
+ * Encaixa uma posição do mundo no pixel real mais próximo da tela.
+ * Arredondar para o pixel do mundo daria saltos de `escala` pixels, e o movimento pareceria travar.
+ */
+export function encaixar(valor: number, escala: number): number {
+  return Math.round(valor * escala) / escala;
+}
