@@ -13,6 +13,11 @@ export class Boneco {
     this.corpo = cena.add.image(0, 0, textura).setOrigin(0.5, 1);
   }
 
+  /** Verdadeiro enquanto pisca por ter levado um golpe. */
+  protected get ferido(): boolean {
+    return this.piscando > 0;
+  }
+
   destruir(): void {
     this.corpo.destroy();
     this.sombra.destroy();
