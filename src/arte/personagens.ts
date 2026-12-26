@@ -756,7 +756,281 @@ const CORUJAO: Figurino = {
   tamanho: 1.02,
 };
 
+/** Toalha torcida na testa, fuligem no rosto. */
+function foguista(casaco: Tons, toalha: Tons): Figurino {
+  const base = renegado(casaco, toalha);
+  return {
+    ...base,
+    cabeca: [
+      '...............',
+      '...............',
+      '.....kkkkk.....',
+      '...kkKKhKKkk...',
+      '..kKKKhKKKKKk..',
+      '.ffffffffffff..',
+      'ffFfFFfFFfFFff.',
+      'fF.kKSssssss...',
+      'F..kSsBBsBBs...',
+      '...kSssesses...',
+      '....SmsssSms...',
+      '....SmmsSmms...',
+      '.....SSssS.....',
+    ],
+    cores: { ...base.cores, f: toalha[0], F: toalha[1], m: '#7c5a50', s: '#e8a070', S: '#b06a50' },
+    cabecaEm: { x: -8, y: -12 },
+    manga: ['#e8a070', '#b06a50', '#804840', '#5a3434'],
+    pele: ['#e8a070', '#b06a50', '#804840'],
+    calca: ['#6c4a58', '#523644', '#3c2634', '#2a1a26'],
+    pano: { tons: toalha, tamanho: 10, altura: -6 },
+    gordo: 0.9,
+  };
+}
+
+const CINZENTO: Figurino = {
+  ...vulto(['#b8a8a8', '#8c7c80', '#645860', '#443a44'], ['#ffc04a', '#f07a30', '#a8402c']),
+  gordo: -0.1,
+};
+
+/** Panela de ferro virada na cabeça; só a brasa dos olhos aparece. */
+function panela(k: number): (f: Folha, x: number, y: number) => void {
+  const ferro: Tons = ['#a8949c', '#74626e', '#4c3e4c', '#302634'];
+  return (f, x, y) => {
+    f.membro(x + 1.5 * k, y - 3.4 * k, x + 2 * k, y - 2.6 * k, 4 * k, 3.6 * k, ['#5a3a3c', '#402830', '#2c1a24']);
+    f.membro(x + k, y - 9 * k, x + k, y - 7.6 * k, 6 * k, 6.6 * k, ferro);
+    f.caixa(x - 6.4 * k, y - 6 * k, Math.round(15 * k), Math.round(1.8 * k), ferro[0]);
+    f.caixa(x - 6.4 * k, y - 4.8 * k, Math.round(15 * k), Math.max(1, Math.round(0.8 * k)), ferro[3]);
+    for (const dx of [2, 4.8]) f.caixa(x + dx * k, y - 3.8 * k, Math.round(1.5 * k), Math.round(k), '#ffb038');
+    f.membro(x - 1.4 * k, y - 15.4 * k, x + 3.4 * k, y - 15.4 * k, 1.1 * k, 1.1 * k, ferro);
+    // Vapor que escapa da tampa.
+    for (const [dx, dy, t] of [[6, -17, 1.6], [8.4, -20, 1.1]]) f.membro(x + dx * k, y + dy * k, x + dx * k, y + dy * k, t * k, t * k, ['#ffe8d8', '#e8bca8']);
+  };
+}
+
+const CALDEIREIRO: Figurino = {
+  ...VETERANO,
+  cabeca: panela(1.3),
+  casaco: ['#8c5048', '#6a3a3c', '#4c2830', '#341c26'],
+  manga: ['#e09068', '#a8604c', '#78443e', '#523034'],
+  faixa: ['#ffc04a', '#f07a30', '#a8402c'],
+  calca: ['#5c4450', '#443240', '#30222e', '#20161f'],
+  canela: ['#a8949c', '#74626e', '#4c3e4c'],
+  pele: ['#e09068', '#a8604c', '#78443e'],
+  gordo: 2.4,
+  folego: 0.5,
+  tamanho: 1.3,
+  placas: { tons: ['#c88058', '#985440', '#6c3a36', '#48262c'], friso: '#e8b95c' },
+};
+
+/** Juba preta, dois chifres de osso e presas para cima. */
+function cabecaDeOgro(k: number, pele: Tons, olho: string, chifre: number): (f: Folha, x: number, y: number) => void {
+  const juba: Tons = ['#5a3448', '#3e2236', '#2a1626', '#1a0d1a'];
+  const osso: Tons = ['#fff4d8', '#e0c49c', '#a88464'];
+  return (f, x, y) => {
+    f.membro(x - 3 * k, y - 8 * k, x - 7 * k, y + 2 * k, 5 * k, 2.4 * k, juba);
+    f.membro(x - k, y - 10.6 * k, x + 2 * k, y - 10.6 * k, 4.4 * k, 3.6 * k, juba);
+    f.membro(x - 2 * k, y - 11 * k, x - 4.4 * k, y - (12 + chifre) * k, 1.7 * k, 0.4 * k, osso.slice(1));
+    f.membro(x + 1.4 * k, y - 6 * k, x + 2 * k, y - 4 * k, 5.2 * k, 4.8 * k, pele);
+    f.membro(x + 4 * k, y - 10.4 * k, x + 7 * k, y - (11.4 + chifre) * k, 1.8 * k, 0.4 * k, osso);
+    f.membro(x + 0.4 * k, y - 8 * k, x + 6 * k, y - 7.4 * k, 0.9 * k, 0.9 * k, juba);
+    for (const dx of [1.6, 4.8]) f.caixa(x + dx * k, y - 6.6 * k, Math.max(1, Math.round(1.5 * k)), Math.max(1, Math.round(0.9 * k)), olho);
+    f.membro(x + 5 * k, y - 4.8 * k, x + 5.6 * k, y - 4.6 * k, 1.3 * k, 1 * k, pele);
+    f.caixa(x + 0.6 * k, y - 2.8 * k, Math.round(5.6 * k), Math.max(1, Math.round(1.1 * k)), '#2a0f18');
+    for (const dx of [0.8, 5]) f.membro(x + dx * k, y - 2.2 * k, x + dx * k, y - 4.4 * k, 0.7 * k, 0.3 * k, osso);
+  };
+}
+
+const PELE_DE_OGRO: Tons = ['#ff9a5c', '#dc5c3c', '#a03638', '#6c2232'];
+
+/** Dono das caldeiras: barriga de fora, corda grossa na cintura e tanga de pele. */
+const OGRO: Figurino = {
+  ...CAPITAO,
+  cabeca: cabecaDeOgro(1.9, PELE_DE_OGRO, '#fff09c', 6),
+  casaco: PELE_DE_OGRO,
+  manga: PELE_DE_OGRO,
+  gola: '#6c2232',
+  faixa: ['#fff0c8', '#d8b484', '#987050'],
+  calca: ['#f0b850', '#c08434', '#80502c', '#543428'],
+  canela: ['#6c4a58', '#4c3242', '#34202e', '#221420'],
+  sapato: ['#5a3a3c', '#341c26'],
+  pele: PELE_DE_OGRO,
+  gordo: 2.8,
+  folego: 0.55,
+  tamanho: 1.95,
+  capa: undefined,
+  placas: undefined,
+};
+
+function pescador(casaco: Tons, pano: Tons): Figurino {
+  return {
+    ...lanceiro(casaco, pano),
+    cabeca: chapeu(0.95, ['#9cb89c', '#6c8c7c', '#486660', '#304846'], pano[0]),
+    cabecaEm: { x: 0, y: 0 },
+    pano: null,
+    gordo: 0.1,
+  };
+}
+
+const ZARABATANA: Figurino = {
+  ...lanceiro(['#c89a5c', '#96703f', '#684c30', '#443324'], ['#8cc49c', '#54906e', '#346450']),
+  pele: ['#b8c8a0', '#8a9c80', '#5f7060'],
+  manga: ['#b8c8a0', '#8a9c80', '#5f7060', '#445048'],
+  gordo: -0.2,
+};
+
+/** Rosto inchado e verde debaixo de algas; um lampião engolido ainda brilha no peito. */
+function cabecaAfogada(k: number): (f: Folha, x: number, y: number) => void {
+  const alga: Tons = ['#4f9c74', '#2f7058', '#1f4e44', '#143532'];
+  return (f, x, y) => {
+    f.membro(x + k, y - 6.4 * k, x + 1.6 * k, y - 4.4 * k, 5.4 * k, 5 * k, ['#c0dcc4', '#8cb4a4', '#5f8880', '#40625f']);
+    for (const dx of [1.8, 4.8]) f.membro(x + dx * k, y - 5.4 * k, x + dx * k, y - 5.4 * k, 1.1 * k, 1.1 * k, ['#f4ffe0', '#d8e8a0']);
+    f.caixa(x + 2 * k, y - 2.4 * k, Math.round(3 * k), Math.max(1, Math.round(0.8 * k)), '#1c3634');
+    for (let i = 0; i < 7; i++) {
+      const dx = -5 + i * 1.7;
+      f.membro(x + dx * k, y - 11 * k, x + (dx - 0.8) * k, y - (i < 3 ? -2 : 7 - (i % 2) * 1.6) * k, 1.4 * k, 0.7 * k, alga);
+    }
+    f.membro(x - 3 * k, y - 10.6 * k, x + 4.6 * k, y - 10.6 * k, 2.2 * k, 1.8 * k, alga);
+  };
+}
+
+const AFOGADO: Figurino = {
+  ...VETERANO,
+  cabeca: cabecaAfogada(1.3),
+  casaco: ['#4c7c80', '#345c62', '#244248', '#182d33'],
+  manga: ['#a4ccb8', '#74a094', '#4e7670', '#345452'],
+  faixa: ['#ffe08a', '#e8a848', '#a06430'],
+  calca: ['#3c5c60', '#2c454a', '#1e3236', '#142226'],
+  canela: ['#a4ccb8', '#74a094', '#4e7670'],
+  pele: ['#a4ccb8', '#74a094', '#4e7670'],
+  gordo: 2.2,
+  folego: 0.5,
+  tamanho: 1.3,
+  placas: undefined,
+};
+
+/** Capuz fundo e, no lugar do rosto, um vazio com uma chama pequena. */
+function semRosto(k: number): (f: Folha, x: number, y: number) => void {
+  const pano: Tons = ['#4f7c80', '#335a60', '#203e46', '#13272e'];
+  return (f, x, y) => {
+    f.membro(x - 2 * k, y - 9 * k, x - 6 * k, y + 3 * k, 4.6 * k, 3 * k, pano);
+    f.membro(x + 0.6 * k, y - 8 * k, x + k, y - 4 * k, 6.4 * k, 6 * k, pano);
+    f.membro(x - 2 * k, y - 12 * k, x - 7 * k, y - 14 * k, 2.6 * k, 0.6 * k, pano);
+    f.membro(x + 2.6 * k, y - 6.8 * k, x + 2.8 * k, y - 4 * k, 4 * k, 3.6 * k, ['#0a1418', '#060d10']);
+    f.membro(x + 3 * k, y - 4.4 * k, x + 3 * k, y - 4.4 * k, 1.5 * k, 1.5 * k, ['#ffd070', '#e08838']);
+    f.membro(x + 3 * k, y - 5 * k, x + 3.2 * k, y - 7.4 * k, 1 * k, 0.3 * k, ['#fff6d0', '#ffd070']);
+  };
+}
+
+const BARQUEIRO: Figurino = {
+  ...CAPITAO,
+  cabeca: semRosto(1.75),
+  casaco: ['#3f666c', '#2b4a52', '#1c343c', '#11232a'],
+  manga: ['#4f7c80', '#335a60', '#203e46', '#13272e'],
+  gola: '#ffd070',
+  faixa: ['#ffe08a', '#e8a848', '#a06430'],
+  calca: ['#2b4a52', '#1c343c', '#11232a', '#0b181d'],
+  canela: ['#2b4a52', '#1c343c', '#11232a'],
+  sapato: ['#1c343c', '#0b181d'],
+  pele: ['#8cb0a8', '#5f8480', '#40605e'],
+  gordo: 0.6,
+  folego: 0.6,
+  tamanho: 1.8,
+  capa: ['#2f5a60', '#1f4048', '#132a32'],
+  placas: undefined,
+};
+
+/** Demônios da Caçada: pele escura, chifres e olhos acesos. */
+function demonio(pele: Tons, roupa: Tons, k: number, chifre: number, gordo: number): Figurino {
+  return {
+    ...renegado(roupa, ['#ff8a5c', '#c83c44', '#7c2038']),
+    cabeca: cabecaDeOgro(k, pele, '#ffe45c', chifre),
+    cabecaEm: { x: 0, y: 0 },
+    manga: pele,
+    pele,
+    calca: ['#4c3450', '#38253c', '#28192c', '#1b101f'],
+    canela: pele,
+    sapato: pele.slice(2),
+    pano: null,
+    gordo,
+    folego: gordo < 0 ? 1 : 0.7,
+    tamanho: k,
+  };
+}
+
+/** Ferreira de braços fortes, coque alto e avental de couro queimado. */
+const TOMO: Figurino = {
+  ...renegado(['#c86a4c', '#a04c40', '#743438', '#50242e'], ['#ffe7a0', '#e8b95c', '#a87434']),
+  cabeca: [
+    '.....kkk.......',
+    '....kKhKk......',
+    '....kKKKk......',
+    '...kkkkkkkk....',
+    '..kKKhhKKKKk...',
+    '..ffffffffffff.',
+    '..FFfFFFfFFFF..',
+    '..kKkssssssk...',
+    '..kKSsBsBBs....',
+    '..kkSssesses...',
+    '...kSrsssrss...',
+    '....SssBBss....',
+    '.....SSsss.....',
+  ],
+  cores: { k: '#3a1f2c', K: '#5c3040', h: '#8c5058', s: '#e0a078', S: '#ac7058', B: '#2a1c26', e: '#2a1c26', r: '#d87c68', f: '#e8574c', F: '#a83440' },
+  cabecaEm: { x: -8, y: -13 },
+  manga: ['#e0a078', '#ac7058', '#7c4c44', '#5a3438'],
+  gola: '#ffe7a0',
+  faixa: ['#a8744c', '#7c5038', '#54342c'],
+  calca: ['#a8744c', '#7c5038', '#54342c', '#3a2424'],
+  pele: ['#e0a078', '#ac7058', '#7c4c44'],
+  pano: null,
+  gordo: 1.5,
+  tamanho: 1.04,
+};
+
+/** Barqueira do mangue: chapéu largo, capa curta de palha e lenço cor de lampião. */
+const UMI: Figurino = {
+  ...renegado(['#5cb0a4', '#3c8880', '#2a6462', '#1e4649'], ['#ffd070', '#e09a40', '#985c2c']),
+  cabeca: [
+    '......FF.......',
+    '....FFffFF.....',
+    '..FFffffffFF...',
+    'FFfffffffffffF.',
+    'FggggggggggggF.',
+    '..kKkssksskk...',
+    '..kKSsssssss...',
+    '..kKSsBssBs....',
+    '..kKSsessesk...',
+    '..kKkSrssrsk...',
+    '...kK.SsssS....',
+    '...kKk.SSs.....',
+    '....kK.........',
+  ],
+  cores: { k: '#1c2c3c', K: '#2f4c60', s: '#c48c68', S: '#94604c', B: '#1c2430', e: '#2f8a7c', r: '#d07860', f: '#f0dca0', F: '#c4a060', g: '#8c6c44' },
+  cabecaEm: { x: -8, y: -13 },
+  manga: ['#c48c68', '#94604c', '#6a443c'],
+  faixa: ['#ffd070', '#e09a40', '#985c2c'],
+  calca: ['#3f6478', '#2f4c60', '#223848', '#172632'],
+  canela: ['#c48c68', '#94604c', '#6a443c'],
+  pele: ['#c48c68', '#94604c', '#6a443c'],
+  pano: { tons: ['#ffd070', '#e09a40', '#985c2c'], tamanho: 14, altura: 1 },
+  gordo: 0,
+};
+
 const FIGURINOS: Record<string, Figurino> = {
+  foguista: foguista(['#d86c44', '#ac4838', '#7c3034', '#54222c'], ['#fff4e4', '#dcc4b0', '#a48c80']),
+  foguistaArmado: foguista(['#7c5c94', '#5c4274', '#422e56', '#2e203e'], ['#ffe08a', '#e8a848', '#a06430']),
+  cinzento: CINZENTO,
+  caldeireiro: CALDEIREIRO,
+  ogro: OGRO,
+  pescador: pescador(['#4f98a0', '#36747e', '#25545e', '#193a43'], ['#ffe08a', '#e8a848', '#a06430']),
+  pescadorArmado: pescador(['#e0c890', '#b89a68', '#867048', '#5c4c36'], ['#ff9a7c', '#d05c4c', '#8c343c']),
+  zarabatana: ZARABATANA,
+  afogado: AFOGADO,
+  barqueiro: BARQUEIRO,
+  demonio: demonio(['#e06a7c', '#ac4060', '#742a4a', '#4c1c36'], ['#5c4a78', '#44345c', '#302444', '#20182e'], 1, 4, 0.3),
+  demonioVeloz: demonio(['#8c9cdc', '#5f6cb0', '#424a80', '#2c3058'], ['#4c4468', '#383250', '#28233a', '#1a1626'], 0.9, 6, -0.4),
+  demonioBruto: demonio(['#d8945c', '#a4603c', '#6e3e30', '#482826'], ['#6c3040', '#4c2030', '#341622', '#220e18'], 1.3, 3, 2.2),
+  tomo: TOMO,
+  umi: UMI,
   sentinela: SENTINELA,
   sentinelaArmada: SENTINELA_ARMADA,
   arqueiro: ARQUEIRO,

@@ -3,7 +3,8 @@ import { ARMAS, type IdArma } from '../dados/armas';
 import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import { LENTO } from '../dados/balanceamento';
 import { PECAS, type IdPeca } from '../dados/pecas';
-import { TOTAL_DE_LOBOS } from '../dados/regioes';
+import { TORRE } from '../dados/arenas';
+import { LAMPIOES, TOTAL_DE_LOBOS } from '../dados/regioes';
 import { CONVERSAS, DICA_DO_CHEFE, DICAS, TEXTOS, VITORIA } from '../dados/textos';
 import { podeEvoluir, copiasParaEvoluir } from '../sistemas/armas';
 import { relacoesDe } from '../sistemas/combate';
@@ -12,6 +13,7 @@ import { vidaMaxima } from '../sistemas/livro';
 import { bandeiras } from '../sistemas/mapa';
 import type { Assunto } from '../sistemas/missoes';
 import { formatar } from '../sistemas/numeros';
+import { abrirCacada, abrirTorre, mostrarFimDaCacada, Placar } from '../ui/Arenas';
 import { Barra, COR_RELACAO, criarTexto, escrever, seloDaRelacao } from '../ui/Barra';
 import { abrirBolsa, type Aba } from '../ui/Bolsa';
 import { BarraEspacos } from '../ui/BarraEspacos';
@@ -27,6 +29,7 @@ import { Painel } from '../ui/Painel';
 import { tocar } from '../som/som';
 import type { Jogo } from './Jogo';
 
+const NOVA_PECA = { cabeca: 'Elmo novo', corpo: 'Couraça nova' } as const;
 const DURACAO_BORDA = 0.35;
 const MAXIMO_BANDEIRAS = 8;
 
@@ -51,6 +54,7 @@ export class Interface extends Phaser.Scene {
   private bandeiras: { mastro: Phaser.GameObjects.Image; tempo: Phaser.GameObjects.Text }[] = [];
   private espacos!: BarraEspacos;
   private mapa!: Mapa;
+  private placar!: Placar;
   private bolsa!: HTMLButtonElement;
   private ajuda!: Phaser.GameObjects.Text;
   private queda!: Phaser.GameObjects.Container;
@@ -79,6 +83,12 @@ export class Interface extends Phaser.Scene {
     this.flutuantes.destruir();
     this.children.removeAll(true);
     this.montar();
+  }
+
+  /** Para eventos que nasceram fora do passo normal do jogo. */
+  contar(eventos: Evento[]): void {
+    this.trocarSala();
+    for (const evento of eventos) this.reagir(evento);
   }
 
   /** Chamada pela cena Jogo depois de mover o mundo, para as barras não atrasarem um quadro. */
@@ -115,6 +125,7 @@ export class Interface extends Phaser.Scene {
     this.atualizarBandeiras();
     this.espacos.atualizar(heroi);
     this.mapa.atualizar(tempo);
+    this.placar.atualizar(mundo);
 
     const caido = heroi.caido > 0;
     const p = this.jogo.naTela(heroi.x, heroi.y - 40);
@@ -182,6 +193,23 @@ export class Interface extends Phaser.Scene {
         avisar('Tinta Rara! Leve ao Corujão, na sala 1-3.', 6);
         this.jogo.salvar();
         break;
+      case 'lampiaoAceso':
+        avisar(
+          evento.acesos < LAMPIOES.length
+            ? `Lampião aceso: ${evento.acesos} de ${LAMPIOES.length}.`
+            : 'Todos os lampiões acesos! Volte até Umi, na sala 6-1.',
+          5,
+        );
+        this.jogo.salvar();
+        break;
+      case 'andarVencido':
+        if (evento.andar < TORRE.andares) avisar(`Andar ${evento.andar} vencido!`, 2);
+        this.espacos.redesenhar(heroi);
+        break;
+      case 'cacadaFim':
+        this.espacos.redesenhar(heroi);
+        mostrarFimDaCacada(evento, () => abrirCacada(this.jogo.mundo, (dia) => this.jogo.cacar(dia)));
+        break;
       case 'curou': {
         const p = this.jogo.naTela(heroi.x, heroi.y - 40);
         this.flutuantes.soltar(p.x, p.y, `+${formatar(evento.valor)}`, '#7dff8a', 'icone_vida', 18);
@@ -208,14 +236,16 @@ export class Interface extends Phaser.Scene {
 
   private async conversar(assunto: Assunto): Promise<void> {
     await mostrarFalas(CONVERSAS[assunto]);
-    if (assunto === 'lobosPronta') {
+    if (assunto === 'lobosPronta' || assunto === 'luzesPronta') {
       this.jogo.montarArmas();
       this.espacos.redesenhar(this.jogo.mundo.heroi);
       tocar('evoluir');
-      avisar('Espaço Arma 3 aberto!', 4);
+      avisar(`Espaço Arma ${this.jogo.mundo.heroi.espacos.length} aberto!`, 4);
     }
     if (assunto === 'livroRestaurado') tocar('evoluir');
     this.jogo.salvar();
+    if (assunto === 'torreNova' || assunto === 'torre') abrirTorre(this.jogo.mundo, () => this.jogo.subirTorre());
+    if (assunto === 'cacadaNova' || assunto === 'cacada') abrirCacada(this.jogo.mundo, (dia) => this.jogo.cacar(dia));
     if (assunto === 'livroRestaurado' || assunto === 'livroAberto') this.abrirBolsa('livro');
   }
 
@@ -224,7 +254,7 @@ export class Interface extends Phaser.Scene {
     this.espacos.redesenhar(heroi);
     this.bolsa.classList.add('novidade');
     const copias = heroi.pecas[peca]!;
-    avisar(copias === 1 ? `Elmo novo: ${PECAS[peca].nome}!` : `+1 cópia: ${PECAS[peca].nome} (x${copias})`);
+    avisar(copias === 1 ? `${NOVA_PECA[PECAS[peca].lugar]}: ${PECAS[peca].nome}!` : `+1 cópia: ${PECAS[peca].nome} (x${copias})`);
   }
 
   private dicaDoChefe(): string | undefined {
@@ -256,12 +286,14 @@ export class Interface extends Phaser.Scene {
     };
     linha(ICONE_TIPO[INIMIGOS[especie].da ?? regiaoAtual(mundo).tipoDanoAbsorvido], `Você absorveu a força ${nome}`);
     if (arma) linha(`arma_${arma}`, `${primeiraVez ? 'Arma nova' : '+1 cópia'}: ${ARMAS[arma].nome}`);
-    if (peca) linha(`peca_${peca}`, `${primeiraVez ? 'Elmo novo' : '+1 cópia'}: ${PECAS[peca].nome}`);
+    if (peca) linha(`peca_${peca}`, `${primeiraVez ? NOVA_PECA[PECAS[peca].lugar] : '+1 cópia'}: ${PECAS[peca].nome}`);
     if (primeiraVez && especie === 'tecela') linha('cadeado', 'Espaço Cabeça aberto');
+    if (primeiraVez && especie === 'ogro') linha('cadeado', 'Espaço Corpo aberto');
+    if (primeiraVez && especie === 'rubro') linha('cadeado', 'Espaço Arma 5 aberto');
     if (primeiraVez && especie === 'capitao') linha('cadeado', 'Espaço Arma 2 aberto');
     caixa.append(
       premios,
-      criar('p', '', primeiraVez ? texto : 'O chefe volta em 10 minutos.'),
+      criar('p', '', primeiraVez || especie === 'rubro' ? texto : 'O chefe volta em 10 minutos.'),
       botao('Continuar', fechar),
     );
   }
@@ -308,6 +340,7 @@ export class Interface extends Phaser.Scene {
     this.espacos = new BarraEspacos(abrir);
     this.espacos.redesenhar(jogo.mundo.heroi);
     this.mapa = new Mapa(() => jogo.mundo, (sala) => jogo.viajar(sala));
+    this.placar = new Placar();
   }
 
   private abrirBolsa(aba?: Aba): void {

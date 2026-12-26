@@ -38,7 +38,12 @@ interface Paleta {
   /** O que cresce em fileira no fundo. */
   paredao: 'juncos' | 'bambus' | null;
   pocas: boolean;
-  lua: boolean;
+  /** Cor da lua cheia, se houver. */
+  lua: string | null;
+  /** Fundo claro, meio, reflexo, risco e borda da água. Sem isto, azul de rio. */
+  agua?: readonly [string, string, string, string, string];
+  /** Tábuas no chão e parede de papel no lugar do mato. */
+  dentro?: boolean;
 }
 
 const VALE: Paleta = {
@@ -64,7 +69,7 @@ const VALE: Paleta = {
   arvore: glicinia,
   paredao: null,
   pocas: false,
-  lua: false,
+  lua: null,
 };
 
 const CAMPOS: Paleta = {
@@ -90,7 +95,7 @@ const CAMPOS: Paleta = {
   arvore: salgueiro,
   paredao: 'juncos',
   pocas: true,
-  lua: false,
+  lua: null,
 };
 
 /** Serra cinza-azulada debaixo de nuvem de trovão, com amarelo de relâmpago nas flores. */
@@ -117,7 +122,7 @@ const PASSO: Paleta = {
   arvore: pinheiro,
   paredao: null,
   pocas: false,
-  lua: false,
+  lua: null,
 };
 
 /** Noite de lua cheia: azul profundo no fundo, verde claro onde a luz bate. */
@@ -144,10 +149,109 @@ const BAMBUZAL: Paleta = {
   arvore: bambus,
   paredao: 'bambus',
   pocas: false,
-  lua: true,
+  lua: '#fffbe6',
 };
 
-const PALETAS: Record<IdRegiao, Paleta> = { 1: VALE, 2: CAMPOS, 3: PASSO, 4: BAMBUZAL };
+/** Vapor, bordos vermelhos e água quente cor de vinho com brilho de brasa. */
+const TERMAS: Paleta = {
+  ceu: ['#5a2442', '#7c3048', '#a4434a', '#cc6248', '#ea8c4c', '#f8c072'],
+  nuvem: ['#ffe2c0', '#f5bd98', '#d98c80', '#b0647a'],
+  neve: ['#ffd8b0', '#eea688', '#c4746e'],
+  rocha: ['#94506a', '#743c5a', '#582c4a'],
+  serra: [['#a85868', '#88445c', '#6a344e'], ['#7c3c56', '#622e4a', '#4a223c']],
+  nevoa: ['#ffe8d0', '#f6cbb0', '#e0a294', '#c07c80'],
+  nevoaPerto: ['#eeb09c', '#cf8580', '#a9606c', '#85465a'],
+  matoLonge: ['#a8404a', '#863044', '#66243c', '#4a1c32'],
+  mato: ['#f08c48', '#cc5c3c', '#9c3a3a', '#702a36', '#4c1f30'],
+  flor: ['#ffc060', '#f58842', '#d85038', '#a8323a', '#782438'],
+  cacho: ['#f58842', '#d85038', '#a8323a', '#782438', '#ffc060'],
+  grama: ['#c07a5c', '#a96650', '#905248', '#764042'],
+  terra: ['#e8c0a0', '#d2a288', '#b68474'],
+  beiraDaTrilha: '#a86a54',
+  capim: ['#ffb858', '#c85c3c', '#7a3038'],
+  florzinha: ['#ffe0a0', '#ff8c3c', '#fff6d8'],
+  caidas: ['#f07040', '#ffb060'],
+  beira: ['#4c1f30', '#863a3c', '#a96650'],
+  brilho: '#ffb050',
+  arvore: bordo,
+  paredao: null,
+  pocas: true,
+  lua: null,
+  agua: ['#7a2c40', '#983c44', '#4e1c34', '#ee8848', '#d89a80'],
+};
+
+/** Noite sem lua sobre água preta: só os lampiões nas raízes dão luz. */
+const MANGUE: Paleta = {
+  ceu: ['#07191f', '#0a252b', '#0f343a', '#16464a', '#205c5c', '#33786f'],
+  nuvem: ['#2c6868', '#205252', '#184041', '#113133'],
+  neve: ['#3f807a', '#2f6664', '#224e50'],
+  rocha: ['#1f4c4e', '#183c40', '#122e33'],
+  serra: [['#24585a', '#1b464a', '#14363b'], ['#1c484a', '#15383c', '#102b30']],
+  nevoa: ['#5aa598', '#418579', '#306a64', '#234f4e'],
+  nevoaPerto: ['#2f7069', '#235853', '#1a4543', '#133535'],
+  matoLonge: ['#1f5f55', '#174a45', '#113836', '#0c292a'],
+  mato: ['#4fae8c', '#2f8670', '#1f6257', '#164743', '#0f3233'],
+  flor: ['#7fd0a4', '#4aa384', '#2f7a68', '#1f5850', '#143c3a'],
+  cacho: ['#4aa384', '#2f7a68', '#1f5850', '#143c3a', '#ffd070'],
+  grama: ['#3f8272', '#326c61', '#275852', '#1d4543'],
+  terra: ['#8d8a72', '#747361', '#5d5f53'],
+  beiraDaTrilha: '#3f6a5a',
+  capim: ['#8ae0b0', '#2f8670', '#164743'],
+  florzinha: ['#ffe6a0', '#f0a848', '#ffffff'],
+  caidas: ['#ffd070', '#6fc0a0'],
+  beira: ['#0c292a', '#1f5850', '#326c61'],
+  brilho: '#ffd070',
+  arvore: arvoreDoMangue,
+  paredao: null,
+  pocas: true,
+  lua: null,
+  agua: ['#0c2a30', '#123c40', '#081c22', '#3f8a80', '#2a4a44'],
+};
+
+/** Salão da Torre: madeira escura, papel claro e o céu do fim da tarde pelas frestas. */
+const TORRE: Paleta = {
+  ...VALE,
+  ceu: ['#2a2050', '#46306c', '#6c4482', '#a0608a', '#d88c84', '#ffc890'],
+  nuvem: ['#ffe0c8', '#eeb0a8', '#c08098', '#8c5c88'],
+  neve: ['#ffe4d4', '#d8a8b8', '#a47ca4'],
+  rocha: ['#74568c', '#5c4476', '#463460'],
+  serra: [['#64487e', '#503a6a', '#3e2c56'], ['#503a6a', '#402e58', '#322446']],
+  nevoa: ['#ffd8c0', '#e0a8ac', '#b07c9c', '#805a88'],
+  nevoaPerto: ['#c08ca0', '#946890', '#6c4c7a', '#503a64'],
+  brilho: '#ffc890',
+  agua: ['#4a3468', '#64487e', '#32244c', '#c08098', '#805a88'],
+  dentro: true,
+};
+
+/** Lua vermelha e árvores mortas: a noite da Caçada Sombria. */
+const SOMBRIA: Paleta = {
+  ceu: ['#120a1c', '#1e0e28', '#2f1434', '#481c3c', '#682840', '#8c3a42'],
+  nuvem: ['#6c3450', '#502642', '#3a1c36', '#2a142c'],
+  neve: ['#7c4860', '#5c344e', '#44263e'],
+  rocha: ['#40243e', '#321c34', '#26152a'],
+  serra: [['#4a2a48', '#3a203c', '#2c1830'], ['#38203a', '#2c1830', '#221226']],
+  nevoa: ['#94546a', '#743f5a', '#562e48', '#3e2038'],
+  nevoaPerto: ['#5a3250', '#462640', '#341c34', '#26142a'],
+  matoLonge: ['#402448', '#321c3a', '#26152e', '#1c0f24'],
+  mato: ['#785078', '#583a60', '#412a4a', '#2f1e38', '#21142a'],
+  flor: ['#c0506a', '#943a58', '#6c2a48', '#4c1e38', '#34142a'],
+  cacho: ['#943a58', '#6c2a48', '#4c1e38', '#34142a', '#c0506a'],
+  grama: ['#66506c', '#56425e', '#46344f', '#372840'],
+  terra: ['#a08a94', '#867280', '#6c5a6a'],
+  beiraDaTrilha: '#64506a',
+  capim: ['#b8708c', '#583a60', '#2f1e38'],
+  florzinha: ['#ff6a6a', '#c02c44', '#ffe0a0'],
+  caidas: ['#d04458', '#8c2c48'],
+  beira: ['#21142a', '#412a4a', '#56425e'],
+  brilho: '#ff7a6a',
+  arvore: arvoreMorta,
+  paredao: null,
+  pocas: false,
+  lua: '#ff8a70',
+  agua: ['#2c1838', '#3e2048', '#1c0f26', '#a03c50', '#4a2a48'],
+};
+
+const PALETAS: Record<IdRegiao, Paleta> = { 1: VALE, 2: CAMPOS, 3: PASSO, 4: BAMBUZAL, 5: TERMAS, 6: MANGUE, 7: TORRE, 8: SOMBRIA };
 
 /** Cada camada do cenário com o desenho dela. Quem chama decide quando fazer. */
 export function camadasDoCenario(id: IdSala, sala: DadosSala, semente: number): [string, () => Folha][] {
@@ -156,8 +260,8 @@ export function camadasDoCenario(id: IdSala, sala: DadosSala, semente: number): 
     [`fundo_ceu_${sala.regiao}`, () => ceu(sala.chaoTopo - 12, p)],
     [`fundo_montanhas_${id}`, () => montanhas(sala, semente, p)],
     [`fundo_arvores_${id}`, () => nevoa(sala, semente, p)],
-    [`bosque_${id}`, () => bosque(sala, semente, p)],
-    [`chao_${id}`, () => chao(sala, semente, p)],
+    [`bosque_${id}`, () => (p.dentro ? parede(sala) : bosque(sala, semente, p))],
+    [`chao_${id}`, () => (p.dentro ? tabuado(sala, semente, p) : chao(sala, semente, p))],
     [`agua_brilho_${id}`, () => brilhos(sala, semente, p)],
   ];
 }
@@ -174,7 +278,7 @@ function ceu(altura: number, p: Paleta): Folha {
     }
   }
   const r = acaso(5);
-  if (p.lua) luar(f, r);
+  if (p.lua) luar(f, r, p.lua);
   for (let i = 0; i < 9; i++) {
     const x = i * 58 + r() * 24;
     const y = 16 + r() * 62;
@@ -189,7 +293,8 @@ function ceu(altura: number, p: Paleta): Folha {
 }
 
 /** Lua cheia com um halo pontilhado e estrelas. */
-function luar(f: Folha, r: () => number): void {
+function luar(f: Folha, r: () => number, cor: string): void {
+  const vermelha = cor !== '#fffbe6';
   for (let i = 0; i < 90; i++) {
     const x = r() * f.largura;
     const y = r() * f.altura * 0.6;
@@ -202,10 +307,14 @@ function luar(f: Folha, r: () => number): void {
   for (let y = cy - 40; y <= cy + 40; y++) {
     for (let x = cx - 40; x <= cx + 40; x++) {
       const d = Math.hypot(x - cx, y - cy);
-      if (d > 24 && d < 38 && (x + y) % 2 === 0 && d < 31 + ((x * 7 + y * 3) % 7)) f.ponto(x, y, '#4a6ea6');
+      if (d > 24 && d < 38 && (x + y) % 2 === 0 && d < 31 + ((x * 7 + y * 3) % 7)) f.ponto(x, y, vermelha ? '#8c3044' : '#4a6ea6');
       if (d > 24) continue;
       const mancha = ruido(x / 7, y / 6, 12);
-      f.ponto(x, y, d > 22 ? '#dfe8f4' : mancha > 0.62 ? '#dcdcc8' : mancha > 0.5 ? '#efecd6' : '#fffbe6');
+      if (vermelha) {
+        f.ponto(x, y, mancha > 0.62 ? '#c8484c' : mancha > 0.5 ? '#ec685c' : cor);
+        continue;
+      }
+      f.ponto(x, y, d > 22 ? '#dfe8f4' : mancha > 0.62 ? '#dcdcc8' : mancha > 0.5 ? '#efecd6' : cor);
     }
   }
 }
@@ -332,6 +441,152 @@ function bambus(f: Folha, x: number, base: number, r: () => number, _semente: nu
   for (const lado of [-16, 14, -7, 5, -1]) bambu(f, x + lado + r() * 3, base - r() * 4, 118 + r() * 30, 2.6, r, p, false);
 }
 
+/** Bordo de outono: tronco baixo que abre cedo e copa larga cor de fogo. */
+function bordo(f: Folha, x: number, base: number, r: () => number, semente: number, p: Paleta): void {
+  const lado = r() > 0.5 ? 1 : -1;
+  const s = semente * 100 + Math.floor(x);
+  const casca: Tons = ['#8c5a5a', '#6a4048', '#4e2c3a', '#361e2c'];
+  f.membro(x, base, x + lado * 3, base - 34, 9, 6.5, casca);
+  const galhos = [[-40, -72], [38, -78], [-16, -96], [18, -104], [54, -60]];
+  for (const [gx, gy] of galhos) f.membro(x + lado * 3, base - 32, x + gx * lado, base + gy, 4.5, 1.6, casca);
+  const copa: [number, number, number, number][] = [
+    [-44, -74, 26, 13], [44, -76, 28, 13], [58, -60, 17, 9], [-20, -94, 28, 15], [22, -100, 28, 15], [2, -112, 22, 12], [0, -84, 30, 12],
+  ];
+  copa.forEach(([cx, cy, rx, ry], i) => f.tufo(x + cx * lado, base + cy, rx, ry, p.flor, s + i * 5));
+  // Folhas que já estão caindo.
+  for (let i = 0; i < 26; i++) f.caixa(x + (r() - 0.5) * 130, base - 58 + r() * 52, 2, 1, p.flor[Math.floor(r() * 3)]);
+}
+
+/** Raízes em arco que levantam o tronco da água, com lampiões presos nos galhos. */
+function arvoreDoMangue(f: Folha, x: number, base: number, r: () => number, semente: number, p: Paleta): void {
+  const s = semente * 100 + Math.floor(x);
+  const casca: Tons = ['#4f6a5e', '#384f48', '#273a37', '#182827'];
+  for (const [d, meio] of [[-34, -20], [-22, -14], [-10, -6], [12, 6], [24, 15], [38, 23]]) {
+    f.membro(x + d, base, x + meio, base - 26, 1.8, 2.6, casca);
+    f.membro(x + meio, base - 26, x, base - 42, 2.6, 4.2, casca);
+  }
+  f.membro(x, base - 40, x - 4, base - 78, 6, 4.5, casca);
+  const galhos = [[-46, -82], [40, -88], [-12, -108], [54, -72]];
+  for (const [gx, gy] of galhos) f.membro(x - 3, base - 70, x + gx, base + gy, 3.6, 1.4, casca);
+  const copa: [number, number, number, number][] = [
+    [-46, -88, 27, 12], [42, -94, 28, 12], [-14, -110, 30, 14], [20, -112, 24, 12], [0, -96, 30, 11],
+  ];
+  copa.forEach(([cx, cy, rx, ry], i) => f.tufo(x + cx, base + cy, rx, ry, p.flor, s + i * 5));
+  for (const cx of [-52, -24, 30, 56]) {
+    const cy = base - 72 + r() * 14;
+    f.caixa(x + cx, cy - 12, 1, 9, casca[2]);
+    // Clarão pontilhado em volta de cada lampião.
+    for (let y = -11; y <= 11; y++) {
+      for (let i = -11; i <= 11; i++) if (Math.hypot(i, y) < 11 && (x + cx + i + cy + y | 0) % 2 === 0) f.ponto(x + cx + i, cy + y, Math.hypot(i, y) < 7 ? '#a08a4c' : '#3f6a52');
+    }
+    f.membro(x + cx, cy - 1, x + cx, cy + 2, 3.4, 3.4, ['#fff6d0', '#ffd878', '#f0a848', '#b86c30']);
+    f.caixa(x + cx - 2, cy - 5, 5, 1, casca[3]);
+    f.caixa(x + cx - 2, cy + 6, 5, 1, casca[3]);
+  }
+}
+
+/** Tronco seco com galhos em garra. */
+function arvoreMorta(f: Folha, x: number, base: number, r: () => number, _semente: number, p: Paleta): void {
+  const lado = r() > 0.5 ? 1 : -1;
+  const casca: Tons = ['#6c4c66', '#4c3450', '#34223a', '#22152a'];
+  const ramo = (x0: number, y0: number, angulo: number, tamanho: number, grossura: number): void => {
+    const x1 = x0 + Math.cos(angulo) * tamanho;
+    const y1 = y0 + Math.sin(angulo) * tamanho;
+    f.membro(x0, y0, x1, y1, grossura, grossura * 0.65, casca);
+    if (grossura < 1.2) return;
+    ramo(x1, y1, angulo - 0.35 - r() * 0.4, tamanho * 0.72, grossura * 0.62);
+    ramo(x1, y1, angulo + 0.3 + r() * 0.45, tamanho * 0.7, grossura * 0.6);
+  };
+  ramo(x, base, -Math.PI / 2 + lado * 0.12, 42, 8);
+  // Fitas de papel amarradas nos galhos.
+  for (let i = 0; i < 5; i++) {
+    const cx = x - 30 + i * 15;
+    const cy = base - 62 - r() * 26;
+    if (f.cheio(cx, cy)) f.caixa(cx, cy, 2, 7, p.florzinha[0]);
+  }
+}
+
+/** Parede de papel com colunas de laca e uma viga em cima. */
+function parede({ largura }: DadosSala): Folha {
+  const f = new Folha(largura, ALTURA_BOSQUE + 14);
+  const base = ALTURA_BOSQUE + 6;
+  const VAO = 104;
+  const madeira: Tons = ['#8c5a48', '#6a4038', '#4c2c30', '#341e28'];
+  const laca: Tons = ['#e06050', '#b83c40', '#862a38', '#5c1e30'];
+  f.caixa(0, 34, largura, base - 34, madeira[2]);
+  for (let x = 0; x < largura; x += VAO) {
+    const janela = Math.floor(x / VAO) % 2 === 1;
+    for (let y = 52; y < base - 18; y++) {
+      for (let i = 14; i < VAO - 6; i++) {
+        const grade = (i - 14) % 14 === 0 || (y - 52) % 15 === 0;
+        if (janela && y < base - 56) {
+          // Janela redonda aberta para o céu.
+          if (Math.hypot(i - VAO / 2 - 4, y - 74) < 24) f.ponto(x + i, y, Math.hypot(i - VAO / 2 - 4, y - 74) > 22 ? madeira[0] : y > 82 ? '#ffc890' : y > 72 ? '#d88c84' : '#a0608a');
+          else f.ponto(x + i, y, (y >> 2) % 5 === 0 ? madeira[2] : madeira[1]);
+          continue;
+        }
+        const luz = ruido((x + i) / 22, y / 18, 77);
+        f.ponto(x + i, y, grade ? madeira[1] : luz > 0.6 ? '#fff0cc' : luz > 0.4 ? '#f6dcac' : '#e6c08c');
+      }
+    }
+    // Coluna redonda, com base de pedra.
+    for (let y = 20; y < base; y++) {
+      for (let i = 0; i < 11; i++) f.ponto(x + i, y, laca[i < 2 ? 1 : i < 4 ? 0 : i < 8 ? 1 : i < 10 ? 2 : 3]);
+    }
+    f.caixa(x, 58, 11, 2, '#e8b95c');
+    f.caixa(x, base - 26, 11, 2, '#e8b95c');
+    f.caixa(x - 2, base - 9, 15, 9, '#7d839d');
+    f.caixa(x - 2, base - 9, 15, 2, '#d5d9e6');
+  }
+  for (let y = 18; y < 36; y++) f.caixa(0, y, largura, 1, y < 20 ? laca[0] : y < 30 ? laca[1] : laca[3]);
+  for (let x = 6; x < largura; x += 26) {
+    f.caixa(x, 22, 8, 6, '#e8b95c');
+    f.caixa(x + 2, 24, 4, 2, laca[3]);
+  }
+  for (let y = 8; y < 18; y++) f.caixa(0, y, largura, 1, y < 10 ? '#6d6593' : '#3b3556');
+  f.caixa(0, base - 18, largura, 6, madeira[1]);
+  f.caixa(0, base - 18, largura, 1, madeira[0]);
+  f.caixa(0, base, largura, 3, madeira[3]);
+  return f;
+}
+
+/** Chão de tábuas compridas com um tapete no meio. */
+function tabuado(sala: DadosSala, semente: number, p: Paleta): Folha {
+  const { largura, altura, chaoTopo, chaoBase } = sala;
+  const horizonte = chaoTopo - 12;
+  const f = new Folha(largura, altura - horizonte);
+  const beira = chaoBase + 9 - horizonte;
+  const TABUA = 17;
+  const tons = ['#b07c5c', '#a06e52', '#906048', '#7c503e'];
+  const meio = sala.passagens[0].y - horizonte;
+  for (let y = 0; y < beira; y++) {
+    const fila = Math.floor(y / TABUA);
+    for (let x = 0; x < largura; x++) {
+      const emenda = (x + fila * 67) % 148 === 0;
+      const veio = ruido(x / 30, y / 1.4 + fila * 9, semente);
+      const cor = y % TABUA === 0 || emenda ? '#54342e' : y % TABUA === 1 ? '#c69070' : tons[veio > 0.68 ? 0 : veio > 0.42 ? 1 : veio > 0.25 ? 2 : 3];
+      f.ponto(x, y, cor);
+      const d = Math.abs(y - meio);
+      if (d < 31 && x > 14) {
+        const franja = d > 28;
+        const losango = (Math.abs((x % 44) - 22) + d) % 22 < 2;
+        f.ponto(x, y, franja ? '#e8b95c' : d > 25 ? '#5c1e30' : losango ? '#c8544c' : ruido(x / 5, y / 3, 3) > 0.6 ? '#9c3440' : '#8c2c3a');
+      }
+    }
+  }
+  for (let y = 0; y < 9; y++) for (let x = 0; x < largura; x++) if ((x + y) % 2 === 0) f.ponto(x, y, '#3a2430');
+  for (let y = beira; y < altura - horizonte; y++) {
+    const n = y - beira;
+    const cor = n < 2 ? '#e06050' : n < 12 ? '#b83c40' : n < 15 ? '#5c1e30' : null;
+    for (let x = 0; x < largura; x++) {
+      const poste = x % 74 < 8;
+      const nuvem = ruido(x / 34, n / 9, semente + 5);
+      f.ponto(x, y, cor ?? (poste && n < 40 ? '#862a38' : nuvem > 0.62 ? p.nuvem[1] : nuvem > 0.5 ? p.nuvem[2] : nuvem > 0.4 ? p.nuvem[3] : p.agua![0]));
+    }
+  }
+  return f;
+}
+
 /** Pinheiro torto pelo vento, com a copa em andares. */
 function pinheiro(f: Folha, x: number, base: number, r: () => number, semente: number, p: Paleta): void {
   const lado = r() > 0.5 ? 1 : -1;
@@ -439,7 +694,7 @@ function chao(sala: DadosSala, semente: number, p: Paleta): Folha {
   const f = new Folha(largura, altura - horizonte);
   const beira = chaoBase + 9 - horizonte;
   const r = acaso(80 + semente);
-  const meio = (sala.passagens[0].y - horizonte) + 4;
+  const meio = ((sala.passagens[0]?.y ?? 300) - horizonte) + 4;
 
   for (let y = 0; y < beira; y++) {
     for (let x = 0; x < largura; x++) {
@@ -460,7 +715,7 @@ function chao(sala: DadosSala, semente: number, p: Paleta): Folha {
   }
 
   const livre = (y: number) => y > 16 && y < beira - 8;
-  if (p.pocas) for (let x = 60; x < largura - 60; x += 110 + r() * 90) poca(f, x, 26 + r() * (beira - 60), 16 + r() * 16, Math.floor(x));
+  if (p.pocas) for (let x = 60; x < largura - 60; x += 110 + r() * 90) poca(f, x, 26 + r() * (beira - 60), 16 + r() * 16, Math.floor(x), p);
   for (let i = 0; i < largura / 7; i++) moita(f, r() * largura, 14 + r() * (beira - 20), 3 + Math.floor(r() * 5), r, p);
   for (let i = 0; i < largura / 34; i++) {
     const x = r() * largura;
@@ -484,12 +739,13 @@ function chao(sala: DadosSala, semente: number, p: Paleta): Folha {
 }
 
 /** Poça rasa: água parada com o céu refletido e a borda de lama. */
-function poca(f: Folha, cx: number, cy: number, meia: number, semente: number): void {
+function poca(f: Folha, cx: number, cy: number, meia: number, semente: number, { agua }: Paleta): void {
+  const [rasa, funda, , risco, borda] = agua ?? ['#4f86bd', '#69a3d4', '', '#bfe0f2', '#7d6a48'];
   for (let y = -Math.ceil(meia / 2.4); y <= meia / 2.4; y++) {
     for (let x = -Math.ceil(meia * 1.3); x <= meia * 1.3; x++) {
       const d = (x / meia) ** 2 + ((y * 2.8) / meia) ** 2 + (ruido((cx + x) / 6, (cy + y) / 2.5, semente) - 0.5) * 0.7;
       if (d > 1) continue;
-      const cor = d > 0.78 ? '#7d6a48' : ruido((cx + x) / 9, (cy + y) / 1.2, semente + 1) > 0.62 ? '#bfe0f2' : d > 0.5 ? '#4f86bd' : '#69a3d4';
+      const cor = d > 0.78 ? borda : ruido((cx + x) / 9, (cy + y) / 1.2, semente + 1) > 0.62 ? risco : d > 0.5 ? rasa : funda;
       f.ponto(cx + x, cy + y, cor);
     }
   }
@@ -524,15 +780,16 @@ function pedra(f: Folha, x: number, y: number, tamanho: number, r: () => number,
 /** Beira com grama caída, terra escura e a água embaixo. */
 function margem(f: Folha, beira: number, r: () => number, semente: number, p: Paleta): void {
   const { largura, altura } = f;
+  const [rasa, media, reflexos, risco] = p.agua ?? ['#2f4a7c', '#38598f', '', '#5582b5'];
   for (let y = beira; y < altura; y++) {
     const fundo = (y - beira) / (altura - beira);
     for (let x = 0; x < largura; x++) {
       const onda = ruido(x / 16, y / 1.6, semente + 30);
       // Reflexo da margem: borda quebrada em riscos deitados, não em pontas.
       const reflexo = 20 + ruido(x / 26, 2, semente + 31) * 12 + (ruido(x / 7, y / 1.2, semente + 32) - 0.5) * 16;
-      let cor = fundo < 0.3 ? '#2f4a7c' : fundo < 0.65 ? '#38598f' : '#42699f';
-      if (y - beira < reflexo) cor = onda > 0.5 ? '#254567' : '#203a5a';
-      else if (onda > 0.78) cor = '#5582b5';
+      let cor = fundo < 0.3 ? rasa : fundo < 0.65 || p.agua ? media : '#42699f';
+      if (y - beira < reflexo) cor = reflexos ? (onda > 0.6 ? rasa : reflexos) : onda > 0.5 ? '#254567' : '#203a5a';
+      else if (onda > 0.78) cor = risco;
       f.ponto(x, y, cor);
     }
   }
@@ -551,6 +808,6 @@ function margem(f: Folha, beira: number, r: () => number, semente: number, p: Pa
 function brilhos({ largura }: DadosSala, semente: number, p: Paleta): Folha {
   const f = new Folha(largura, 44);
   const r = acaso(90 + semente);
-  for (let i = 0; i < largura / 9; i++) f.caixa(r() * largura, r() * 44, 2 + r() * 6, 1, r() > 0.3 ? '#a9cdf0' : p.brilho);
+  for (let i = 0; i < largura / 9; i++) f.caixa(r() * largura, r() * 44, 2 + r() * 6, 1, r() > 0.3 ? (p.agua?.[3] ?? '#a9cdf0') : p.brilho);
   return f;
 }

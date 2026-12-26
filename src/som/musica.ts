@@ -13,7 +13,7 @@ interface Tema {
   tambor: Linha | null;
 }
 
-export type Clima = 'vale' | 'campos' | 'passo' | 'bambuzal' | 'chefe';
+export type Clima = 'vale' | 'campos' | 'passo' | 'bambuzal' | 'termas' | 'mangue' | 'torre' | 'cacada' | 'chefe';
 
 const TEMAS: Record<Clima, Tema> = {
   vale: {
@@ -100,6 +100,81 @@ const TEMAS: Record<Clima, Tema> = {
       [-2, null, null, null, 2, null, null, null],
     ],
     tambor: null,
+  },
+  termas: {
+    tempo: 0.33,
+    escala: [0, 2, 3, 7, 8],
+    melodia: [
+      [5, null, 7, null, 8, 7, null, 5],
+      [6, null, null, null, 5, null, null, null],
+      [8, null, 9, null, 10, null, 9, null],
+      [8, null, null, 7, null, null, null, null],
+      [7, null, 6, 5, null, 3, null, 5],
+      [6, null, null, null, 7, null, null, null],
+      [5, null, 4, null, 3, null, 4, null],
+      [5, null, null, null, null, null, null, null],
+    ],
+    baixo: [
+      [0, null, null, 0, null, null, 3, null],
+      [-1, null, null, 2, null, null, null, null],
+      [-2, null, null, 1, null, null, 3, null],
+      [0, null, null, null, 2, null, null, null],
+    ],
+    tambor: null,
+  },
+  mangue: {
+    tempo: 0.45,
+    escala: [0, 3, 5, 6, 10],
+    melodia: [
+      [7, null, null, null, 8, null, null, null],
+      [6, null, 5, null, null, null, null, null],
+      [9, null, null, 8, null, null, 7, null],
+      [5, null, null, null, null, null, null, null],
+      [10, null, null, null, 9, null, 8, null],
+      [7, null, null, null, null, null, null, null],
+      [6, null, 7, null, 5, null, null, null],
+      [4, null, null, null, 5, null, null, null],
+    ],
+    baixo: [
+      [0, null, null, 2, null, null, null, null],
+      [-1, null, null, null, 1, null, null, null],
+      [-2, null, null, 0, null, null, null, null],
+      [0, null, null, null, null, null, 2, null],
+    ],
+    tambor: null,
+  },
+  torre: {
+    tempo: 0.24,
+    escala: [0, 2, 5, 7, 10],
+    melodia: [
+      [5, null, 7, 8, null, 7, null, 5],
+      [8, null, null, 9, 10, null, null, null],
+      [10, null, 9, 8, null, 7, 8, null],
+      [7, null, null, null, 5, null, null, null],
+      [6, null, 7, 8, null, 10, null, 9],
+      [8, null, null, 7, 5, null, null, null],
+    ],
+    baixo: [
+      [0, null, null, 0, 2, null, null, null],
+      [-1, null, null, -1, 1, null, null, null],
+      [-2, null, null, -2, 0, null, 1, null],
+    ],
+    tambor: [0.8, null, null, null, 0.5, null, null, 0.4],
+  },
+  cacada: {
+    tempo: 0.18,
+    escala: [0, 1, 3, 7, 8],
+    melodia: [
+      [5, 5, null, 6, 5, null, 3, null],
+      [5, 5, null, 8, 7, null, 6, null],
+      [10, null, 9, 8, null, 7, 8, null],
+      [6, null, 5, null, 3, null, null, null],
+    ],
+    baixo: [
+      [0, null, 0, 0, null, 0, 1, null],
+      [-2, null, -2, -2, null, -1, 0, null],
+    ],
+    tambor: [1, null, 0.5, 0.6, null, 0.8, 0.5, null],
   },
   chefe: {
     tempo: 0.2,

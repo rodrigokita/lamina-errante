@@ -90,6 +90,20 @@ export function criarEfeitos(cena: Phaser.Scene): void {
     p(0, 0, 4, 1, '#d4f8aa');
     p(1, 1, 4, 1, '#66bc74');
   });
+  criar(cena, 'brasinha', 3, 3, (p) => {
+    p(0, 1, 3, 1, '#ff8a3c');
+    p(1, 0, 1, 3, '#ff8a3c');
+    p(1, 1, 1, 1, '#fff0a0');
+  });
+  criar(cena, 'vagalume', 4, 4, (p) => {
+    p(1, 0, 2, 4, '#7fc080');
+    p(0, 1, 4, 2, '#7fc080');
+    p(1, 1, 2, 2, '#fffbc0');
+  });
+  criar(cena, 'cinza', 3, 2, (p) => {
+    p(0, 0, 2, 1, '#c86070');
+    p(1, 1, 2, 1, '#743450');
+  });
   criar(cena, 'exclama', 7, 13, (p) => {
     p(2, 1, 3, 7, '#ffe45c');
     p(2, 1, 1, 7, '#fff8c0');

@@ -17,7 +17,7 @@ export const TEXTOS = {
   heroi: 'Ren',
   ajudaInicial: 'Toque e arraste para andar.\nA espada ataca sozinha.',
   caiu: 'Caiu',
-  caminhoFechado: 'O caminho para a Região 5 ainda está em construção.',
+  caminhoFechado: 'O caminho está fechado.',
   resistiu: 'Número vermelho: ele resiste a esse tipo. Troque a arma!',
   semSalvar: 'Este navegador não deixou salvar. Use Exportar nas configurações.',
 };
@@ -35,6 +35,9 @@ export const DICA_DO_CHEFE: Partial<Record<IdInimigo, string>> = {
   brejeiro: 'Ele é fraco a perfuração. Quando ele pular,\ncorra para fora do círculo vermelho.',
   guardiao: 'Ele é fraco a impacto. O raio cai onde\nvocê está: não fique parado.',
   tecela: 'Ela é fraca a corte. A teia cai onde\nvocê está: não fique parado.',
+  ogro: 'Ele é fraco a perfuração. O fogo sobe\nonde você está: não fique parado.',
+  barqueiro: 'Ele é fraco a corte. A água sobe onde\nvocê está: não fique parado.',
+  rubro: 'Rubro não tem fraqueza. Leve suas\narmas mais fortes e saia do vermelho.',
 };
 
 /** O que a janela de vitória conta na primeira vez. */
@@ -42,7 +45,10 @@ export const VITORIA: Partial<Record<IdInimigo, { nome: string; texto: string }>
   capitao: { nome: 'do Capitão', texto: 'A Espada Reta agora luta ao seu lado. A passagem para os Campos de Junco abriu: siga para a direita.' },
   brejeiro: { nome: 'do Lanceiro', texto: 'A Espada Larga cai em cima do alvo e pega quem estiver junto. A passagem para o Passo do Trovão abriu. E agora, tocando no mapa, você viaja entre santuários.' },
   guardiao: { nome: 'do Guardião', texto: 'A Garra da Tempestade é rara: cada cópia vale muito. A passagem para o Bambuzal da Lua abriu.' },
-  tecela: { nome: 'da Tecelã', texto: 'O elmo soma defesa contra corte. O caminho para a Região 5 ainda está em construção.' },
+  tecela: { nome: 'da Tecelã', texto: 'O elmo soma defesa contra corte. A passagem para as Termas de Brasa abriu.' },
+  ogro: { nome: 'do Ogro', texto: 'A Barbatana Negra é épica: já vem com uma habilidade aberta. A couraça protege de perfuração, o golpe da próxima região. A passagem para o Mangue dos Lampiões abriu.' },
+  barqueiro: { nome: 'do Barqueiro', texto: 'Os seis chefes caíram. Procure o Corujão na sala 1-3: a Torre abriu.' },
+  rubro: { nome: 'de Rubro', texto: 'Você venceu o homem que derrubou Ren. O topo da Torre é seu.' },
 };
 
 export const FALAS = {
@@ -76,6 +82,20 @@ export const FALAS = {
   tecela: [
     { quem: 'Tecelã Noturna', retrato: 'retrato_tecela', texto: 'Cada passo seu já estava no meu tear, menino.' },
   ],
+  termas: [
+    { ...REN, texto: 'Que calor... Até as flores queimam. E eles voltaram a usar corte.' },
+    { ...REN, texto: 'Os de cinza são ligeiros. Espero parar e bato.' },
+  ],
+  ogro: [{ quem: 'Ogro das Caldeiras', retrato: 'retrato_ogro', texto: 'Carne nova! Põe mais lenha que hoje tem sopa.' }],
+  mangue: [
+    { ...REN, texto: 'Água preta e lampião aceso. Alguém ainda cuida deste lugar.' },
+    { ...REN, texto: 'Arpão e dardo: tudo aqui vem em linha reta.' },
+  ],
+  barqueiro: [{ quem: 'Barqueiro sem Rosto', retrato: 'retrato_barqueiro', texto: 'A travessia custa um nome. O seu serve.' }],
+  rubro: [
+    { ...RUBRO, quem: 'Rubro', texto: 'Você voltou. E ela bebeu mais do que eu esperava.' },
+    { ...REN, texto: 'Fale menos. Lute.' },
+  ],
   chefe: [
     { quem: 'Capitão Renegado', retrato: 'retrato_capitao', texto: 'O vale tem dono. Dê meia-volta ou caia aqui.' },
   ],
@@ -90,9 +110,15 @@ export const FALAS_DA_SALA: Partial<Record<IdSala, Fala[]>> = {
   '3-4': FALAS.guardiao,
   '4-1': FALAS.bambuzal,
   '4-4': FALAS.tecela,
+  '5-1': FALAS.termas,
+  '5-4': FALAS.ogro,
+  '6-1': FALAS.mangue,
+  '6-4': FALAS.barqueiro,
 };
 
 const KIBA = { quem: 'Kiba', retrato: 'retrato_kiba' };
+const TOMO = { quem: 'Dona Tomo', retrato: 'retrato_tomo' };
+const UMI = { quem: 'Umi', retrato: 'retrato_umi' };
 const CORUJAO = { quem: 'Corujão', retrato: 'retrato_corujao' };
 
 export const CONVERSAS: Record<Assunto, Fala[]> = {
@@ -116,5 +142,32 @@ export const CONVERSAS: Record<Assunto, Fala[]> = {
     { ...CORUJAO, texto: 'Hu, hu! Olhe as letras voltando! O livro escolheu você.' },
     { ...CORUJAO, texto: 'São três caminhos. Pague com tinta e a técnica fica para sempre.' },
   ],
+  torreNova: [
+    { ...CORUJAO, texto: 'Hu! Seis chefes. Então chegou a hora de eu abrir a porta que guardo.' },
+    { ...CORUJAO, texto: 'São trinta andares. No topo mora o homem da lâmina vermelha.' },
+  ],
+  torre: [{ ...CORUJAO, texto: 'A porta está destrancada, hu. Suba quando quiser.' }],
+  torreVencida: [{ ...CORUJAO, texto: 'O topo está vazio e o vale, em paz. Hu... quem diria.' }],
+  tomoNova: [
+    { ...TOMO, texto: 'Ei, garoto! Essa lâmina bebe a força de quem cai. Só vi uma igual.' },
+    { ...TOMO, texto: 'Quem tem uma arma sobre a cabeça entrega uma cópia. Junte cópias iguais!' },
+    { ...TOMO, texto: 'Com cópias bastantes, toque em Evoluir na bolsa. Vença o Capitão e volte.' },
+  ],
+  tomoConselho: [{ ...TOMO, texto: 'O ícone verde ao lado da vida diz qual arma usar. Troque sem dó.' }],
+  cacadaNova: [
+    { ...TOMO, texto: 'O Capitão caiu? Então aguenta os demônios que vêm de noite.' },
+    { ...TOMO, texto: 'Três minutos, quantas vezes quiser. Eles dão força contra o próximo chefe.' },
+  ],
+  cacada: [{ ...TOMO, texto: 'A lua está vermelha. Vai encarar?' }],
+  luzesNova: [
+    { ...UMI, texto: 'Apagaram cinco lampiões de pedra. Sem luz, ninguém volta para casa.' },
+    { ...UMI, texto: 'Derrube quem estiver perto e encoste neles. Eu te ensino a levar quatro armas.' },
+  ],
+  luzesAtiva: [{ ...UMI, texto: 'Ainda falta luz. Se alguém estiver por perto, o lampião não acende.' }],
+  luzesPronta: [
+    { ...UMI, texto: 'Olha! Dá para ver a outra margem. Já tem barco voltando.' },
+    { ...UMI, texto: 'Agora prenda a quarta arma e respire no ritmo da água. Isso.' },
+  ],
+  luzesFeita: [{ ...UMI, texto: 'Cuidado com o barco que anda sem remador. Boa travessia, Ren.' }],
   livroAberto: [{ ...CORUJAO, texto: 'O livro agora anda com você. Boa leitura, hu.' }],
 };

@@ -61,3 +61,12 @@ export const ELMO_SEDA: Elmo = {
   crista: ['#ffffff', '#f0c8ff', '#b888d8'],
   chifre: 6,
 };
+
+export const ELMO_MARE: Elmo = {
+  elmo: ['#8ce0cc', '#48a498', '#2c746f', '#1b4c4e'],
+  rosto: ['#d8b49c', '#ac8878', '#7c6060'],
+  mascara: ['#4f7c80', '#335a60', '#203e46', '#13272e'],
+  olho: '#ffd070',
+  crista: ['#fff0b8', '#ffc850', '#c07c30'],
+  chifre: 8,
+};

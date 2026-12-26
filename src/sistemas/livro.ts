@@ -17,11 +17,12 @@ export function vidaMaxima(heroi: Heroi): number {
   return heroi.atributos.vida * (1 + bonus(heroi, 'vida'));
 }
 
-/** Absorvida mais a do elmo, se for do mesmo tipo. */
+/** Absorvida mais a das peças do mesmo tipo. */
 export function defesaDoHeroi(heroi: Heroi, tipo: TipoDano): number {
-  const { cabeca } = heroi;
-  const doElmo = cabeca && PECAS[cabeca].tipo === tipo ? PECAS[cabeca].defesaPorCopia * (heroi.pecas[cabeca] ?? 0) : 0;
-  return defesaTotal(heroi.atributos.defesa[tipo], [doElmo]);
+  const dasPecas = [heroi.cabeca, heroi.corpo].map((p) =>
+    p && PECAS[p].tipo === tipo ? PECAS[p].defesaPorCopia * (heroi.pecas[p] ?? 0) : 0,
+  );
+  return defesaTotal(heroi.atributos.defesa[tipo], dasPecas);
 }
 
 /** Nulo quando o caminho já acabou. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { jogarAte, jogarRegiao1, type Jogador, type Resultado } from '../ferramentas/robo';
+import { cacar, jogarAte, jogarRegiao1, jogarTudo, sorteFixa, subirTorre, type Jogador, type Resultado } from '../ferramentas/robo';
+import { criarMundo, espacoCom } from '../src/sistemas/estado';
 
 const media = (lista: Resultado[], campo: keyof Resultado) =>
   lista.reduce((soma, r) => soma + Number(r[campo]), 0) / lista.length;
@@ -37,8 +38,8 @@ describe('ritmo da Região 2', () => {
   it.each(JOGADORES)('jogador %s', (_, jogador) => {
     const partidas = jogar(jogador);
     expect(partidas.every((p) => p.venceu)).toBe(true);
-    expect(media(partidas, 'minutos')).toBeGreaterThan(12);
-    expect(media(partidas, 'minutos')).toBeLessThan(30);
+    expect(media(partidas, 'minutos')).toBeGreaterThan(9);
+    expect(media(partidas, 'minutos')).toBeLessThan(25);
   });
 
   it('insistir só em corte não vence nem no dobro do tempo', () => {
@@ -48,11 +49,40 @@ describe('ritmo da Região 2', () => {
 });
 
 /** O robô não se perde nem conversa: uma pessoa leva quase o dobro. */
-describe.each([[3, 15, 35], [4, 12, 35]] as const)('ritmo da Região %i', (regiao, minimo, maximo) => {
+describe.each([[3, 15, 35], [4, 12, 35], [5, 12, 40], [6, 12, 40]] as const)('ritmo da Região %i', (regiao, minimo, maximo) => {
   it.each(JOGADORES.slice(0, 3))('jogador %s', (_, jogador) => {
     const partidas = Array.from({ length: 5 }, (_, i) => jogarAte(regiao, jogador, i + 1));
-    expect(partidas.every((p) => p.venceu && p.lobos === 4)).toBe(true);
+    expect(partidas.every((p) => p.venceu && p.lobos === 4 && p.luzes === (regiao === 6 ? 5 : 0))).toBe(true);
     expect(media(partidas, 'minutos')).toBeGreaterThan(minimo);
     expect(media(partidas, 'minutos')).toBeLessThan(maximo);
-  }, 20_000);
+  }, 40_000);
+});
+
+describe('Torre e Caçada', () => {
+  it('quem venceu os seis chefes chega ao topo, mas não de primeira', () => {
+    const jogador = { desvio: 0.6, voltas: 3 };
+    const mundo = jogarTudo(jogador, 1);
+    const { minutos, quedas, andar } = subirTorre(mundo, jogador, 3);
+    console.log(`Torre: ${minutos.toFixed(0)} min, ${quedas} quedas`);
+    expect(andar).toBe(30);
+    expect(quedas).toBeGreaterThan(3);
+    expect(minutos).toBeGreaterThan(15);
+    expect(minutos).toBeLessThan(120);
+    expect(mundo.heroi.espacos).toHaveLength(5);
+  }, 60_000);
+
+  it('caçar ajuda quem trava no chefe da Região 2, sem substituir a região', () => {
+    const jogador = { desvio: 0.6, voltas: 3 };
+    const mundo = criarMundo(0, sorteFixa(1));
+    Object.assign(mundo, { chefesVencidos: ['capitao'], salasVisitadas: ['1-1', '2-1'] });
+    mundo.heroi.armas = { laminaCurvaComum: 20, espadaRetaComum: 8 };
+    mundo.heroi.espacos = [espacoCom('laminaCurvaComum'), espacoCom('espadaRetaComum')];
+    Object.assign(mundo.heroi.atributos, { vida: 500, dano: { corte: 60, perfuracao: 49, impacto: 0 } });
+    const { pontos } = cacar(mundo, 1, jogador, 2);
+    const ganho = mundo.heroi.atributos.dano.perfuracao - 49;
+    console.log(`Caçada na Região 2: ${pontos} pontos, +${ganho.toFixed(0)} de perfuração`);
+    expect(pontos).toBeGreaterThan(10);
+    expect(ganho).toBeGreaterThan(5);
+    expect(ganho).toBeLessThan(150);
+  });
 });

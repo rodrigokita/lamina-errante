@@ -3,8 +3,9 @@ import { apagar, gravar } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { INICIO_DO_CORTE } from '../arte/personagens';
 import { desenharSala, faltaDesenhar } from '../arte/preparar';
+import { andarDaTorre, TORRE } from '../dados/arenas';
 import { ARMAS } from '../dados/armas';
-import type { IdRegiao, IdSala } from '../dados/regioes';
+import { ARENAS, LAMPIOES, type IdRegiao, type IdSala } from '../dados/regioes';
 import { BALANCO, LENTO } from '../dados/balanceamento';
 import { INIMIGOS, RAIO_PANCADA, type IdInimigo } from '../dados/inimigos';
 import { FALAS, FALAS_DA_SALA, TEXTOS } from '../dados/textos';
@@ -12,6 +13,7 @@ import { ArmaFlutuante, HORA_DA_QUEDA } from '../entidades/ArmaFlutuante';
 import { Heroi } from '../entidades/Heroi';
 import { Inimigo } from '../entidades/Inimigo';
 import { Pessoa } from '../entidades/Pessoa';
+import { entrarNaCacada, entrarNaTorre } from '../sistemas/arena';
 import { limitar, type Ponto } from '../sistemas/espaco';
 import { criarMundo, inimigosAqui, regiaoAtual, salaAtual, type Evento, type Mundo } from '../sistemas/estado';
 import { emLinha } from '../sistemas/inimigos';
@@ -38,8 +40,14 @@ const SALVAR_A_CADA = 10;
 const ESPACO_DA_POEIRA = 0.2;
 /** Segundos entre um desenho e outro das salas vizinhas. */
 const ESPACO_ENTRE_DESENHOS = 0.2;
-const MUSICA = { 1: 'vale', 2: 'campos', 3: 'passo', 4: 'bambuzal' } as const satisfies Record<IdRegiao, string>;
-const NO_VENTO: Record<IdRegiao, string> = { 1: 'petala', 2: 'semente', 3: 'fagulha', 4: 'folhaDeBambu' };
+const MUSICA = { 1: 'vale', 2: 'campos', 3: 'passo', 4: 'bambuzal', 5: 'termas', 6: 'mangue', 7: 'torre', 8: 'cacada' } as const satisfies Record<IdRegiao, string>;
+const NO_VENTO: Record<IdRegiao, string> = { 1: 'petala', 2: 'semente', 3: 'fagulha', 4: 'folhaDeBambu', 5: 'brasinha', 6: 'vagalume', 7: 'petala', 8: 'cinza' };
+/** O que sobe do chão ou cai do céu no golpe de longe de cada chefe. Quem não está aqui usa o raio. */
+const COLUNA: Partial<Record<IdInimigo, { imagem: string; som: 'fogo' | 'agua' }>> = {
+  ogro: { imagem: 'coluna_fogo', som: 'fogo' },
+  barqueiro: { imagem: 'coluna_agua', som: 'agua' },
+  rubro: { imagem: 'coluna_sangue', som: 'fogo' },
+};
 
 export class Jogo extends Phaser.Scene {
   mundo!: Mundo;
@@ -57,6 +65,7 @@ export class Jogo extends Phaser.Scene {
   private regiao: IdRegiao = 1;
   private fundo: Phaser.GameObjects.Image[] = [];
   private passagens: Phaser.GameObjects.GameObject[] = [];
+  private luzes: (Phaser.GameObjects.Image | null)[] = [];
   private brilho!: Phaser.GameObjects.Image;
   private perigo!: Phaser.GameObjects.Graphics;
   /** Riscos do golpe na tela: acompanham o herói enquanto ele corre. */
@@ -175,10 +184,20 @@ export class Jogo extends Phaser.Scene {
     this.contar(eventos);
   }
 
+  subirTorre(): void {
+    const eventos: Evento[] = [];
+    if (entrarNaTorre(this.mundo, Math.random, eventos)) this.contar(eventos);
+  }
+
+  cacar(dia: number): void {
+    const eventos: Evento[] = [];
+    if (entrarNaCacada(this.mundo, dia, Math.random, eventos)) this.contar(eventos);
+  }
+
   /** Mostra eventos que nasceram fora do passo normal do jogo. */
   private contar(eventos: Evento[]): void {
     for (const evento of eventos) this.mostrar(evento);
-    (this.scene.get('Interface') as Interface).trocarSala();
+    (this.scene.get('Interface') as Interface).contar(eventos);
   }
 
   /** Vitória: o golpe final vira tinta preta sobre papel claro. */
@@ -313,9 +332,14 @@ export class Jogo extends Phaser.Scene {
     for (const pessoa of this.pessoas) pessoa.destruir();
     const id = this.mundo.sala;
     const sala = salaAtual(this.mundo);
-    desenharSala(this, id);
+    desenharSala(this, id, ARENAS.includes(id) ? inimigosAqui(this.mundo).map((i) => i.especie) : []);
     this.desenhos = [];
     this.vizinhas = sala.passagens.flatMap((p) => (p.para ? [p.para.sala] : [])).reverse();
+    // Na Torre, quem vem no próximo andar já fica pronto.
+    const { arena } = this.mundo;
+    if (arena?.tipo === 'torre' && arena.andar < TORRE.andares) {
+      this.desenhos = faltaDesenhar(this, 'torre', andarDaTorre(arena.andar + 1).lugares.map((l) => l.especie));
+    }
     this.regiao = sala.regiao;
     this.ceu.setTexture(`fundo_ceu_${sala.regiao}`);
     this.petalas.trocar(NO_VENTO[sala.regiao]);
@@ -333,6 +357,12 @@ export class Jogo extends Phaser.Scene {
       const { x, y } = sala.santuario;
       this.fundo.push(this.add.image(x, y - 14, 'santuario').setOrigin(0.5, 1).setDepth(y - 14));
     }
+    this.luzes = LAMPIOES.map((l, i) => {
+      if (l.sala !== id) return null;
+      const luz = this.add.image(l.x, l.y, this.mundo.luzes.acesos.includes(i) ? 'luz_mangue' : 'luz_mangue_apagada');
+      this.fundo.push(luz.setOrigin(0.5, 1).setDepth(l.y));
+      return luz;
+    });
     this.inimigos = inimigosAqui(this.mundo).map((dados) => new Inimigo(this, dados));
     this.pessoas = (sala.pessoas ?? []).map((p) => new Pessoa(this, p.id, p));
     this.montarPassagens();
@@ -410,6 +440,18 @@ export class Jogo extends Phaser.Scene {
         this.montarPassagens();
         this.salvar();
         break;
+      case 'lampiaoAceso': {
+        const { x, y } = LAMPIOES[evento.qual];
+        this.luzes[evento.qual]?.setTexture('luz_mangue');
+        tocar('acender');
+        this.soltarFaiscas(x, y - 24, 14);
+        this.mostrarOnda(x, y, 40);
+        break;
+      }
+      case 'andarVencido':
+        tocar('copia');
+        this.salvar();
+        break;
       case 'heroiFerido':
         if (evento.dano > 0) {
           this.heroi.piscar();
@@ -434,7 +476,7 @@ export class Jogo extends Phaser.Scene {
           this.mostrarOnda(evento.lugares[0].x, evento.lugares[0].y, RAIO_PANCADA);
         } else if (evento.jeito === 'flecha') {
           tocar('flecha');
-          this.voarFlecha(evento.de, evento.lugares[0]);
+          this.voarFlecha(evento.de, evento.lugares[0], evento.especie === 'zarabatana' ? 'dardo' : 'flecha');
         } else {
           tocar(evento.jeito === 'bote' ? 'investida' : 'perfuracao');
         }
@@ -450,25 +492,38 @@ export class Jogo extends Phaser.Scene {
         tocar('passagem');
         this.escolherClima();
         this.salvar();
-        if (this.regiao !== regiaoAntes) telas().querySelector('.faixa')?.remove();
-        const falas = evento.primeiraVez ? FALAS_DA_SALA[evento.sala] : undefined;
+        // Quem sobe depressa não pode ler a faixa do andar de baixo.
+        if (this.regiao !== regiaoAntes || this.mundo.arena) telas().querySelector('.faixa')?.remove();
+        const noTopo = this.mundo.arena?.andar === TORRE.andares;
+        const falas = noTopo ? FALAS.rubro : evento.primeiraVez ? FALAS_DA_SALA[evento.sala] : undefined;
         const conversa = falas ? mostrarFalas(falas) : Promise.resolve();
-        if (this.regiao !== regiaoAntes) void conversa.then(() => mostrarFaixa(regiaoAtual(this.mundo)));
+        // Na Torre a fraqueza muda no caminho: cada bloco de andares se apresenta.
+        const novoBloco = this.mundo.arena?.tipo === 'torre' && this.mundo.arena.andar % 5 === 1;
+        if (this.regiao !== regiaoAntes || novoBloco) void conversa.then(() => mostrarFaixa(regiaoAtual(this.mundo)));
         break;
       }
     }
   }
 
-  private voarFlecha(de: Ponto, ate: Ponto): void {
+  private voarFlecha(de: Ponto, ate: Ponto, imagem: string): void {
     const flecha = this.add
-      .image(de.x, de.y - 16, 'flecha')
+      .image(de.x, de.y - 16, imagem)
       .setRotation(Math.atan2(ate.y - de.y, ate.x - de.x))
       .setDepth(de.y + 1);
     this.tweens.add({ targets: flecha, x: ate.x, y: ate.y - 16, duration: 170, onComplete: () => flecha.destroy() });
   }
 
-  /** Raio do Guardião ou teia da Tecelã. */
+  /** Raio do Guardião, teia da Tecelã ou a coluna dos outros chefes. */
   private cairDoCeu({ x, y }: Ponto, especie: IdInimigo): void {
+    const coluna = COLUNA[especie];
+    if (coluna) {
+      tocar(coluna.som);
+      const jato = this.add.image(x, y + 6, coluna.imagem).setOrigin(0.5, 1).setDepth(y + 6).setScale(1, 0.1);
+      this.mostrarOnda(x, y, 32);
+      this.tweens.add({ targets: jato, scaleY: 1, duration: 110, ease: 'Quad.out' });
+      this.tweens.add({ targets: jato, alpha: 0, delay: 260, duration: 220, onComplete: () => jato.destroy() });
+      return;
+    }
     const deTeia = especie === 'tecela';
     tocar(deTeia ? 'teia' : 'raio');
     const peca = deTeia
