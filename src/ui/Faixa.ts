@@ -10,14 +10,17 @@ const DURACAO = 3000;
 export function mostrarFaixa(regiao: DadosRegiao): void {
   telas().querySelector('.faixa')?.remove();
   const faixa = criar('div', 'faixa');
-  const dica = (texto: string, tipo: TipoDano | null) => {
+  const dica = (texto: string, tipo: TipoDano | null, classe = '') => {
     const peca = criar('span', '', `${texto}: `);
-    if (tipo) peca.append(imagem(ICONE_TIPO[tipo], 1.4));
-    else peca.append('nenhuma');
+    if (tipo) {
+      const icone = criar('span', classe);
+      icone.append(imagem(ICONE_TIPO[tipo], 1.8));
+      peca.append(icone);
+    } else peca.append('nenhuma');
     return peca;
   };
   const dicas = criar('div', 'dicas');
-  dicas.append(dica('Inimigos usam', regiao.inimigosUsam), dica('Fraqueza', regiao.fraqueza));
+  dicas.append(dica('Inimigos usam', regiao.inimigosUsam), dica('Fraqueza', regiao.fraqueza, 'selo'));
   faixa.append(criar('strong', '', regiao.nome), dicas);
   telas().append(faixa);
   setTimeout(() => faixa.remove(), DURACAO);
