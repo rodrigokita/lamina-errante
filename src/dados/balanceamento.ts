@@ -1,0 +1,37 @@
+import type { Atributos, Relacao } from './tipos';
+
+export const MULT_TIPO: Record<Relacao, number> = { fraco: 1.9, normal: 1, resiste: 0.1 };
+export const MULT_CRITICO = 1.88;
+export const CHANCE_CRITICO = 0.1;
+
+/** De quanto em quanto tempo a regeneração inteira é somada à vida. */
+export const INTERVALO_REGENERACAO = 0.5;
+
+export const ATRIBUTOS_INICIAIS: Atributos = {
+  vida: 100,
+  regeneracao: 0.5,
+  dano: { corte: 0, perfuracao: 0, impacto: 0 },
+  defesa: { corte: 0, perfuracao: 0, impacto: 0 },
+};
+
+export const HEROI = {
+  velocidade: 85,
+  /** Segundos caído antes de renascer. */
+  tempoCaido: 2,
+};
+
+/** Metade dos inimigos dá dano, um terço dá vida, o resto divide regeneração e defesa. */
+export const CHANCE_PREMIO = { dano: 1 / 2, vida: 1 / 3, regeneracao: 1 / 12, defesa: 1 / 12 };
+export const REGENERACAO_POR_VIDA = 0.02;
+export const DEFESA_POR_DANO = 0.5;
+
+/** Segundos até o inimigo voltar. */
+export const RETORNO = { comum: 45 };
+/** O inimigo espera para voltar se o herói estiver mais perto que isto. */
+export const DISTANCIA_SEGURA_RETORNO = 60;
+
+/** O chão é visto de cima e de lado: a distância na vertical conta mais. */
+export const PESO_VERTICAL = 1.5;
+
+/** Parada rápida no golpe crítico, em segundos. */
+export const PARADA_CRITICO = 0.05;
