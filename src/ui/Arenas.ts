@@ -14,7 +14,7 @@ const pontuar = (n: number) => `${n} ${n === 1 ? 'ponto' : 'pontos'}`;
 
 export function linha(painel: HTMLElement, icone: string, texto: string): void {
   const l = criar('div');
-  l.append(imagem(icone, 1.6), texto);
+  l.append(imagem(icone, 1.6, 64), texto);
   painel.append(l);
 }
 

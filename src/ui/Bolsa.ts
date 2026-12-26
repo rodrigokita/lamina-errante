@@ -25,6 +25,7 @@ import { abrirModal, avisar, botao, criar } from './dom';
 import { ICONE_TIPO } from './icones';
 import { imagem } from './imagens';
 import { paginasDoLivro } from './Livro';
+import { vitrine } from './Vitrine';
 
 const NOME_TIPO: Record<TipoDano, string> = { corte: 'Corte', perfuracao: 'Perfuração', impacto: 'Impacto' };
 const TIPOS = Object.keys(NOME_TIPO) as TipoDano[];
@@ -177,7 +178,7 @@ function peca(heroi: Heroi, id: IdArma, aoTocar: () => void): HTMLButtonElement 
   b.setAttribute('aria-label', dados.nome);
   const tipo = imagem(ICONE_TIPO[dados.tipo], 1.2);
   tipo.classList.add('tipo');
-  const desenho = imagem(`arma_${id}`, 1.6);
+  const desenho = imagem(`arma_${id}`, 1.6, 66);
   desenho.classList.add('arma');
   b.append(desenho, tipo, criar('span', 'copias', `x${heroi.armas[id]}`));
   return b;
@@ -206,6 +207,7 @@ function detalhe(heroi: Heroi, id: IdArma, aoMudar: () => void): HTMLElement {
   const porCopia = danoPorCopia(heroi, id);
   const painel = criar('div', 'papel');
   painel.append(
+    vitrine(id),
     criar('h3', '', dados.nome),
     criar('div', 'estrelas', '★'.repeat(estrelas) + '☆'.repeat(EVOLUCAO.maximo - estrelas)),
     criar('p', '', `${RARIDADES[dados.raridade].nome} · ${NOME_TIPO[dados.tipo]} · ${copias} ${copias === 1 ? 'cópia' : 'cópias'}`),

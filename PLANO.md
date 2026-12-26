@@ -450,6 +450,9 @@ Missão dos lobos, desvio, espaço de cabeça, defesa por tipo, Livro das Técni
 ### Fase 6: Regiões 5 e 6, Torre e Caçada
 Espaços restantes, conteúdo final, ajuste geral.
 
+### Antes da Fase 7: espadas com vida
+Cada formato tem postura, corrida e golpe próprios (`src/arte/pegadas.ts`): curva baixa com uma mão, reta em guarda de esgrima, larga no ombro com duas mãos. Ren respira parado, e as espadas flutuam em leque. Quanto mais rara, mais trabalhada (`src/arte/espadas.ts`): reflexo na rara, halo e runas na épica e na lendária, cabo de cabeça de dragão e raios na mítica. Cada espada deixa a própria marca no inimigo.
+
 ### Fase 7: acabamento
 PWA sem internet, desempenho, tutorial revisado, créditos e licenças.
 

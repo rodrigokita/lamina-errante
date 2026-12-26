@@ -249,7 +249,7 @@ function ferirInimigo(
 
   inimigo.vida = Math.max(0, inimigo.vida - dano);
   eventos.push({
-    tipo: 'golpe', inimigo: indice, x: inimigo.x, y: inimigo.y, dano, critico, relacao, tipoDano: tipo,
+    tipo: 'golpe', arma: idArma, inimigo: indice, x: inimigo.x, y: inimigo.y, dano, critico, relacao, tipoDano: tipo,
   });
 
   if (inimigo.vida > 0) {
