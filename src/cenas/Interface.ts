@@ -8,7 +8,7 @@ import { relacoesDe } from '../sistemas/combate';
 import { inimigosAqui, regiaoAtual, type Evento, type Inimigo } from '../sistemas/estado';
 import { bandeiras } from '../sistemas/mapa';
 import { formatar } from '../sistemas/numeros';
-import { Barra, COR_RELACAO, criarTexto, escrever, iconeDaRelacao } from '../ui/Barra';
+import { Barra, COR_RELACAO, criarTexto, escrever, seloDaRelacao } from '../ui/Barra';
 import { abrirBolsa } from '../ui/Bolsa';
 import { BarraEspacos } from '../ui/BarraEspacos';
 import { abrirConfiguracoes } from '../ui/Configuracoes';
@@ -317,14 +317,14 @@ export class Interface extends Phaser.Scene {
     const x = tela.largura / 2 + 22 * d;
     const y = tela.margemTopo + 152 * d;
     const dados = INIMIGOS[inimigosAqui(mundo)[indice].especie];
-    const nome = criarTexto(this, 16 * d).setText(dados.nome).setOrigin(0.5).setPosition(x, y - 20 * d);
     const fundo = this.add.rectangle(x, y, largura + 6 * d, 20 * d, 0x261a30);
     const cheio = this.add.rectangle(x - largura / 2, y, largura, 14 * d, 0xd9484d).setOrigin(0, 0.5);
     const numero = criarTexto(this, 13 * d).setOrigin(0.5).setPosition(x, y);
-    const { especie } = inimigosAqui(mundo)[indice];
-    const icones = relacoesDe(especie, regiaoAtual(mundo)).map(([tipo, relacao], i) =>
-      iconeDaRelacao(this, tipo, relacao, Math.max(1, Math.round(d * 1.3)))
-        .setPosition(x + nome.width / 2 + (12 + i * 16) * d, y - 20 * d),
+    const relacoes = relacoesDe(inimigosAqui(mundo)[indice].especie, regiaoAtual(mundo));
+    // Nome e selos centralizados juntos sobre a barra.
+    const nome = criarTexto(this, 16 * d).setText(dados.nome).setOrigin(0.5).setPosition(x - relacoes.length * 17 * d, y - 20 * d);
+    const icones = relacoes.map(([tipo, relacao], i) =>
+      seloDaRelacao(this, tipo, relacao, 32 * d).setPosition(nome.x + nome.width / 2 + (20 + i * 34) * d, y - 27 * d),
     );
     const grupo = this.add.container(0, 0, [nome, fundo, cheio, numero, ...icones]).setDepth(12).setVisible(false);
     this.chefe = { indice, grupo, cheio, numero };

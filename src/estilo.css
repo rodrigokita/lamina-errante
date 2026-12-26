@@ -734,9 +734,21 @@ body {
   font: 34px/1.2 'Kaushan Script', cursive;
 }
 
+.faixa .selo {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  vertical-align: middle;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #1c8f45;
+}
+
 .faixa .dicas {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 16px;
   margin-top: 4px;
   font-size: 14px;

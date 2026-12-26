@@ -5,9 +5,25 @@ import { ICONE_TIPO } from './icones';
 
 export const COR_RELACAO: Record<Relacao, string> = { fraco: '#7dff8a', normal: '#ffffff', resisteLeve: '#ff9a6b', resiste: '#ff6b61' };
 
-/** Ícone do tipo, verde para fraco e vermelho para resistente. */
-export function iconeDaRelacao(cena: Phaser.Scene, tipo: TipoDano, relacao: Relacao, escala: number): Phaser.GameObjects.Image {
-  return cena.add.image(0, 0, ICONE_TIPO[tipo]).setScale(escala).setTint(parseInt(COR_RELACAO[relacao].slice(1), 16));
+/** Diâmetro do selo ao lado da vida, em pontos. */
+const SELO = 26;
+
+/** Selo do tipo: redondo e verde para fraco, quadrado e vermelho para resistente. */
+export function seloDaRelacao(cena: Phaser.Scene, tipo: TipoDano, relacao: Relacao, diametro: number): Phaser.GameObjects.Container {
+  const raio = diametro / 2;
+  const fraco = relacao === 'fraco';
+  const fundo = cena.add.graphics();
+  const camada = (cor: number, r: number) => {
+    fundo.fillStyle(cor);
+    if (fraco) fundo.fillCircle(0, 0, r);
+    else fundo.fillRoundedRect(-r * 0.92, -r * 0.92, r * 1.84, r * 1.84, r * 0.3);
+  };
+  camada(0x261a30, raio);
+  camada(0xffffff, raio * 0.88);
+  camada(fraco ? 0x1c8f45 : 0xc92a35, raio * 0.76);
+  const icone = cena.add.image(0, 0, ICONE_TIPO[tipo]);
+  icone.setScale(Math.max(1, Math.round((diametro * 0.56) / icone.width)));
+  return cena.add.container(0, 0, [fundo, icone]);
 }
 
 const FONTE = 'system-ui, -apple-system, sans-serif';
@@ -30,7 +46,7 @@ export class Barra {
   private readonly numero: Phaser.GameObjects.Text;
   private readonly icone: Phaser.GameObjects.Image | null;
   private readonly valor: Phaser.GameObjects.Text | null;
-  private readonly relacoes: Phaser.GameObjects.Image[];
+  private readonly relacoes: Phaser.GameObjects.Container[];
   private readonly partes: (Phaser.GameObjects.Components.Visible & Phaser.GameObjects.GameObject)[];
 
   constructor(
@@ -49,7 +65,7 @@ export class Barra {
     this.valor = comPremio ? criarTexto(cena, 13 * d).setOrigin(0, 0.5) : null;
     this.partes = [this.fundo, this.cheio, this.numero];
     if (this.icone && this.valor) this.partes.push(this.icone, this.valor);
-    this.relacoes = relacoes.map(([tipo, relacao]) => iconeDaRelacao(cena, tipo, relacao, Math.max(1, Math.round(d * 1.2))));
+    this.relacoes = relacoes.map(([tipo, relacao]) => seloDaRelacao(cena, tipo, relacao, SELO * d));
     this.partes.push(...this.relacoes);
   }
 
@@ -60,7 +76,7 @@ export class Barra {
     this.cheio.setPosition(x - (this.larguraPontos * d) / 2, y).setScale(Math.max(0, vida / maxima), 1);
     // Arredonda para cima: quem está vivo nunca aparece com 0.
     escrever(this.numero, formatar(Math.ceil(vida))).setPosition(x, y);
-    this.relacoes.forEach((icone, i) => icone.setPosition(x + (this.larguraPontos / 2 + 9 + i * 12) * d, y));
+    this.relacoes.forEach((icone, i) => icone.setPosition(x + (this.larguraPontos / 2 + 3 + SELO / 2 + i * (SELO + 1)) * d, y));
     if (premio && this.icone && this.valor) {
       escrever(this.valor, premio.valor);
       const larguraIcone = 13 * d;
