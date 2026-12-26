@@ -30,7 +30,7 @@ export class BarraEspacos {
         b.style.backgroundColor = RARIDADES[dados.raridade].cor;
         const tipo = imagem(ICONE_TIPO[dados.tipo], 1);
         tipo.classList.add('tipo');
-        const desenho = imagem(`arma_${espaco.arma}`, 1.5);
+        const desenho = imagem(`arma_${espaco.arma}`, 1.5, 58);
         desenho.classList.add('arma');
         const recarga = criar('span', 'recarga');
         this.recargas[i] = recarga;

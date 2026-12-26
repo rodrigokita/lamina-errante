@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { criarEspadas } from './espadas';
 import { Folha, type Tons } from './pincel';
 import { cabecaDeElmo, ELMO_LUA, ELMO_MARE, ELMO_SEDA } from './elmos';
 
@@ -7,22 +8,16 @@ const VERMELHO: Tons = ['#f0705a', '#d24a42', '#a63238', '#76242f'];
 const PEDRA: Tons = ['#d5d9e6', '#a9afc4', '#7d839d', '#585d78'];
 
 export function criarObjetos(cena: Phaser.Scene): void {
+  criarEspadas(cena);
   planta().registrar(cena, 'planta');
   santuario().registrar(cena, 'santuario');
   lampiao(true).registrar(cena, 'lampiao');
   lampiao(false).registrar(cena, 'lampiao_apagado');
   tufoDeJunco().registrar(cena, 'junco');
-  laminaCurva(['#7f93b8', '#a9bad6', '#d7e2f2'], ['#2a66c8', '#1e3a70', '#3f8df0']).registrar(cena, 'arma_laminaCurvaComum');
-  laminaCurva(['#3f8f6c', '#6cc79a', '#b8f2d0'], ['#8a5a34', '#5b3a28', '#e8b95c'], 2).registrar(cena, 'arma_laminaCurvaIncomum');
   laminaInimiga().registrar(cena, 'arma_inimigo');
-  espadaReta(['#8fa6c8', '#d7e2f2', '#9fb0cc'], ['#3a9a7a', '#22665a']).registrar(cena, 'arma_espadaRetaComum');
-  espadaReta(['#4f9e58', '#e9f7c8', '#a9cc7a'], ['#b8743c', '#7a4a2c'], true).registrar(cena, 'arma_espadaRetaIncomum');
-  laminaGrande(38, 9, ['#eef8f0', '#b4d2c0', '#7ea494', '#4c7068'], '#e8b95c', '#4f9e58').registrar(cena, 'arma_espadaLargaIncomum');
   lanca(60, ['#ffffff', '#cbd3e6', '#8e97b5'], '#d2323c', 5).registrar(cena, 'arma_lanca');
   lanca(92, ['#ffffff', '#bfe0f2', '#5f8fc0'], '#f5c65a', 9).registrar(cena, 'arma_brejeiro');
   marreta().registrar(cena, 'arma_couracado');
-  laminaCurva(['#5a678c', '#a3b2d0', '#e6edf8'], ['#ffe45c', '#b8841c', '#fff6c8'], 1).registrar(cena, 'arma_laminaCurvaRara');
-  espadaReta(['#6aa8f0', '#eef6ff', '#a8c4ea'], ['#3f8f88', '#245c60']).registrar(cena, 'arma_espadaRetaRara');
   arco().registrar(cena, 'arma_arco');
   flecha().registrar(cena, 'flecha');
   malho(46, 11, 6.5, ['#ffe9a0', '#d8a84c', '#9c6c30', '#64421f']).registrar(cena, 'arma_monge');
@@ -43,13 +38,6 @@ export function criarObjetos(cena: Phaser.Scene): void {
   elmoGuardado(ELMO_MARE).registrar(cena, 'peca_elmoMare');
   couraca(['#ffb070', '#e06c40', '#a03c38', '#682834'], '#ffe08a', '#fff0a8').registrar(cena, 'peca_couracaBrasa');
   couraca(['#a8dcc0', '#68a890', '#407468', '#284c4a'], '#f0e0b0', '#2f5a54').registrar(cena, 'peca_couracaCasco');
-  laminaCurva(['#1c3a44', '#3f8a88', '#a8f0dc'], ['#ffd070', '#a06430', '#fff0b8'], 3).registrar(cena, 'arma_laminaCurvaEpica');
-  espadaReta(['#ff7a30', '#ffe8c8', '#d89a78'], ['#6c3040', '#3e1c2c'], true).registrar(cena, 'arma_espadaRetaEpica');
-  laminaGrande(40, 9, ['#e8f8e8', '#8cc0ac', '#4f8478', '#2c5452'], '#ffd070', '#3c2c2c').registrar(cena, 'arma_espadaLargaEpica');
-  laminaCurva(['#c07c20', '#ffd860', '#fff8c8'], ['#3f8df0', '#1e4a98', '#a8d8ff'], 2).registrar(cena, 'arma_laminaCurvaLendaria');
-  espadaReta(['#ffb038', '#fff4c0', '#f0c060'], ['#d85078', '#8c2c50']).registrar(cena, 'arma_espadaRetaLendaria');
-  laminaGrande(42, 10, ['#fff6cc', '#f0c458', '#b8803c', '#74502c'], '#7fd0b0', '#6a43a2').registrar(cena, 'arma_espadaLargaLendaria');
-  laminaCurva(['#8c1c2c', '#ff4a50', '#ffc8c0'], ['#2a2036', '#16101e', '#ff6a5e'], 3).registrar(cena, 'arma_laminaCurvaMitica');
   laminaGrande(70, 14, ['#ffe0b0', '#c08c78', '#7c5460', '#4c3444'], '#e8b95c', '#5a3a3c').registrar(cena, 'arma_ogro');
   malho(46, 14, 7.5, ['#c8b0b0', '#8c7480', '#5c4a58', '#3a2c3a']).registrar(cena, 'arma_caldeireiro');
   laminaGrande(26, 4, ['#ffe8d0', '#d8b0a0', '#94706c', '#5c444c'], '#f07a30', '#443a44').registrar(cena, 'arma_cinzento');
@@ -70,7 +58,6 @@ export function criarObjetos(cena: Phaser.Scene): void {
   laminaGrande(44, 6, ['#f4eef8', '#b9b2c8', '#857d98', '#58506c'], '#c79a52', '#4b7566').registrar(cena, 'arma_elite');
   laminaGrande(66, 10, ['#ffffff', '#cbd3e6', '#8e97b5', '#5c6286'], '#f5c65a', '#6a43a2').registrar(cena, 'arma_capitao');
   laminaGrande(50, 5, ['#ffd0c8', '#ff6a5e', '#d8323c', '#8c1c2c'], '#e8b95c', '#3a3450').registrar(cena, 'arma_rubro');
-  espadaReta(['#ff9a5c', '#fff8e0', '#ffd08a'], ['#5a4fb0', '#33286c'], true).registrar(cena, 'arma_espadaRetaMitica');
   cascaDeRio().registrar(cena, 'material_casca');
   dente(['#fffdf0', '#f0e4b8', '#c8a868', '#8c6c3c'], '#ffe04a', 0).registrar(cena, 'material_dente');
   dente(['#c8f8ec', '#8c7cc8', '#58488c', '#342856'], '#6ce0d0', 4).registrar(cena, 'material_presa');
@@ -160,25 +147,6 @@ function lampiao(aceso: boolean): Folha {
   return f;
 }
 
-/** Lâmina curva: fio claro, dorso azulado e uma fita no cabo. */
-function laminaCurva([dorso, meio, claro]: Tons, [fita, fitaEscura, ponta]: Tons, gancho = 0): Folha {
-  const f = new Folha(36, 15 + gancho);
-  for (let i = 0; i < 24; i++) {
-    const sobe = Math.round((i / 23) ** 2 * 5) - gancho;
-    const grossura = i > 20 ? 23 - i + 1 : i > 14 ? 5 : 4;
-    for (let g = 0; g < grossura; g++) {
-      const cor = g === 0 ? dorso : g === grossura - 1 ? '#ffffff' : g === 1 ? meio : claro;
-      f.ponto(11 + i, 6 - sobe + g + (i > 20 ? i - 20 : 0) * 0.4, cor);
-    }
-  }
-  f.caixa(9, 4 + gancho, 2, 7, '#e8b95c');
-  f.caixa(9, 9 + gancho, 2, 2, '#93652f');
-  for (let i = 0; i < 7; i++) f.caixa(2 + i, 6 + gancho + (i < 3 ? 1 : 0), 1, 3, i % 2 ? fita : fitaEscura);
-  f.caixa(1, 9 + gancho, 1, 4, ponta);
-  f.contornar();
-  return f;
-}
-
 /** Lâmina gasta e dentada dos renegados. */
 function laminaInimiga(): Folha {
   const f = new Folha(30, 12);
@@ -190,25 +158,6 @@ function laminaInimiga(): Folha {
   }
   f.caixa(7, 3, 2, 6, '#6b5140');
   for (let i = 0; i < 5; i++) f.caixa(2 + i, 5, 1, 2, i % 2 ? '#8f2f35' : '#5b2229');
-  f.contornar();
-  return f;
-}
-
-/** Espada reta de dois fios, com um sulco escuro no meio. */
-function espadaReta([sulco, claro, sombra]: Tons, [fita, fitaEscura]: Tons, espinhos = false): Folha {
-  const f = new Folha(38, 13);
-  for (let i = 0; i < 25; i++) {
-    const meia = i > 21 ? 24 - i : 2;
-    for (let g = -meia; g <= meia; g++) {
-      f.ponto(12 + i, 6 + g, g === 0 && i < 18 ? sulco : g < 0 ? '#ffffff' : g === meia ? sombra : claro);
-    }
-    // Farpas viradas para trás, como as de um ferrão.
-    if (espinhos && i < 18 && i % 5 === 3) for (const g of [-3, 3]) f.caixa(12 + i - 1, 6 + g, 2, 1, g < 0 ? claro : sombra);
-  }
-  f.caixa(10, 2, 2, 9, '#e8b95c');
-  f.caixa(10, 8, 2, 3, '#93652f');
-  for (let i = 0; i < 7; i++) f.caixa(3 + i, 5, 1, 3, i % 2 ? fita : fitaEscura);
-  f.caixa(1, 5, 2, 3, '#e8b95c');
   f.contornar();
   return f;
 }

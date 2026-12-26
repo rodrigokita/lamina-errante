@@ -491,6 +491,65 @@ body {
   font: 23px/1.2 'Kaushan Script', cursive;
 }
 
+.vitrine {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  background: radial-gradient(#4a3d58, #1f1828);
+  box-shadow: inset 0 0 0 2px #1f1524;
+  overflow: hidden;
+}
+
+.vitrine > * {
+  grid-area: 1 / 1;
+}
+
+.vitrine .aura {
+  animation: pulsar 1.9s ease-in-out infinite alternate;
+}
+
+.vitrine .quadro {
+  --ciclo: 1.8s;
+  opacity: 0;
+  animation: quadroDoEfeito var(--ciclo) step-end infinite;
+  animation-delay: calc(var(--i) * 0.1s);
+}
+
+/* Os raios não descansam entre uma volta e outra. */
+.vitrine.raios .quadro {
+  --ciclo: 0.6s;
+  animation-name: quadroDoRaio;
+}
+
+@keyframes pulsar {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 0.75;
+  }
+}
+
+@keyframes quadroDoEfeito {
+  0% {
+    opacity: 1;
+  }
+  5.6% {
+    opacity: 0;
+  }
+}
+
+@keyframes quadroDoRaio {
+  0% {
+    opacity: 1;
+  }
+  16.7% {
+    opacity: 0;
+  }
+}
+
 .papel .estrelas {
   color: #b8741c;
   letter-spacing: 2px;
@@ -523,6 +582,7 @@ body {
 
 .equipadas {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }

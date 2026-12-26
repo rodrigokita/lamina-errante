@@ -4,6 +4,7 @@ import type { Ponto } from '../sistemas/espaco';
 import { cabecaDeElmo, ELMO_LUA } from './elmos';
 import { ehLobo, type IdInimigo } from '../dados/inimigos';
 import { lobo } from './lobo';
+import { duracaoDoGolpe, PEGADA, poseDoGolpe as poseDaPegada, type Jeito } from './pegadas';
 import { Folha, type Tons } from './pincel';
 
 const L = 52;
@@ -12,29 +13,13 @@ const CHAO = A - 2;
 const MEIO = 24;
 
 export const QUADROS = { parado: 4, andar: 6, atacar: 5, dano: 2, cair: 5 } as const;
+/** Ren respira mais devagar que os outros, com quadros a mais. */
+export const QUADROS_RESPIRANDO = 8;
 
-/**
- * Golpe em cinco poses com tempos desiguais: arma e corta rápido, segura o fim.
- * `giro` é o ângulo da lâmina: 0 aponta para a frente, 90 para o chão.
- */
-export const GOLPE = [
-  { tempo: 0.02, giro: -150 },
-  { tempo: 0.035, giro: -60 },
-  { tempo: 0.065, giro: 15 },
-  { tempo: 0.14, giro: 62 },
-  { tempo: 0.075, giro: 105 },
-];
-export const DURACAO_GOLPE = GOLPE.reduce((soma, g) => soma + g.tempo, 0);
-
-/** Momento em que a lâmina passa na frente do corpo. */
-export const INICIO_DO_CORTE = GOLPE[0].tempo + GOLPE[1].tempo;
-
-/** Pose do golpe depois de `passou` segundos. */
-export function poseDoGolpe(passou: number): number {
-  let fim = 0;
-  const i = GOLPE.findIndex((g) => (fim += g.tempo) > passou);
-  return i < 0 ? GOLPE.length - 1 : i;
-}
+/** Inimigos cortam como a espada curva. */
+export const GOLPE = PEGADA.arco.golpe;
+export const DURACAO_GOLPE = duracaoDoGolpe('arco');
+export const poseDoGolpe = (passou: number): number => poseDaPegada('arco', passou);
 export type Movimento = keyof typeof QUADROS;
 
 interface Pose {
@@ -48,6 +33,8 @@ interface Pose {
   /** 0 = pano caído; 1 = esticado para trás. */
   vento: number;
   onda: number;
+  /** Quanto o peito encheu e levou os ombros e a cabeça para cima. */
+  peito?: number;
 }
 
 interface Figurino {
@@ -89,7 +76,7 @@ export function chaoPorQuadro(quem: string): number {
 }
 
 /** `folego` é o tamanho da passada: 1 corre, menos que isso anda. */
-function pose(movimento: Movimento, i: number, folego: number): Pose {
+function pose(movimento: Movimento, i: number, folego: number, jeito?: Jeito): Pose {
   const base: Pose = {
     quadril: { x: MEIO, y: CHAO - 17 },
     inclina: 0,
@@ -102,10 +89,24 @@ function pose(movimento: Movimento, i: number, folego: number): Pose {
   };
   switch (movimento) {
     case 'parado': {
-      // Só o peito e os braços respiram; os pés não saem do lugar.
-      const respira = i === 1 || i === 2 ? 1 : 0;
-      base.maoTras.y += respira;
-      base.maoFrente.y += respira;
+      // O peito enche, os ombros sobem e os joelhos cedem; os pés não saem do lugar.
+      const quadros = jeito ? QUADROS_RESPIRANDO : QUADROS.parado;
+      const enche = (1 - Math.cos((i / quadros) * Math.PI * 2)) / 2;
+      base.onda = (i / quadros) * Math.PI * 2;
+      if (jeito) {
+        const { mao, outra, pes, inclina } = PEGADA[jeito].parado;
+        base.maoFrente = { x: MEIO + mao[0], y: CHAO + mao[1] };
+        base.maoTras = { x: MEIO + outra[0], y: CHAO + outra[1] };
+        base.peTras.x = MEIO + pes[0];
+        base.peFrente.x = MEIO + pes[1];
+        base.inclina = inclina;
+        base.quadril.y += 1;
+        base.vento = 0.15 + enche * 0.2;
+      }
+      base.peito = Math.round(enche * (jeito ? 2 : 1));
+      base.quadril.y -= jeito && enche > 0.6 ? 1 : 0;
+      base.maoTras.y -= Math.round(enche * (jeito ? 2 : 1));
+      base.maoFrente.y -= Math.round(enche * (jeito ? 2 : 1));
       return base;
     }
     case 'andar': {
@@ -119,20 +120,25 @@ function pose(movimento: Movimento, i: number, folego: number): Pose {
       base.maoFrente = { x: MEIO + p.mao[0], y: CHAO + p.mao[1] - p.sobe * folego };
       base.maoTras = { x: MEIO + (troca ? 8 : 4), y: CHAO - 20 - p.sobe * folego };
       base.vento = 0.5 + folego * 0.4;
+      if (jeito && jeito !== 'arco') {
+        const { mao, outra, inclina } = PEGADA[jeito].correndo;
+        base.maoFrente = { x: MEIO + mao[0] + (i % 3 === 1 ? 1 : 0), y: CHAO + mao[1] - p.sobe };
+        base.maoTras = { x: MEIO + outra[0], y: CHAO + outra[1] - p.sobe };
+        base.inclina = inclina;
+      }
       return base;
     }
     case 'atacar': {
-      const maos = [[-6, -31], [8, -32], [14, -21], [11, -12], [2, -14]];
-      const [x, y] = maos[i];
-      base.maoFrente = { x: MEIO + x, y: CHAO + y };
-      // A outra mão equilibra para o lado contrário do corte.
-      base.maoTras = { x: MEIO + [7, 4, -7, -8, 4][i], y: CHAO + [-24, -20, -21, -19, -17][i] };
-      base.inclina = [-2, 1, 3, 3, 0][i];
-      base.quadril.x += [-2, 1, 3, 3, 0][i];
-      base.quadril.y += [0, 0, 3, 3, 0][i];
-      base.peFrente.x += [0, 3, 8, 8, 2][i];
-      base.peTras.x -= [2, 3, 6, 6, 1][i];
-      base.vento = [0.3, 0.9, 1, 0.7, 0.3][i];
+      const g = PEGADA[jeito ?? 'arco'].golpe[i];
+      base.maoFrente = { x: MEIO + g.mao[0], y: CHAO + g.mao[1] };
+      // Com uma mão só, a outra equilibra para o lado contrário do corte.
+      base.maoTras = { x: MEIO + g.outra[0], y: CHAO + g.outra[1] };
+      base.inclina = g.inclina;
+      base.quadril.x += g.inclina;
+      base.quadril.y += g.desce;
+      base.peFrente.x += g.frente;
+      base.peTras.x -= g.tras;
+      base.vento = g.vento;
       return base;
     }
     case 'cair': {
@@ -158,8 +164,8 @@ function pose(movimento: Movimento, i: number, folego: number): Pose {
 }
 
 /** Corta com o tronco enquanto as pernas continuam correndo. */
-function golpeCorrendo(golpe: number, passo: number): Pose {
-  const corte = pose('atacar', golpe, 1);
+function golpeCorrendo(golpe: number, passo: number, jeito: Jeito): Pose {
+  const corte = pose('atacar', golpe, 1, jeito);
   const corrida = pose('andar', passo, 1);
   const dx = corrida.quadril.x - corte.quadril.x;
   const dy = corrida.quadril.y - corte.quadril.y;
@@ -254,7 +260,7 @@ function boneco(original: Pose, r: Figurino): Folha {
   const f = new Folha(Math.round((L * k) / 2) * 2, Math.round(A * k) + (k > 1 ? 10 : 0));
   const p = crescer(original, k, f.largura, f.altura);
   const { quadril } = p;
-  const pescoco = { x: quadril.x + p.inclina, y: quadril.y - 11 * k };
+  const pescoco = { x: quadril.x + p.inclina, y: quadril.y - 11 * k - (p.peito ?? 0) };
   const ombro = { x: pescoco.x, y: pescoco.y + 3 * k };
 
   if (r.capa) capa(f, pescoco.x, pescoco.y, p, r.capa, k);
@@ -1106,12 +1112,18 @@ function desenharMovimento(cena: Phaser.Scene, nome: string, movimento: Moviment
   }
 }
 
-/** Ren também corta enquanto corre. */
+/** Ren tem uma postura para cada formato de espada e também golpeia enquanto corre. */
 export function criarHeroi(cena: Phaser.Scene): void {
-  criarPersonagem(cena, 'heroi');
-  for (let golpe = 0; golpe < QUADROS.atacar; golpe++) {
-    for (let passo = 0; passo < QUADROS.andar; passo++) {
-      registrar(cena, `heroi_correrAtacar_${golpe}_${passo}`, golpeCorrendo(golpe, passo), REN);
+  for (const movimento of ['parado', 'dano', 'cair'] as const) desenharMovimento(cena, 'heroi', movimento);
+  for (const jeito of Object.keys(PEGADA) as Jeito[]) {
+    const nome = `heroi_${jeito}`;
+    for (let i = 0; i < QUADROS_RESPIRANDO; i++) registrar(cena, `${nome}_parado_${i}`, pose('parado', i, 1, jeito), REN);
+    for (let passo = 0; passo < QUADROS.andar; passo++) registrar(cena, `${nome}_andar_${passo}`, pose('andar', passo, 1, jeito), REN);
+    for (let golpe = 0; golpe < QUADROS.atacar; golpe++) {
+      registrar(cena, `${nome}_atacar_${golpe}`, pose('atacar', golpe, 1, jeito), REN);
+      for (let passo = 0; passo < QUADROS.andar; passo++) {
+        registrar(cena, `${nome}_correrAtacar_${golpe}_${passo}`, golpeCorrendo(golpe, passo, jeito), REN);
+      }
     }
   }
 }

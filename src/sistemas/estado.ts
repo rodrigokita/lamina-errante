@@ -163,7 +163,7 @@ export interface Mundo {
 
 export type Evento =
   | { tipo: 'ataque'; espaco: number; arma: IdArma; x: number; y: number; angulo: number; alvo: Ponto }
-  | { tipo: 'golpe'; inimigo: number; x: number; y: number; dano: number; critico: boolean; relacao: Relacao; tipoDano: TipoDano }
+  | { tipo: 'golpe'; arma: IdArma; inimigo: number; x: number; y: number; dano: number; critico: boolean; relacao: Relacao; tipoDano: TipoDano }
   | { tipo: 'morte'; inimigo: number; x: number; y: number; premio: Premio | null; arma: IdArma | null; peca: IdPeca | null }
   | { tipo: 'chefeVencido'; especie: IdInimigo; primeiraVez: boolean }
   | { tipo: 'chefeGolpeou'; jeito: Jeito; especie: IdInimigo; lugares: Ponto[] }

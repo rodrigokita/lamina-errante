@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { apagar, comecarTeste, gravar, terminarTeste } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
-import { INICIO_DO_CORTE } from '../arte/personagens';
+import { QUADROS_DA_MARCA, VISUAL } from '../arte/espadas';
+import { horaDoCorte } from '../arte/pegadas';
 import { desenharSala, faltaDesenhar } from '../arte/preparar';
 import { andarDaTorre, TORRE } from '../dados/arenas';
-import { ARMAS } from '../dados/armas';
+import { ARMAS, type IdArma } from '../dados/armas';
 import { ARENAS, LAMPIOES, type IdRegiao, type IdSala } from '../dados/regioes';
 import { BALANCO, LENTO } from '../dados/balanceamento';
 import { LUGAR_DA_FORJA, LUGAR_DAS_ARMAS } from '../dados/missoes';
@@ -44,6 +45,8 @@ const ESPACO_DA_POEIRA = 0.2;
 const ESPACO_ENTRE_DESENHOS = 0.2;
 const MUSICA = { 1: 'vale', 2: 'campos', 3: 'passo', 4: 'bambuzal', 5: 'termas', 6: 'mangue', 7: 'torre', 8: 'cacada' } as const satisfies Record<IdRegiao, string>;
 const NO_VENTO: Record<IdRegiao, string> = { 1: 'petala', 2: 'semente', 3: 'fagulha', 4: 'folhaDeBambu', 5: 'brasinha', 6: 'vagalume', 7: 'petala', 8: 'cinza' };
+/** Quanto dura a marca do golpe no inimigo, em milésimos. */
+const DURACAO_DA_MARCA = 270;
 /** O que sobe do chão ou cai do céu no golpe de longe de cada chefe. Quem não está aqui usa o raio. */
 const COLUNA: Partial<Record<IdInimigo, { imagem: string; som: 'fogo' | 'agua' }>> = {
   ogro: { imagem: 'coluna_fogo', som: 'fogo' },
@@ -460,7 +463,8 @@ export class Jogo extends Phaser.Scene {
         break;
       case 'golpe':
         this.inimigos[evento.inimigo].piscar();
-        this.soltarFaiscas(evento.x, evento.y - 18, evento.critico ? 10 : 5);
+        this.marcar(evento.arma, evento.x, evento.y - 18, evento.critico);
+        if (evento.critico) this.soltarFaiscas(evento.x, evento.y - 18, 8);
         if (evento.critico) tocar('critico');
         break;
       case 'morte':
@@ -583,16 +587,32 @@ export class Jogo extends Phaser.Scene {
     escolherMusica(chefe ? 'chefe' : MUSICA[this.regiao]);
   }
 
+  /** Cada espada deixa a própria marca no inimigo, na hora em que a lâmina chega. */
+  private marcar(arma: IdArma, x: number, y: number, critico: boolean): void {
+    const marca = this.add.image(x, y, `marca_${arma}_0`).setDepth(899).setVisible(false).setScale(critico ? 1.35 : 1);
+    if (this.mundo.heroi.lado < 0) marca.setFlipX(true);
+    this.tweens.addCounter({
+      from: 0,
+      to: QUADROS_DA_MARCA,
+      delay: horaDoCorte(ARMAS[arma].forma.jeito) * 1000,
+      duration: DURACAO_DA_MARCA,
+      onStart: () => marca.setVisible(true),
+      onUpdate: (tween) => marca.setTexture(`marca_${arma}_${Math.min(QUADROS_DA_MARCA - 1, Math.floor(tween.getValue() ?? 0))}`),
+      onComplete: () => marca.destroy(),
+    });
+  }
+
   private mostrarGolpe({ arma, x, y, angulo, alvo }: Extract<Evento, { tipo: 'ataque' }>): void {
     const { forma, alcance } = ARMAS[arma];
-    if (forma.jeito === 'arco') this.mostrarArco(x, y, angulo);
-    else if (forma.jeito === 'linha') this.mostrarRisco(x, y, angulo, alcance);
-    else this.mostrarOnda(alvo.x, alvo.y, forma.raio, HORA_DA_QUEDA * 1000);
+    const { rastro } = VISUAL[arma];
+    if (forma.jeito === 'arco') this.mostrarArco(x, y, angulo, rastro);
+    else if (forma.jeito === 'linha') this.mostrarRisco(x, y, angulo, alcance, rastro);
+    else this.mostrarOnda(alvo.x, alvo.y, forma.raio, HORA_DA_QUEDA * 1000, rastro);
   }
 
   /** Anel de poeira de quem bate no chão. */
-  private mostrarOnda(x: number, y: number, raio: number, atraso = 0): void {
-    const onda = this.add.ellipse(x, y, raio * 2, (raio * 2) / 1.5).setStrokeStyle(2, 0xffffff, 0.9).setScale(0.25).setDepth(2).setVisible(false);
+  private mostrarOnda(x: number, y: number, raio: number, atraso = 0, cor = 0xffffff): void {
+    const onda = this.add.ellipse(x, y, raio * 2, (raio * 2) / 1.5).setStrokeStyle(2, cor, 0.9).setScale(0.25).setDepth(2).setVisible(false);
     this.tweens.add({
       targets: onda,
       scale: 1,
@@ -605,20 +625,21 @@ export class Jogo extends Phaser.Scene {
     });
   }
 
-  private mostrarArco(x: number, y: number, direcao: number): void {
+  private mostrarArco(x: number, y: number, direcao: number, cor: number): void {
     const arco = this.add
       .image(Math.round(x), Math.round(y) - 16, 'arco')
       .setOrigin(0.05, 0.5)
       .setRotation(direcao)
       .setDepth(y + 2)
-      .setAlpha(0.95);
+      .setAlpha(0.95)
+      .setTint(cor);
     this.arcos.push(arco);
     // O risco só aparece quando a lâmina desce, não na hora em que ela é erguida.
     arco.setVisible(false);
     this.tweens.add({
       targets: arco,
       alpha: 0,
-      delay: INICIO_DO_CORTE * 1000,
+      delay: horaDoCorte('arco') * 1000,
       duration: 180,
       onStart: () => arco.setVisible(true),
       onComplete: () => {
@@ -628,14 +649,15 @@ export class Jogo extends Phaser.Scene {
     });
   }
 
-  private mostrarRisco(x: number, y: number, direcao: number, alcance: number): void {
+  private mostrarRisco(x: number, y: number, direcao: number, alcance: number, cor: number): void {
     const risco = this.add
-      .rectangle(x, y - 16, alcance, 4, 0xffffff)
+      .rectangle(x, y - 16, alcance, 4, cor)
       .setOrigin(0, 0.5)
       .setRotation(Math.atan2(Math.sin(direcao) * 0.67, Math.cos(direcao)))
       .setDepth(y + 2)
-      .setAlpha(0.9);
-    this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, duration: 200, onComplete: () => risco.destroy() });
+      .setAlpha(0.9)
+      .setVisible(false);
+    this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, delay: horaDoCorte('linha') * 1000, duration: 200, onStart: () => risco.setVisible(true), onComplete: () => risco.destroy() });
   }
 
   private soltarFaiscas(x: number, y: number, quantas: number): void {

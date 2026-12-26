@@ -10,6 +10,7 @@ import { formatar } from '../sistemas/numeros';
 import { linha } from './Arenas';
 import { abrirModal, botao, criar } from './dom';
 import { iconeDoPremio } from './icones';
+import { vitrine } from './Vitrine';
 import { imagem } from './imagens';
 
 const NOME_DO_TIPO = { corte: 'corte', perfuracao: 'perfuração', impacto: 'impacto' } as const;
@@ -57,7 +58,7 @@ export function abrirForja(mundo: Mundo, mostrarNoMapa: (sala: IdSala) => void, 
   const { caixa, fechar } = abrirModal('Forja');
   const painel = criar('div', 'premios');
   painel.append(criar('strong', '', estado === 'feita' ? 'Lâmina pronta!' : `Materiais: ${entregues.length} de ${MATERIAIS.length}`));
-  linha(painel, `arma_${ARMA_DA_FORJA}`, ARMAS[ARMA_DA_FORJA].nome);
+  painel.append(criar('span', '', ARMAS[ARMA_DA_FORJA].nome), vitrine(ARMA_DA_FORJA));
   painel.append(criar('p', '', estado === 'feita' ? 'O topo da Torre está aberto para você.' : 'É a única que abre a última escada da Torre.'));
 
   const lista = criar('div', 'etapas');

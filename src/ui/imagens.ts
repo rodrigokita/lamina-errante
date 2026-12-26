@@ -25,8 +25,9 @@ export function vestirTelas(): void {
 }
 
 /** A mesma imagem do atlas, para usar nas telas em HTML. */
-export function imagem(nome: string, escala: number): HTMLImageElement {
+export function imagem(nome: string, escala: number, larguraMaxima = Infinity): HTMLImageElement {
   const fonte = texturas.get(nome).getSourceImage() as HTMLCanvasElement;
+  escala = Math.min(escala, larguraMaxima / fonte.width);
   const img = criar('img', 'pixel');
   img.src = endereco(nome);
   img.alt = '';

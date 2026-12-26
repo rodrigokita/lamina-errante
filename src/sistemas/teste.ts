@@ -1,5 +1,5 @@
 /** Partidas prontas do modo de teste: cada uma começa em um ponto do jogo, com um herói forte. */
-import type { IdArma } from '../dados/armas';
+import { ARMAS, type IdArma } from '../dados/armas';
 import { TORRE } from '../dados/arenas';
 import { MATERIAIS, RASTROS } from '../dados/missoes';
 import type { IdPeca } from '../dados/pecas';
@@ -14,11 +14,12 @@ import { guardar, type Salvamento } from './salvar';
 
 export type PontoDeTeste =
   | { onde: 'regiao' | 'chefe'; regiao: 1 | 2 | 3 | 4 | 5 | 6 }
-  | { onde: 'forja' | 'torre' | 'escada' | 'rubro' };
+  | { onde: 'espadas' | 'forja' | 'torre' | 'escada' | 'rubro' };
 
 const NUMEROS = [1, 2, 3, 4, 5, 6] as const;
 
 export const PONTOS_DE_TESTE: Record<string, [string, PontoDeTeste][]> = {
+  Espadas: [['Todas as espadas', { onde: 'espadas' }]],
   'Fim do jogo': [
     ['Forja: falta entregar', { onde: 'forja' }],
     ['Torre: primeiro andar', { onde: 'torre' }],
@@ -101,7 +102,9 @@ export function criarTeste(ponto: PontoDeTeste, agora: number): Salvamento {
     heroi.atributos = absorver(heroi.atributos, premio);
   }
 
-  const espacos = 1 + [vencidas >= 1, vencidas >= 3, vencidas >= 6].filter(Boolean).length;
+  const todas = ponto.onde === 'espadas';
+  if (todas) for (const id of Object.keys(ARMAS) as IdArma[]) heroi.armas[id] = Math.max(1, heroi.armas[id] ?? 0);
+  const espacos = 1 + [vencidas >= 1, vencidas >= 3, vencidas >= 6, todas].filter(Boolean).length;
   heroi.espacos = Array.from({ length: espacos }, () => espacoCom(null));
 
   const conseguidos = MATERIAIS.map((m) => m.id).filter((id) => temMaterial(mundo, id));
@@ -129,6 +132,7 @@ export function criarTeste(ponto: PontoDeTeste, agora: number): Salvamento {
 
 function lugarDe(ponto: PontoDeTeste): [IdSala, number, number] {
   if (ponto.onde === 'regiao') return [`${ponto.regiao}-1`, 90, 310];
+  if (ponto.onde === 'espadas') return ['6-1', 90, 310];
   if (ponto.onde === 'chefe') {
     const sala: IdSala = `${ponto.regiao}-3`;
     return [sala, SALAS[sala].largura - 80, 300];

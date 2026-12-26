@@ -81,7 +81,9 @@ export class Barra {
       escrever(this.valor, premio.valor);
       const larguraIcone = 13 * d;
       const inicio = x - (larguraIcone + this.valor.width) / 2;
-      this.icone.setTexture(premio.icone).setPosition(inicio + larguraIcone / 2, y - 14 * d);
+      this.icone.setTexture(premio.icone);
+      // As espadas grandes encolhem para não cobrir o vizinho.
+      this.icone.setScale(Math.max(1, Math.round(Math.min(d * 1.3, (50 * d) / this.icone.width)))).setPosition(inicio + larguraIcone / 2, y - 14 * d);
       this.valor.setPosition(inicio + larguraIcone, y - 14 * d);
     }
   }

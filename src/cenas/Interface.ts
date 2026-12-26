@@ -310,7 +310,7 @@ export class Interface extends Phaser.Scene {
     const premios = criar('div', 'premios');
     const linha = (icone: string, texto: string) => {
       const l = criar('div');
-      l.append(imagem(icone, 1.6), texto);
+      l.append(imagem(icone, 1.6, 64), texto);
       premios.append(l);
     };
     linha(ICONE_TIPO[INIMIGOS[especie].da ?? regiaoAtual(mundo).tipoDanoAbsorvido], `Você absorveu a força ${nome}`);
