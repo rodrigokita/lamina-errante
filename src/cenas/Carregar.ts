@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { ler } from '../armazem';
-import { criarCenario } from '../arte/cenario';
 import { criarEfeitos, criarIcones } from '../arte/icones';
 import { criarObjetos } from '../arte/objetos';
 import { criarPaineis } from '../arte/paineis';
-import { criarPersonagens } from '../arte/personagens';
-import { ORDEM_SALAS, SALAS } from '../dados/regioes';
+import { criarHeroi, criarPersonagem } from '../arte/personagens';
+import { desenharSala } from '../arte/preparar';
+import { SALA_INICIAL } from '../dados/regioes';
 import type { Salvamento } from '../sistemas/salvar';
 import { prepararSom } from '../som/som';
 import { abrirModal, botao, criar } from '../ui/dom';
@@ -30,14 +30,13 @@ export class Carregar extends Phaser.Scene {
 
   create(): void {
     usarTexturas(this.textures);
-    criarPersonagens(this);
+    criarHeroi(this);
     criarObjetos(this);
     criarEfeitos(this);
     criarIcones(this);
     criarPaineis(this);
     vestirTelas();
     prepararSom();
-    ORDEM_SALAS.forEach((id, i) => criarCenario(this, id, SALAS[id], i + 1));
     void this.comecar();
   }
 
@@ -59,7 +58,13 @@ export class Carregar extends Phaser.Scene {
   }
 
   private seguir(partida: Partida): void {
-    this.scene.start(partida.salvo?.introVista ? 'Jogo' : 'Introducao', partida);
+    if (partida.salvo?.introVista) {
+      this.scene.start('Jogo', partida);
+      return;
+    }
+    criarPersonagem(this, 'rubro');
+    desenharSala(this, SALA_INICIAL);
+    this.scene.start('Introducao', partida);
   }
 
   private avisarFalha(): void {

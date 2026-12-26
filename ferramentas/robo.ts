@@ -4,12 +4,14 @@
  */
 import { ARMAS, type IdArma } from '../src/dados/armas';
 import { INIMIGOS } from '../src/dados/inimigos';
-import { ORDEM_SALAS, SALAS, type IdSala } from '../src/dados/regioes';
+import { ORDEM_SALAS, SALAS, type IdRegiao, type IdSala } from '../src/dados/regioes';
 import { evoluir, golpeDaArma, melhorCombinacao } from '../src/sistemas/armas';
 import { distancia, distanciaDoTrecho, type Ponto } from '../src/sistemas/espaco';
 import { criarMundo, inimigosAqui, salaAtual, type Inimigo, type Mundo } from '../src/sistemas/estado';
 import { emLinha } from '../src/sistemas/inimigos';
+import { aprender } from '../src/sistemas/livro';
 import { entrarNaSala } from '../src/sistemas/mapa';
+import { temNovidade } from '../src/sistemas/missoes';
 import { atualizar } from '../src/sistemas/mundo';
 
 export interface Jogador {
@@ -33,6 +35,9 @@ export interface Resultado {
   vida: number;
   defesa: number;
   venceu: boolean;
+  tinta: number;
+  tecnicas: number;
+  lobos: number;
 }
 
 const PASSO = 1 / 30;
@@ -62,7 +67,10 @@ function fugir(mundo: Mundo, inimigo: Inimigo): Ponto {
     return { x: -v.y * lado, y: v.x * lado };
   }
   if (g) {
-    if (distancia(heroi, g.ate) > g.raio + 6) return PARADO;
+    const centros = [g.ate, ...g.outros];
+    if (centros.every((c) => distancia(heroi, c) > g.raio + 6)) return PARADO;
+    // Com três áreas lado a lado, a saída é para cima ou para baixo.
+    if (g.outros.length > 0) return { x: 0, y: heroi.y > 300 ? -1 : 1 };
     // Bem no meio do círculo qualquer lado serve: foge para o centro da sala.
     const centro = heroi.x < salaAtual(mundo).largura / 2 ? 1 : -1;
     return Math.abs(heroi.x - g.ate.x) + Math.abs(heroi.y - g.ate.y) < 2 ? { x: centro, y: 0 } : ir(g.ate, heroi);
@@ -76,14 +84,25 @@ export function jogarRegiao1(jogador: Jogador, semente: number, limiteMinutos = 
   return jogar(criarMundo(0, sorte), 1, jogador, sorte, limiteMinutos);
 }
 
-/** Vence a Região 1 e continua na 2 com o que juntou. O tempo é só o da Região 2. */
-export function jogarRegiao2(jogador: Jogador, semente: number, limiteMinutos = 90): Resultado {
+/** Joga tudo até esta região, sempre com o tipo certo. O tempo devolvido é só o da última. */
+export function jogarAte(regiao: IdRegiao, jogador: Jogador, semente: number, limiteMinutos = 120): Resultado {
   const sorte = sorteFixa(semente);
   const mundo = criarMundo(0, sorte);
-  jogar(mundo, 1, { ...jogador, teimoso: false }, sorte, 60);
-  Object.assign(mundo.heroi, { x: 62, y: 300 });
-  entrarNaSala(mundo, '2-1', sorte, []);
-  return jogar(mundo, 2, jogador, sorte, limiteMinutos);
+  for (let r = 1; r < regiao; r++) {
+    jogar(mundo, r as IdRegiao, { ...jogador, teimoso: false }, sorte, 120);
+    Object.assign(mundo.heroi, { x: 62, y: 300, vida: mundo.heroi.atributos.vida, caido: 0 });
+    entrarNaSala(mundo, `${(r + 1) as IdRegiao}-1`, sorte, []);
+  }
+  return jogar(mundo, regiao, jogador, sorte, limiteMinutos);
+}
+
+/** Vai até o Corujão pela viagem rápida: leva cerca de um minuto. */
+function usarLivro(mundo: Mundo): void {
+  if (mundo.tintaRara && mundo.livro !== 'restaurado') {
+    mundo.livro = 'restaurado';
+    mundo.jogado += 60;
+  }
+  for (const caminho of ['lamina', 'sangue', 'vento'] as const) aprender(mundo, caminho);
 }
 
 /** Arruma as armas como um jogador atento faria a cada cópia nova. */
@@ -100,7 +119,7 @@ function arrumarArmas(mundo: Mundo, jogador: Jogador): void {
   heroi.espacos.forEach((e, i) => (e.arma = cortes[i] ?? null));
 }
 
-function jogar(mundo: Mundo, regiao: 1 | 2, jogador: Jogador, sorte: () => number, limiteMinutos: number): Resultado {
+function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => number, limiteMinutos: number): Resultado {
   const inicio = mundo.jogado;
   const [primeiraSala, , ultimaSala, salaDoChefe] = ORDEM_SALAS.filter((id) => SALAS[id].regiao === regiao);
   let quedas = 0;
@@ -142,8 +161,10 @@ function jogar(mundo: Mundo, regiao: 1 | 2, jogador: Jogador, sorte: () => numbe
         if (voltas >= jogador.voltas) indoAoChefe = true;
         else sentido = -1;
       }
-      const { passagens } = salaAtual(mundo);
-      direcao = ir(heroi, sentido === 1 ? passagens[passagens.length - 1] : passagens[0]);
+      const { passagens, pessoas } = salaAtual(mundo);
+      const pessoa = pessoas?.find((p) => p.id === 'kiba' && temNovidade(mundo, p.id));
+      if (pessoa) direcao = ir(heroi, pessoa);
+      else direcao = ir(heroi, sentido === 1 ? passagens[passagens.length - 1] : passagens[0]);
     }
 
     for (const e of atualizar(mundo, direcao, PASSO, sorte)) {
@@ -159,7 +180,10 @@ function jogar(mundo: Mundo, regiao: 1 | 2, jogador: Jogador, sorte: () => numbe
         primeira ||= (mundo.jogado - inicio) / 60;
       }
       if (e.tipo === 'chefeVencido') venceu = true;
-      if (e.tipo === 'mudouSala' || (e.tipo === 'morte' && e.arma)) arrumarArmas(mundo, jogador);
+      if (e.tipo === 'mudouSala' || (e.tipo === 'morte' && e.arma)) {
+        arrumarArmas(mundo, jogador);
+        usarLivro(mundo);
+      }
     }
   }
   const { heroi } = mundo;
@@ -175,5 +199,8 @@ function jogar(mundo: Mundo, regiao: 1 | 2, jogador: Jogador, sorte: () => numbe
     vida: heroi.atributos.vida,
     defesa: heroi.atributos.defesa.corte,
     venceu,
+    tinta: mundo.tinta,
+    tecnicas: Object.values(heroi.tecnicas).reduce((soma, n) => soma + n, 0),
+    lobos: mundo.lobos.vencidos,
   };
 }

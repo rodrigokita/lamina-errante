@@ -63,7 +63,9 @@ export type IdArma =
   | 'espadaRetaComum'
   | 'laminaCurvaIncomum'
   | 'espadaRetaIncomum'
-  | 'espadaLargaIncomum';
+  | 'espadaLargaIncomum'
+  | 'laminaCurvaRara'
+  | 'espadaRetaRara';
 
 export const ARMAS: Record<IdArma, DadosArma> = {
   laminaCurvaComum: { ...CURVA, nome: 'Lâmina Curva', raridade: 'comum', danoPorCopia: 10, habilidade: 'ritmo' },
@@ -71,13 +73,15 @@ export const ARMAS: Record<IdArma, DadosArma> = {
   laminaCurvaIncomum: { ...CURVA, nome: 'Foice de Jade', raridade: 'incomum', danoPorCopia: 40, habilidade: 'sede' },
   espadaRetaIncomum: { ...RETA, nome: 'Ferrão do Brejo', raridade: 'incomum', danoPorCopia: 52, habilidade: 'eco' },
   espadaLargaIncomum: { ...LARGA, nome: 'Espada Larga', raridade: 'incomum', danoPorCopia: 72, habilidade: 'tremor' },
+  laminaCurvaRara: { ...CURVA, nome: 'Garra da Tempestade', raridade: 'raro', danoPorCopia: 130, habilidade: 'ritmo' },
+  espadaRetaRara: { ...RETA, nome: 'Agulha da Lua', raridade: 'raro', danoPorCopia: 170, habilidade: 'olhoClinico' },
 };
 
 /** Espaços da barra de baixo e como cada um abre. */
 export const ESPACOS_DE_ARMA = [
   'Aberto desde o começo.',
   'Vença o chefe da Região 1.',
-  'Complete a missão da Região 3.',
+  'Complete a missão de Kiba, na Região 3.',
   'Complete a missão da Região 6.',
   'Chegue ao topo da Torre.',
 ];

@@ -13,7 +13,7 @@ interface Tema {
   tambor: Linha | null;
 }
 
-export type Clima = 'vale' | 'campos' | 'chefe';
+export type Clima = 'vale' | 'campos' | 'passo' | 'bambuzal' | 'chefe';
 
 const TEMAS: Record<Clima, Tema> = {
   vale: {
@@ -55,6 +55,49 @@ const TEMAS: Record<Clima, Tema> = {
       [0, null, null, 3, null, null, null, null],
       [-1, null, null, 1, null, null, 3, null],
       [-2, null, null, 0, null, null, null, null],
+    ],
+    tambor: null,
+  },
+  passo: {
+    tempo: 0.27,
+    escala: [0, 3, 5, 7, 10],
+    melodia: [
+      [5, null, null, 5, 7, null, 8, null],
+      [7, null, 6, null, 5, null, null, null],
+      [8, null, null, 9, 10, null, 8, null],
+      [7, null, null, null, null, null, null, null],
+      [10, null, 9, 8, null, 7, null, null],
+      [6, null, 7, null, 5, null, 3, null],
+      [5, null, null, 6, 5, null, null, null],
+      [5, null, null, null, null, null, null, null],
+    ],
+    baixo: [
+      [0, null, null, 0, 3, null, null, null],
+      [0, null, null, 2, null, null, 1, null],
+      [-1, null, null, -1, 2, null, null, null],
+      [-2, null, null, 1, null, null, null, null],
+    ],
+    tambor: null,
+  },
+  bambuzal: {
+    tempo: 0.42,
+    // Meio-tom abaixo no segundo e no sexto graus: som de noite.
+    escala: [0, 1, 5, 7, 8],
+    melodia: [
+      [9, null, null, null, 8, null, 7, null],
+      [8, null, null, null, null, null, null, null],
+      [7, null, 6, null, 5, null, null, null],
+      [6, null, null, null, null, null, null, null],
+      [10, null, null, 9, null, null, 8, null],
+      [7, null, null, null, 9, null, null, null],
+      [8, null, 7, null, 6, null, null, null],
+      [5, null, null, null, null, null, null, null],
+    ],
+    baixo: [
+      [0, null, 3, null, null, null, 2, null],
+      [0, null, null, null, 3, null, null, null],
+      [-1, null, 2, null, null, null, 3, null],
+      [-2, null, null, null, 2, null, null, null],
     ],
     tambor: null,
   },

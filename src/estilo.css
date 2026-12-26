@@ -814,3 +814,109 @@ body {
   color: #3a2a2a;
   text-shadow: none;
 }
+
+/* Missão embaixo do minimapa */
+.objetivo {
+  position: absolute;
+  top: calc(var(--topo) + 102px);
+  right: 10px;
+  max-width: 172px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  background: #1f1524c9;
+  color: #ffe7a0;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  white-space: pre-line;
+  pointer-events: none !important;
+}
+
+.objetivo:empty {
+  display: none;
+}
+
+.elmo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.extra {
+  color: #8af08f;
+}
+
+.regiaoDoMapa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+
+.regiaoDoMapa strong {
+  font: 20px/1.1 'Kaushan Script', cursive;
+}
+
+.rolavel > * {
+  flex: none;
+}
+
+.elmoDaBolsa {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.elmoDaBolsa .quadro {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  box-sizing: border-box;
+  border: 2px solid #1f1524;
+  border-radius: 4px;
+}
+
+.elmoDaBolsa button {
+  grid-column: 1 / -1;
+}
+
+.defende {
+  color: #1f6a3a;
+  font-weight: 700;
+}
+
+.tecnicas {
+  margin: 6px 0 10px;
+  padding-left: 22px;
+}
+
+.tecnicas li {
+  margin: 4px 0;
+  opacity: 0.6;
+}
+
+.tecnicas li strong {
+  display: block;
+}
+
+.tecnicas .proxima {
+  opacity: 1;
+}
+
+.tecnicas .aprendida {
+  opacity: 1;
+  color: #1f6a3a;
+  list-style: '★ ';
+}
+
+/* Em tela baixa, os prêmios rolam em vez de empurrar o botão para fora. */
+.caixa.vitoria {
+  overflow-y: auto;
+}
+
+.caixa.vitoria > * {
+  flex: none;
+}

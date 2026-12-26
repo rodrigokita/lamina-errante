@@ -1,9 +1,12 @@
 import { ARMAS, EFEITO_HABILIDADE, EVOLUCAO, RARIDADES, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
-import { CHANCE_CRITICO } from '../dados/balanceamento';
-import { INIMIGOS } from '../dados/inimigos';
+import { CHANCE_CRITICO, MULT_CRITICO } from '../dados/balanceamento';
+import { INIMIGOS, tintaDe } from '../dados/inimigos';
+import { PECAS, type IdPeca } from '../dados/pecas';
 import { absorver } from './absorcao';
 import { ataqueDaArma, danoCausado, danoComEstrelas, dps, golpe, relacaoCom } from './combate';
 import { angulo, dentroDaLinha, dentroDoArco, distancia, type Ponto } from './espaco';
+import { bonus, vidaMaxima } from './livro';
+import { loboVencido } from './missoes';
 import {
   espacoCom,
   inimigosAqui,
@@ -24,13 +27,18 @@ export function danoPorCopia(heroi: Heroi, arma: IdArma): number {
 }
 
 export function golpeDaArma(heroi: Heroi, arma: IdArma, copias = heroi.armas[arma] ?? 0): number {
-  return golpe(heroi.atributos.dano[ARMAS[arma].tipo], ataqueDaArma(copias, danoPorCopia(heroi, arma)));
+  const base = golpe(heroi.atributos.dano[ARMAS[arma].tipo], ataqueDaArma(copias, danoPorCopia(heroi, arma)));
+  return base * (1 + bonus(heroi, 'dano'));
+}
+
+export function recargaDaArma(heroi: Heroi, arma: IdArma): number {
+  return ARMAS[arma].recarga / (1 + bonus(heroi, 'velocidade'));
 }
 
 export function dpsDoHeroi(heroi: Heroi): number {
   return dps(
     heroi.espacos.flatMap(({ arma }) =>
-      arma ? [{ golpe: golpeDaArma(heroi, arma), recarga: ARMAS[arma].recarga }] : [],
+      arma ? [{ golpe: golpeDaArma(heroi, arma), recarga: recargaDaArma(heroi, arma) }] : [],
     ),
   );
 }
@@ -86,7 +94,33 @@ export function melhorCombinacao(mundo: Mundo): boolean {
   livres.forEach((espaco, i) => {
     if (melhores[i] && equipar(heroi, melhores[i], espaco)) mudou = true;
   });
-  return mudou;
+  return vestirMelhorElmo(mundo) || mudou;
+}
+
+/** Defesa que o elmo dá contra o que os inimigos daqui usam. */
+function vestirMelhorElmo(mundo: Mundo): boolean {
+  const { heroi } = mundo;
+  const { inimigosUsam } = regiaoAtual(mundo);
+  const servem = (Object.keys(heroi.pecas) as IdPeca[]).filter((id) => PECAS[id].tipo === inimigosUsam);
+  const valor = (id: IdPeca) => PECAS[id].defesaPorCopia * heroi.pecas[id]!;
+  const melhor = servem.sort((a, b) => valor(b) - valor(a))[0];
+  return melhor !== undefined && vestir(heroi, melhor);
+}
+
+export function vestir(heroi: Heroi, peca: IdPeca): boolean {
+  if (!heroi.cabecaAberta || !heroi.pecas[peca] || heroi.cabeca === peca) return false;
+  heroi.cabeca = peca;
+  return true;
+}
+
+/** Abre mais um espaço e já põe nele a melhor arma que estava guardada. */
+export function abrirEspaco(mundo: Mundo): void {
+  const { heroi } = mundo;
+  heroi.espacos.push(espacoCom(null));
+  const guardadas = (Object.keys(heroi.armas) as IdArma[])
+    .filter((id) => !heroi.espacos.some((e) => e.arma === id))
+    .sort((a, b) => forcaAqui(mundo, b) - forcaAqui(mundo, a));
+  if (guardadas[0]) equipar(heroi, guardadas[0], heroi.espacos.length - 1);
 }
 
 /** Põe a arma no espaço. Se ela já estava em outro, os dois trocam de lugar. */
@@ -133,7 +167,7 @@ export function atacarComHeroi(mundo: Mundo, dt: number, sorte: Sorte, eventos: 
     if (!alvo) return;
 
     const habilidade = habilidadeAtiva(heroi, idArma);
-    espaco.recarga = arma.recarga / (1 + espaco.ritmo.vezes * EFEITO_HABILIDADE.ritmo.porAtaque);
+    espaco.recarga = recargaDaArma(heroi, idArma) / (1 + espaco.ritmo.vezes * EFEITO_HABILIDADE.ritmo.porAtaque);
     if (habilidade === 'ritmo') {
       const { maximo, duracao } = EFEITO_HABILIDADE.ritmo;
       espaco.ritmo = { vezes: Math.min(maximo, espaco.ritmo.vezes + 1), resta: duracao };
@@ -185,17 +219,20 @@ function ferirInimigo(
   const { heroi } = mundo;
   const dados = INIMIGOS[inimigo.especie];
   const { tipo } = ARMAS[idArma];
+  if (dados.desvio && sorte() < dados.desvio) {
+    eventos.push({ tipo: 'desviou', quem: 'inimigo', x: inimigo.x, y: inimigo.y });
+    return;
+  }
   const relacao = relacaoCom(inimigo.especie, tipo, regiaoAtual(mundo));
-  const critico = sorte() < CHANCE_CRITICO;
+  const critico = sorte() < CHANCE_CRITICO + bonus(heroi, 'critico');
   const habilidade = habilidadeAtiva(heroi, idArma);
-  const bonus = habilidade === 'olhoClinico' && relacao === 'fraco' ? 1 + EFEITO_HABILIDADE.olhoClinico.bonus : 1;
-  const dano = danoCausado(golpeDaArma(heroi, idArma), relacao, critico) * bonus * parte;
+  const clinico = habilidade === 'olhoClinico' && relacao === 'fraco' ? 1 + EFEITO_HABILIDADE.olhoClinico.bonus : 1;
+  const multCritico = MULT_CRITICO * (1 + bonus(heroi, 'danoCritico'));
+  const dano = danoCausado(golpeDaArma(heroi, idArma), relacao, critico, multCritico) * clinico * parte;
   heroi.golpesDados++;
   if (relacao === 'resiste') heroi.golpesResistidos++;
   if (habilidade === 'sede' && critico && sorte() < EFEITO_HABILIDADE.sede.chance) {
-    const antes = heroi.vida;
-    heroi.vida = Math.min(heroi.atributos.vida, antes + heroi.atributos.vida * EFEITO_HABILIDADE.sede.cura);
-    if (heroi.vida > antes) eventos.push({ tipo: 'curou', valor: heroi.vida - antes });
+    curar(heroi, EFEITO_HABILIDADE.sede.cura, eventos);
   }
   if (habilidade === 'tremor') inimigo.tonto = EFEITO_HABILIDADE.tremor.duracao;
 
@@ -211,31 +248,52 @@ function ferirInimigo(
     }
     return;
   }
-  derrotar(mundo, inimigo, indice, eventos);
+  derrotar(mundo, inimigo, indice, sorte, eventos);
 }
 
-function derrotar(mundo: Mundo, inimigo: Inimigo, indice: number, eventos: Evento[]): void {
+/** `parte` é a fração da vida máxima. */
+function curar(heroi: Heroi, parte: number, eventos: Evento[]): void {
+  const antes = heroi.vida;
+  heroi.vida = Math.min(vidaMaxima(heroi), antes + vidaMaxima(heroi) * parte);
+  if (heroi.vida > antes) eventos.push({ tipo: 'curou', valor: heroi.vida - antes });
+}
+
+function derrotar(mundo: Mundo, inimigo: Inimigo, indice: number, sorte: Sorte, eventos: Evento[]): void {
   const { heroi } = mundo;
   const dados = INIMIGOS[inimigo.especie];
-  const { premio, arma } = inimigo;
+  const { premio, arma, peca } = inimigo;
   inimigo.estado = 'morto';
   inimigo.golpeAvisado = null;
   inimigo.voltaEm = mundo.agora + dados.retorno;
-  eventos.push({ tipo: 'morte', inimigo: indice, x: inimigo.x, y: inimigo.y, premio, arma });
+  eventos.push({ tipo: 'morte', inimigo: indice, x: inimigo.x, y: inimigo.y, premio, arma, peca });
+  mundo.tinta += tintaDe(inimigo.especie);
 
   if (premio) {
     heroi.atributos = absorver(heroi.atributos, premio);
     // Vida nova já vem cheia: o ganho aparece na barra na mesma hora.
     if (premio.atributo === 'vida') heroi.vida += premio.valor;
   }
+  const cura = bonus(heroi, 'curaAoVencer');
+  if (cura > 0 && dados.comportamento !== 'planta') curar(heroi, cura, eventos);
+  if (inimigo.especie === 'guardaLua' && !mundo.tintaRara) {
+    mundo.tintaRara = true;
+    eventos.push({ tipo: 'tintaRara' });
+  }
+  if (inimigo.especie === 'lobo') loboVencido(mundo, sorte, eventos);
   if (dados.comportamento === 'chefe') {
     const primeiraVez = !mundo.chefesVencidos.includes(inimigo.especie);
     if (primeiraVez) {
       mundo.chefesVencidos.push(inimigo.especie);
       // O chefe da Região 1 abre o segundo espaço de arma.
       if (inimigo.especie === 'capitao') heroi.espacos.push(espacoCom(null));
+      if (inimigo.especie === 'tecela') heroi.cabecaAberta = true;
     }
     eventos.push({ tipo: 'chefeVencido', especie: inimigo.especie, primeiraVez });
   }
   if (arma) ganharCopia(heroi, arma);
+  if (peca) {
+    heroi.pecas[peca] = (heroi.pecas[peca] ?? 0) + 1;
+    // O primeiro é o que protege aqui; sem um desses, o que acabou de chegar.
+    if (!heroi.cabeca && !vestirMelhorElmo(mundo)) vestir(heroi, peca);
+  }
 }

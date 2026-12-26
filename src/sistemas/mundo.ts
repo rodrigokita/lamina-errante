@@ -8,7 +8,9 @@ import { atacarComHeroi } from './armas';
 import type { Ponto } from './espaco';
 import { prenderNoChao, salaAtual, type Evento, type Heroi, type Mundo, type Sorte } from './estado';
 import { atualizarInimigos } from './inimigos';
+import { bonus, vidaMaxima } from './livro';
 import { entrarNaSala, verPassagens } from './mapa';
+import { verPessoas } from './missoes';
 
 /** `direcao` tem tamanho de 0 a 1. */
 export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte): Evento[] {
@@ -28,6 +30,7 @@ export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte
     regenerar(heroi, dt);
     atacarComHeroi(mundo, dt, sorte, eventos);
     verPassagens(mundo, sorte, eventos);
+    verPessoas(mundo, sorte, eventos);
   }
   atualizarInimigos(mundo, dt, sorte, eventos);
   return eventos;
@@ -40,7 +43,7 @@ export function renascer(mundo: Mundo, sorte: Sorte, eventos: Evento[]): void {
   heroi.x = santuario.x;
   heroi.y = santuario.y;
   heroi.lado = 1;
-  heroi.vida = heroi.atributos.vida;
+  heroi.vida = vidaMaxima(heroi);
   heroi.caido = 0;
   for (const espaco of heroi.espacos) espaco.recarga = 0;
   heroi.golpesParado = 0;
@@ -54,8 +57,9 @@ function moverHeroi(mundo: Mundo, direcao: Ponto, dt: number): void {
   const { heroi } = mundo;
   heroi.andando = direcao.x !== 0 || direcao.y !== 0;
   if (!heroi.andando) return;
-  heroi.x += direcao.x * HEROI.velocidade * dt;
-  heroi.y += (direcao.y / PESO_VERTICAL) * HEROI.velocidade * dt;
+  const passo = HEROI.velocidade * (1 + bonus(heroi, 'andar')) * dt;
+  heroi.x += direcao.x * passo;
+  heroi.y += (direcao.y / PESO_VERTICAL) * passo;
   prenderNoChao(heroi, salaAtual(mundo));
   if (Math.abs(direcao.x) > 0.1) heroi.lado = direcao.x > 0 ? 1 : -1;
 }
@@ -64,6 +68,6 @@ function regenerar(heroi: Heroi, dt: number): void {
   heroi.tempoRegeneracao += dt;
   while (heroi.tempoRegeneracao >= INTERVALO_REGENERACAO) {
     heroi.tempoRegeneracao -= INTERVALO_REGENERACAO;
-    heroi.vida = Math.min(heroi.atributos.vida, heroi.vida + heroi.atributos.regeneracao);
+    heroi.vida = Math.min(vidaMaxima(heroi), heroi.vida + heroi.atributos.regeneracao * (1 + bonus(heroi, 'regeneracao')));
   }
 }

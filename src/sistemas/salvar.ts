@@ -2,12 +2,16 @@
 import { ARMAS, ESPACOS_DE_ARMA, EVOLUCAO, type IdArma } from '../dados/armas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
 import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
-import { ORDEM_SALAS, santuarioDe, type IdSala } from '../dados/regioes';
+import { ORDEM_SALAS, SALAS_DOS_LOBOS, santuarioDe, TOTAL_DE_LOBOS, type IdSala } from '../dados/regioes';
+import { CAMINHOS, type IdCaminho } from '../dados/livro';
+import { PECAS, type IdPeca } from '../dados/pecas';
 import type { Atributos, PorTipo } from '../dados/tipos';
+import { vidaMaxima } from './livro';
+import { porLobo } from './missoes';
 import { criarMundo, espacoCom, prenderNoChao, salaAtual, type Mundo, type Sorte } from './estado';
 
-/** A versão 1 não tinha estrelas nem espaços presos. */
-export const VERSAO = 2;
+/** A versão 1 não tinha estrelas nem espaços presos; a 2, missões, livro e elmos. */
+export const VERSAO = 3;
 const PREFIXO = 'LAMINA';
 
 export interface Salvamento {
@@ -30,6 +34,14 @@ export interface Salvamento {
   salasVisitadas: IdSala[];
   /** Quem está morto e quando volta. */
   mortos: Record<string, number>;
+  lobos: Mundo['lobos'];
+  tinta: number;
+  tintaRara: boolean;
+  livro: Mundo['livro'];
+  tecnicas: Record<IdCaminho, number>;
+  pecas: Partial<Record<IdPeca, number>>;
+  cabeca: IdPeca | null;
+  cabecaAberta: boolean;
 }
 
 export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
@@ -38,7 +50,7 @@ export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
   const santuario = santuarioDe(mundo.sala);
   const mortos: Record<string, number> = {};
   for (const inimigo of Object.values(mundo.inimigos).flat()) {
-    if (inimigo.estado === 'morto') mortos[inimigo.id] = inimigo.voltaEm;
+    if (inimigo.estado === 'morto' && inimigo.especie !== 'lobo') mortos[inimigo.id] = inimigo.voltaEm;
   }
   return {
     versao: VERSAO,
@@ -49,7 +61,7 @@ export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
     sala: caido ? santuario.sala : mundo.sala,
     x: caido ? santuario.x : heroi.x,
     y: caido ? santuario.y : heroi.y,
-    vida: caido ? heroi.atributos.vida : heroi.vida,
+    vida: caido ? vidaMaxima(heroi) : heroi.vida,
     atributos: structuredClone(heroi.atributos),
     armas: { ...heroi.armas },
     espacos: heroi.espacos.map((e) => e.arma),
@@ -58,6 +70,14 @@ export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
     chefesVencidos: [...mundo.chefesVencidos],
     salasVisitadas: [...mundo.salasVisitadas],
     mortos,
+    lobos: { ...mundo.lobos },
+    tinta: mundo.tinta,
+    tintaRara: mundo.tintaRara,
+    livro: mundo.livro,
+    tecnicas: { ...heroi.tecnicas },
+    pecas: { ...heroi.pecas },
+    cabeca: heroi.cabeca,
+    cabecaAberta: heroi.cabecaAberta,
   };
 }
 
@@ -72,7 +92,16 @@ export function restaurar(salvo: Salvamento, agora: number, sorte: Sorte): Mundo
   heroi.y = salvo.y;
   prenderNoChao(heroi, salaAtual(mundo));
   heroi.atributos = structuredClone(salvo.atributos);
-  heroi.vida = Math.min(salvo.vida, salvo.atributos.vida);
+  heroi.tecnicas = { ...salvo.tecnicas };
+  heroi.vida = Math.min(salvo.vida, vidaMaxima(heroi));
+  heroi.pecas = { ...salvo.pecas };
+  heroi.cabeca = salvo.cabeca;
+  heroi.cabecaAberta = salvo.cabecaAberta;
+  mundo.lobos = { ...salvo.lobos };
+  mundo.tinta = salvo.tinta;
+  mundo.tintaRara = salvo.tintaRara;
+  mundo.livro = salvo.livro;
+  porLobo(mundo, sorte);
   heroi.armas = { ...salvo.armas };
   heroi.estrelas = { ...salvo.estrelas };
   heroi.espacos = salvo.espacos.map((arma, i) => espacoCom(arma, salvo.fixos[i]));
@@ -89,7 +118,7 @@ export function restaurar(salvo: Salvamento, agora: number, sorte: Sorte): Mundo
 /** Confere tudo antes de aceitar. Devolve nulo se o progresso não servir. */
 export function conferir(bruto: unknown): Salvamento | null {
   if (!objeto(bruto)) return null;
-  if (bruto.versao !== 1 && bruto.versao !== VERSAO) return null;
+  if (bruto.versao !== 1 && bruto.versao !== 2 && bruto.versao !== VERSAO) return null;
 
   const atributos = lerAtributos(bruto.atributos);
   const { armas, espacos, sala, mortos } = bruto;
@@ -114,6 +143,20 @@ export function conferir(bruto: unknown): Salvamento | null {
     }
   }
   const fixos = lista(bruto.fixos);
+  const chefesVencidos = lista(bruto.chefesVencidos).filter(ehInimigo);
+
+  const pecas: Salvamento['pecas'] = {};
+  if (objeto(bruto.pecas)) {
+    for (const [id, n] of Object.entries(bruto.pecas)) if (ehPeca(id) && positivo(n) && n >= 1) pecas[id] = Math.floor(n);
+  }
+  const cabecaAberta = chefesVencidos.includes('tecela');
+  const tecnicas = { lamina: 0, sangue: 0, vento: 0 };
+  if (objeto(bruto.tecnicas)) {
+    for (const id of Object.keys(tecnicas) as IdCaminho[]) {
+      const n = bruto.tecnicas[id];
+      if (positivo(n)) tecnicas[id] = Math.min(Math.floor(n), CAMINHOS[id].tecnicas.length);
+    }
+  }
 
   return {
     versao: VERSAO,
@@ -129,12 +172,30 @@ export function conferir(bruto: unknown): Salvamento | null {
     espacos: espacosCertos,
     estrelas,
     fixos: espacosCertos.map((arma, i) => arma !== null && fixos[i] === true),
-    chefesVencidos: lista(bruto.chefesVencidos).filter(ehInimigo),
+    chefesVencidos,
     salasVisitadas: lista(bruto.salasVisitadas).filter(ehSala),
     mortos: Object.fromEntries(
       Object.entries(mortos).filter((par): par is [string, number] => positivo(par[1])),
     ),
+    lobos: lerLobos(bruto.lobos),
+    tinta: positivo(bruto.tinta) ? bruto.tinta : 0,
+    tintaRara: bruto.tintaRara === true,
+    livro: bruto.livro === 'restaurado' || bruto.livro === 'apagado' ? bruto.livro : 'desconhecido',
+    tecnicas,
+    pecas,
+    cabeca: cabecaAberta && ehPeca(bruto.cabeca) && pecas[bruto.cabeca] ? bruto.cabeca : null,
+    cabecaAberta,
   };
+}
+
+/** Uma caçada ativa sem lobo à solta não teria como acabar: nesse caso volta ao começo. */
+function lerLobos(bruto: unknown): Mundo['lobos'] {
+  const nova: Mundo['lobos'] = { estado: 'nova', vencidos: 0, sala: null };
+  if (!objeto(bruto) || !positivo(bruto.vencidos)) return nova;
+  const { estado, vencidos, sala } = bruto;
+  if (estado === 'pronta' || estado === 'feita') return { estado, vencidos: TOTAL_DE_LOBOS, sala: null };
+  if (estado !== 'ativa' || !ehSala(sala) || !SALAS_DOS_LOBOS.includes(sala) || vencidos >= TOTAL_DE_LOBOS) return nova;
+  return { estado, vencidos: Math.floor(vencidos), sala };
 }
 
 /** Texto para copiar e colar em outro aparelho. */
@@ -182,4 +243,5 @@ const positivo = (v: unknown): v is number => typeof v === 'number' && Number.is
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const ehSala = (v: unknown): v is IdSala => ORDEM_SALAS.includes(v as IdSala);
 const ehArma = (v: unknown): v is IdArma => typeof v === 'string' && Object.hasOwn(ARMAS, v);
+const ehPeca = (v: unknown): v is IdPeca => typeof v === 'string' && Object.hasOwn(PECAS, v);
 const ehInimigo = (v: unknown): v is IdInimigo => typeof v === 'string' && Object.hasOwn(INIMIGOS, v);

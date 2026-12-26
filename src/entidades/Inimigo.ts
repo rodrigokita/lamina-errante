@@ -19,8 +19,18 @@ const ARMA_NA_MAO: Partial<Record<IdInimigo, string>> = {
   batedor: 'arma_lanca',
   couracado: 'arma_couracado',
   brejeiro: 'arma_brejeiro',
+  arqueiro: 'arma_arco',
+  sentinela: 'arma_lanca',
+  sentinelaArmada: 'arma_lanca',
+  monge: 'arma_monge',
+  guardiao: 'arma_guardiao',
+  vulto: 'arma_vulto',
+  vultoArmado: 'arma_vulto',
+  maceiro: 'arma_maceiro',
+  guardaLua: 'arma_guardaLua',
+  tecela: 'arma_tecela',
 };
-const USA_LANCA: IdInimigo[] = ['lanceiro', 'batedor', 'brejeiro'];
+const USA_LANCA: IdInimigo[] = ['lanceiro', 'batedor', 'brejeiro', 'sentinela', 'sentinelaArmada'];
 
 /** O aviso já foi a preparação: aqui a lâmina só desce. */
 function poseAoGolpear({ especie, tempo }: DadosInimigo): number {
@@ -43,7 +53,7 @@ export class Inimigo extends Boneco {
     this.lanca = USA_LANCA.includes(dados.especie);
     if (luta) {
       const chefe = INIMIGOS[dados.especie].comportamento === 'chefe';
-      this.arma = cena.add.image(0, 0, ARMA_NA_MAO[dados.especie] ?? 'arma_inimigo');
+      if (dados.especie !== 'lobo') this.arma = cena.add.image(0, 0, ARMA_NA_MAO[dados.especie] ?? 'arma_inimigo');
       this.duracaoSumir = chefe ? DURACAO_SUMIR_CHEFE : DURACAO_SUMIR;
     } else {
       this.duracaoSumir = DURACAO_SUMIR_PLANTA;
@@ -53,7 +63,7 @@ export class Inimigo extends Boneco {
   }
 
   override silhueta(): void {
-    if (this.arma) super.silhueta(this.arma);
+    super.silhueta(...(this.arma ? [this.arma] : []));
   }
 
   destruir(): void {
@@ -71,7 +81,7 @@ export class Inimigo extends Boneco {
     const opacidade = morto ? Math.min(1, Math.max(0, (this.duracaoSumir - this.sumindo) / DURACAO_SUMIR_PLANTA)) : 1;
     this.corpo.setVisible(visivel).setAlpha(opacidade);
     this.sombra.setVisible(visivel).setScale(INIMIGOS[dados.especie].altura > 60 ? 2 : INIMIGOS[dados.especie].altura >= 50 ? 1.25 : 1);
-    if (!this.arma) return;
+    if (INIMIGOS[dados.especie].comportamento === 'planta') return;
 
     const quadro = this.quadro(dados);
     this.corpo.setTexture(quadro);
@@ -79,6 +89,7 @@ export class Inimigo extends Boneco {
     // Em descanso a lâmina aponta para trás; a lança fica em pé.
     let giro = this.lanca ? -80 : 148;
     let pega = this.lanca ? 0.42 : 0.13;
+    const comArco = dados.especie === 'arqueiro';
     let { lado } = dados;
     const g = dados.golpeAvisado;
     const mira = g ? (Math.atan2(g.ate.y - g.de.y, Math.abs(g.ate.x - g.de.x)) * 180) / Math.PI : 0;
@@ -107,13 +118,19 @@ export class Inimigo extends Boneco {
         this.corpo.y -= Math.sin(t * Math.PI) * ALTURA_DO_SALTO;
         giro = 80;
         pega = 0.3;
-      } else if (g?.jeito === 'investida') {
+      } else if (g?.jeito === 'investida' || g?.jeito === 'bote') {
         giro = mira;
         this.deixarVulto(dt);
       } else if (g?.jeito === 'estocada') {
         giro = mira;
         pega = 0.12;
       }
+    }
+    if (!this.arma) return;
+    if (comArco) {
+      // O arco fica sempre na frente do corpo e segue a mira.
+      giro = dados.estado === 'preparar' || dados.estado === 'golpear' ? mira : 25;
+      pega = 0.6;
     }
     this.arma.clearTint().setVisible(visivel && !morto).setAlpha(opacidade);
     this.segurar(this.arma, maoDaArma(quadro), giro, lado, pega);
@@ -137,6 +154,7 @@ export class Inimigo extends Boneco {
       const t = this.sumindo;
       return `${especie}_cair_${t < 0.1 ? 0 : t < 0.22 ? 1 : t < 0.4 ? 2 : t < 0.47 ? 3 : 4}`;
     }
+    if (especie === 'arqueiro' && (estado === 'preparar' || estado === 'golpear')) return 'arqueiro_atacar_2';
     // A lança é puxada na altura da cintura, não por cima da cabeça.
     if (estado === 'preparar') return `${especie}_atacar_${this.lanca && golpeAvisado?.jeito !== 'giro' ? 4 : 0}`;
     if (estado === 'golpear' && golpeAvisado && golpeAvisado.jeito !== 'pancada') return `${especie}_atacar_2`;

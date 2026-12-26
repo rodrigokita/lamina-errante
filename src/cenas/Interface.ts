@@ -2,23 +2,29 @@ import Phaser from 'phaser';
 import { ARMAS, type IdArma } from '../dados/armas';
 import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import { LENTO } from '../dados/balanceamento';
-import { DICA_DO_CHEFE, DICAS, TEXTOS, VITORIA } from '../dados/textos';
+import { PECAS, type IdPeca } from '../dados/pecas';
+import { TOTAL_DE_LOBOS } from '../dados/regioes';
+import { CONVERSAS, DICA_DO_CHEFE, DICAS, TEXTOS, VITORIA } from '../dados/textos';
 import { podeEvoluir, copiasParaEvoluir } from '../sistemas/armas';
 import { relacoesDe } from '../sistemas/combate';
 import { inimigosAqui, regiaoAtual, type Evento, type Inimigo } from '../sistemas/estado';
+import { vidaMaxima } from '../sistemas/livro';
 import { bandeiras } from '../sistemas/mapa';
+import type { Assunto } from '../sistemas/missoes';
 import { formatar } from '../sistemas/numeros';
 import { Barra, COR_RELACAO, criarTexto, escrever, seloDaRelacao } from '../ui/Barra';
-import { abrirBolsa } from '../ui/Bolsa';
+import { abrirBolsa, type Aba } from '../ui/Bolsa';
 import { BarraEspacos } from '../ui/BarraEspacos';
 import { abrirConfiguracoes } from '../ui/Configuracoes';
 import { RAIO_CONTROLE } from '../ui/controle';
 import { abrirModal, avisar, botao, criar, formatarTempo, telas } from '../ui/dom';
+import { mostrarFalas } from '../ui/Dialogo';
 import { Flutuantes } from '../ui/Flutuantes';
 import { iconeDoPremio, ICONE_TIPO } from '../ui/icones';
 import { imagem } from '../ui/imagens';
 import { Mapa } from '../ui/Mapa';
 import { Painel } from '../ui/Painel';
+import { tocar } from '../som/som';
 import type { Jogo } from './Jogo';
 
 const DURACAO_BORDA = 0.35;
@@ -90,7 +96,7 @@ export class Interface extends Phaser.Scene {
         this.barras[i].esconder();
         return;
       }
-      const { premio, arma } = inimigo;
+      const { premio, arma, peca } = inimigo;
       this.barras[i].mostrar(
         p.x,
         p.y - 9 * d,
@@ -100,7 +106,9 @@ export class Interface extends Phaser.Scene {
           ? { icone: iconeDoPremio(premio), valor: formatar(premio.valor) }
           : arma
             ? { icone: `arma_${arma}`, valor: '' }
-            : undefined,
+            : peca
+              ? { icone: `peca_${peca}`, valor: '' }
+              : undefined,
       );
     });
     this.atualizarChefe();
@@ -111,9 +119,9 @@ export class Interface extends Phaser.Scene {
     const caido = heroi.caido > 0;
     const p = this.jogo.naTela(heroi.x, heroi.y - 40);
     if (caido) this.barraHeroi.esconder();
-    else this.barraHeroi.mostrar(p.x, p.y - 9 * d, heroi.vida, heroi.atributos.vida);
+    else this.barraHeroi.mostrar(p.x, p.y - 9 * d, heroi.vida, vidaMaxima(heroi));
 
-    this.painel.atualizar(heroi);
+    this.painel.atualizar(mundo);
     this.queda.setVisible(caido);
 
     if (heroi.andando && !this.jaAndou) {
@@ -142,8 +150,9 @@ export class Interface extends Phaser.Scene {
         break;
       }
       case 'morte': {
-        const { premio, arma } = evento;
+        const { premio, arma, peca } = evento;
         if (arma) this.anunciarCopia(arma);
+        if (peca) this.anunciarPeca(peca);
         if (!premio) break;
         // Espera os rastros de luz chegarem ao herói.
         this.time.delayedCall(420, () => {
@@ -152,6 +161,27 @@ export class Interface extends Phaser.Scene {
         });
         break;
       }
+      case 'desviou': {
+        const p = this.jogo.naTela(evento.x, evento.y - 36);
+        this.flutuantes.soltar(p.x, p.y, 'Desvio', '#8fd0ff', null, 17);
+        break;
+      }
+      case 'conversou':
+        void this.conversar(evento.assunto);
+        break;
+      case 'loboVencido':
+        avisar(
+          evento.vencidos < TOTAL_DE_LOBOS
+            ? `Lobo ${evento.vencidos} de ${TOTAL_DE_LOBOS}. O rastro segue em outra sala.`
+            : 'Os quatro lobos caíram! Volte até Kiba, na sala 3-1.',
+          5,
+        );
+        this.jogo.salvar();
+        break;
+      case 'tintaRara':
+        avisar('Tinta Rara! Leve ao Corujão, na sala 1-3.', 6);
+        this.jogo.salvar();
+        break;
       case 'curou': {
         const p = this.jogo.naTela(heroi.x, heroi.y - 40);
         this.flutuantes.soltar(p.x, p.y, `+${formatar(evento.valor)}`, '#7dff8a', 'icone_vida', 18);
@@ -176,6 +206,27 @@ export class Interface extends Phaser.Scene {
     }
   }
 
+  private async conversar(assunto: Assunto): Promise<void> {
+    await mostrarFalas(CONVERSAS[assunto]);
+    if (assunto === 'lobosPronta') {
+      this.jogo.montarArmas();
+      this.espacos.redesenhar(this.jogo.mundo.heroi);
+      tocar('evoluir');
+      avisar('Espaço Arma 3 aberto!', 4);
+    }
+    if (assunto === 'livroRestaurado') tocar('evoluir');
+    this.jogo.salvar();
+    if (assunto === 'livroRestaurado' || assunto === 'livroAberto') this.abrirBolsa('livro');
+  }
+
+  private anunciarPeca(peca: IdPeca): void {
+    const { heroi } = this.jogo.mundo;
+    this.espacos.redesenhar(heroi);
+    this.bolsa.classList.add('novidade');
+    const copias = heroi.pecas[peca]!;
+    avisar(copias === 1 ? `Elmo novo: ${PECAS[peca].nome}!` : `+1 cópia: ${PECAS[peca].nome} (x${copias})`);
+  }
+
   private dicaDoChefe(): string | undefined {
     const chefe = inimigosAqui(this.jogo.mundo).find(ehChefe);
     return chefe && DICA_DO_CHEFE[chefe.especie];
@@ -194,7 +245,7 @@ export class Interface extends Phaser.Scene {
   private mostrarVitoria(especie: IdInimigo, primeiraVez: boolean): void {
     const { mundo } = this.jogo;
     const { nome, texto } = VITORIA[especie]!;
-    const arma = inimigosAqui(mundo).find((i) => i.especie === especie)?.arma;
+    const { arma, peca } = inimigosAqui(mundo).find((i) => i.especie === especie) ?? {};
     const { caixa, fechar } = abrirModal('Vitória!');
     caixa.classList.add('vitoria');
     const premios = criar('div', 'premios');
@@ -205,6 +256,8 @@ export class Interface extends Phaser.Scene {
     };
     linha(ICONE_TIPO[INIMIGOS[especie].da ?? regiaoAtual(mundo).tipoDanoAbsorvido], `Você absorveu a força ${nome}`);
     if (arma) linha(`arma_${arma}`, `${primeiraVez ? 'Arma nova' : '+1 cópia'}: ${ARMAS[arma].nome}`);
+    if (peca) linha(`peca_${peca}`, `${primeiraVez ? 'Elmo novo' : '+1 cópia'}: ${PECAS[peca].nome}`);
+    if (primeiraVez && especie === 'tecela') linha('cadeado', 'Espaço Cabeça aberto');
     if (primeiraVez && especie === 'capitao') linha('cadeado', 'Espaço Arma 2 aberto');
     caixa.append(
       premios,
@@ -239,16 +292,9 @@ export class Interface extends Phaser.Scene {
 
   private montarBotoes(): void {
     const { jogo } = this;
-    const abrir = () => {
-      this.bolsa.classList.remove('novidade');
-      abrirBolsa(jogo.mundo, () => {
-        jogo.montarArmas();
-        this.espacos.redesenhar(jogo.mundo.heroi);
-        jogo.salvar();
-      });
-    };
+    const abrir = (aba?: Aba) => this.abrirBolsa(aba);
     this.painel = new Painel();
-    this.bolsa = botao('', abrir, 'bolsa');
+    this.bolsa = botao('', () => abrir(), 'bolsa');
     this.bolsa.append(imagem('icone_bolsa', 1.7), criar('span', 'rotulo', 'Bolsa'));
     const configurar = botao('', () => abrirConfiguracoes({
       progresso: () => jogo.progresso(),
@@ -261,7 +307,17 @@ export class Interface extends Phaser.Scene {
     telas().append(this.bolsa, configurar);
     this.espacos = new BarraEspacos(abrir);
     this.espacos.redesenhar(jogo.mundo.heroi);
-    this.mapa = new Mapa(() => jogo.mundo);
+    this.mapa = new Mapa(() => jogo.mundo, (sala) => jogo.viajar(sala));
+  }
+
+  private abrirBolsa(aba?: Aba): void {
+    const { jogo } = this;
+    this.bolsa.classList.remove('novidade');
+    abrirBolsa(jogo.mundo, () => {
+      jogo.montarArmas();
+      this.espacos.redesenhar(jogo.mundo.heroi);
+      jogo.salvar();
+    }, aba);
   }
 
   private montar(): void {

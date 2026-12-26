@@ -31,7 +31,9 @@ export function mostrarFalas(falas: Fala[], comPular = true): Promise<void> {
       const fala = falas[i];
       nome.textContent = fala.quem;
       texto.textContent = fala.texto;
-      retrato.replaceChildren(imagem(fala.retrato, fala.retrato === 'retrato_heroi' ? 3 : 2));
+      const desenho = imagem(fala.retrato, 1);
+      // Os chefes têm retrato maior: precisam de menos aumento.
+      retrato.replaceChildren(imagem(fala.retrato, desenho.width < 30 ? 3 : 2));
     };
     fundo.addEventListener('click', () => {
       i++;
