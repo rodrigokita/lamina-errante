@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { apagar, gravar } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
+import { INICIO_DO_CORTE } from '../arte/personagens';
 import { ARMAS } from '../dados/armas';
 import { PARADA_CRITICO } from '../dados/balanceamento';
 import { CHEFE, INIMIGOS } from '../dados/inimigos';
@@ -291,7 +292,16 @@ export class Jogo extends Phaser.Scene {
       .setRotation(direcao)
       .setDepth(y + 2)
       .setAlpha(0.95);
-    this.tweens.add({ targets: arco, alpha: 0, duration: 180, onComplete: () => arco.destroy() });
+    // O risco só aparece quando a lâmina desce, não na hora em que ela é erguida.
+    arco.setVisible(false);
+    this.tweens.add({
+      targets: arco,
+      alpha: 0,
+      delay: INICIO_DO_CORTE * 1000,
+      duration: 180,
+      onStart: () => arco.setVisible(true),
+      onComplete: () => arco.destroy(),
+    });
   }
 
   private mostrarRisco(x: number, y: number, direcao: number, alcance: number): void {

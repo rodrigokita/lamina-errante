@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { maoDaArma, QUADROS } from '../arte/personagens';
+import { GOLPE, maoDaArma, QUADROS } from '../arte/personagens';
 import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import type { Inimigo as DadosInimigo } from '../sistemas/estado';
 import { Boneco } from './Boneco';
@@ -8,6 +8,12 @@ const DURACAO_SUMIR = 0.25;
 
 /** Elite e chefe ainda usam as formas simples, com menos quadros. */
 const detalhado = (especie: IdInimigo) => especie === 'espadachim' || especie === 'armado';
+
+/** O aviso já foi a preparação: aqui a lâmina só desce. */
+function poseAoGolpear({ especie, tempo }: DadosInimigo): number {
+  const passou = 1 - tempo / INIMIGOS[especie].duracaoGolpe;
+  return passou < 0.25 ? 1 : passou < 0.55 ? 2 : 3;
+}
 
 /** Desenha qualquer inimigo: plantas, espadachins e chefes. */
 export class Inimigo extends Boneco {
@@ -46,29 +52,26 @@ export class Inimigo extends Boneco {
     const quadro = this.quadro(dados);
     this.corpo.setTexture(quadro);
 
-    let giro = 40;
+    let giro = detalhado(dados.especie) ? 148 : 40;
     if (dados.estado === 'preparar') {
       // Espada erguida e corpo avermelhado: é o aviso para sair de perto.
       const total = dados.golpeChefe?.preparo ?? INIMIGOS[dados.especie].preparo;
-      giro = -100 - 25 * (1 - dados.tempo / total);
+      giro = -115 - 30 * (1 - dados.tempo / total);
       this.corpo.setTint(Math.floor(this.relogio * 16) % 2 ? 0xff8a7a : 0xffffff);
+    } else if (quadro.endsWith('_atacar_3')) {
+      giro = GOLPE[3].giro;
     } else if (dados.estado === 'golpear') {
-      giro = 55;
+      giro = detalhado(dados.especie) ? GOLPE[poseAoGolpear(dados)].giro : 55;
     }
     const mao = detalhado(dados.especie)
       ? maoDaArma(quadro)
       : { x: Math.round(this.corpo.width * 0.24), y: -Math.round(INIMIGOS[dados.especie].altura * 0.35) };
-    this.arma
-      .setVisible(visivel)
-      .setAlpha(opacidade)
-      .setPosition(this.corpo.x + mao.x * dados.lado, this.corpo.y + mao.y)
-      .setOrigin(dados.lado > 0 ? 0.1 : 0.9, 0.5)
-      .setFlipX(dados.lado < 0)
-      .setAngle(giro * dados.lado)
-      .setDepth(this.corpo.depth + 0.1);
+    this.arma.setVisible(visivel).setAlpha(opacidade);
+    this.segurar(this.arma, mao, giro, dados.lado);
   }
 
-  private quadro({ especie, estado, golpeChefe, tempo }: DadosInimigo): string {
+  private quadro(dados: DadosInimigo): string {
+    const { especie, estado, golpeChefe } = dados;
     const andando = estado === 'perseguir' || estado === 'voltar';
     if (!detalhado(especie)) {
       return andando
@@ -76,13 +79,11 @@ export class Inimigo extends Boneco {
         : `${especie}_parado_${Math.floor(this.relogio * 2) % 2}`;
     }
     if (estado === 'preparar' && !golpeChefe) return `${especie}_atacar_0`;
-    if (estado === 'golpear') {
-      const t = 1 - tempo / INIMIGOS[especie].duracaoGolpe;
-      return `${especie}_atacar_${Math.min(QUADROS.atacar - 1, 1 + Math.floor(t * 4))}`;
-    }
+    if (estado === 'golpear') return `${especie}_atacar_${poseAoGolpear(dados)}`;
+    if (estado === 'descansar' && dados.tempo > INIMIGOS[especie].descanso - 0.14) return `${especie}_atacar_3`;
     if (this.ferido) return `${especie}_dano_0`;
     return andando
-      ? `${especie}_andar_${Math.floor(this.relogio * 10) % QUADROS.andar}`
-      : `${especie}_parado_${Math.floor(this.relogio * 5) % QUADROS.parado}`;
+      ? `${especie}_andar_${Math.floor(this.relogio * 7) % QUADROS.andar}`
+      : `${especie}_parado_${Math.floor(this.relogio * 3) % QUADROS.parado}`;
   }
 }

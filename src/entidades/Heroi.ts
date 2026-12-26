@@ -1,9 +1,11 @@
 import type Phaser from 'phaser';
-import { maoDaArma, QUADROS } from '../arte/personagens';
+import { DURACAO_GOLPE, GOLPE, maoDaArma, poseDoGolpe, QUADROS } from '../arte/personagens';
 import type { Heroi as DadosHeroi } from '../sistemas/estado';
 import { Boneco } from './Boneco';
 
-const DURACAO_ATAQUE = 0.22;
+/** Lâmina baixa, para trás do corpo. */
+const GIRO_PARADO = 152;
+const GIRO_CORRENDO = 172;
 
 export class Heroi extends Boneco {
   private readonly arma: Phaser.GameObjects.Image;
@@ -16,7 +18,7 @@ export class Heroi extends Boneco {
   }
 
   atacar(): void {
-    this.ataque = DURACAO_ATAQUE;
+    this.ataque = DURACAO_GOLPE;
   }
 
   atualizar(dados: DadosHeroi, dt: number): void {
@@ -33,26 +35,21 @@ export class Heroi extends Boneco {
     const naMao = dados.espacos[0].arma;
     this.arma.setVisible(!caido && naMao !== null);
     if (naMao) this.arma.setTexture(`arma_${naMao}`);
-    // Em repouso a lâmina aponta para trás e para baixo; no golpe, varre de cima para baixo.
-    const avanco = 1 - this.ataque / DURACAO_ATAQUE;
-    const giro = this.ataque > 0 ? -110 + 170 * avanco : 35;
-    const mao = maoDaArma(quadro);
-    this.arma
-      .setPosition(this.corpo.x + mao.x * dados.lado, this.corpo.y + mao.y)
-      .setOrigin(dados.lado > 0 ? 0.1 : 0.9, 0.5)
-      .setFlipX(dados.lado < 0)
-      .setAngle(giro * dados.lado)
-      .setDepth(this.corpo.depth + 0.1);
+    const giro = this.ataque > 0 ? GOLPE[this.poseGolpe()].giro : dados.andando ? GIRO_CORRENDO : GIRO_PARADO;
+    this.segurar(this.arma, maoDaArma(quadro), giro, dados.lado);
+  }
+
+  private poseGolpe(): number {
+    return poseDoGolpe(DURACAO_GOLPE - this.ataque);
   }
 
   private quadro(andando: boolean): string {
-    if (this.ferido) return `heroi_dano_${Math.floor(this.relogio * 12) % QUADROS.dano}`;
+    const passo = Math.floor(this.relogio * 11) % QUADROS.andar;
     if (this.ataque > 0) {
-      const i = Math.floor((1 - this.ataque / DURACAO_ATAQUE) * QUADROS.atacar);
-      return `heroi_atacar_${Math.min(i, QUADROS.atacar - 1)}`;
+      const golpe = this.poseGolpe();
+      return andando ? `heroi_correrAtacar_${golpe}_${passo}` : `heroi_atacar_${golpe}`;
     }
-    return andando
-      ? `heroi_andar_${Math.floor(this.relogio * 14) % QUADROS.andar}`
-      : `heroi_parado_${Math.floor(this.relogio * 6) % QUADROS.parado}`;
+    if (this.ferido) return `heroi_dano_${Math.floor(this.relogio * 12) % QUADROS.dano}`;
+    return andando ? `heroi_andar_${passo}` : `heroi_parado_${Math.floor(this.relogio * 3.5) % QUADROS.parado}`;
   }
 }

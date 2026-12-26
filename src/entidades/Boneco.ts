@@ -13,6 +13,22 @@ export class Boneco {
     this.corpo = cena.add.image(0, 0, textura).setOrigin(0.5, 1);
   }
 
+  /**
+   * Põe a lâmina na mão. Ângulo 0 aponta para a frente e 90 para o chão;
+   * passando disso ela aponta para trás e vai por trás do corpo.
+   */
+  protected segurar(arma: Phaser.GameObjects.Image, mao: { x: number; y: number }, giro: number, lado: 1 | -1): void {
+    const paraTras = Math.abs(giro) > 90;
+    arma
+      .setPosition(this.corpo.x + mao.x * lado, this.corpo.y + mao.y)
+      .setOrigin(lado > 0 ? 0.13 : 0.87, 0.5)
+      .setFlipX(lado < 0)
+      // Mantém o fio da lâmina virado para baixo.
+      .setFlipY(paraTras && giro > 0)
+      .setAngle(giro * lado)
+      .setDepth(this.corpo.depth + (paraTras ? -0.1 : 0.1));
+  }
+
   /** Verdadeiro enquanto pisca por ter levado um golpe. */
   protected get ferido(): boolean {
     return this.piscando > 0;
