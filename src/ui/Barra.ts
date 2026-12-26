@@ -40,7 +40,7 @@ export class Barra {
     if (this.icone && this.valor) this.partes.push(this.icone, this.valor);
   }
 
-  mostrar(x: number, y: number, vida: number, maxima: number, premio?: { icone: string; valor: number }): void {
+  mostrar(x: number, y: number, vida: number, maxima: number, premio?: { icone: string; valor: string }): void {
     const d = this.densidade;
     for (const parte of this.partes) parte.setVisible(true);
     this.fundo.setPosition(x, y);
@@ -48,7 +48,7 @@ export class Barra {
     // Arredonda para cima: quem está vivo nunca aparece com 0.
     escrever(this.numero, formatar(Math.ceil(vida))).setPosition(x, y);
     if (premio && this.icone && this.valor) {
-      escrever(this.valor, formatar(premio.valor));
+      escrever(this.valor, premio.valor);
       const larguraIcone = 13 * d;
       const inicio = x - (larguraIcone + this.valor.width) / 2;
       this.icone.setTexture(premio.icone).setPosition(inicio + larguraIcone / 2, y - 14 * d);

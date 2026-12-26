@@ -17,11 +17,14 @@ body {
   inset: 0;
 }
 
-#jogo {
+#coluna {
   position: absolute;
   top: 0;
   left: 50%;
   transform: translateX(-50%);
+}
+
+#jogo {
   touch-action: none;
 }
 
@@ -53,4 +56,445 @@ body {
   #deitado {
     display: flex;
   }
+}
+
+/* Telas por cima do jogo. A camada vazia deixa o toque passar para o controle. */
+#telas {
+  --topo: env(safe-area-inset-top, 0px);
+  --base: env(safe-area-inset-bottom, 0px);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #f3ead7;
+  font: 15px/1.4 system-ui, -apple-system, sans-serif;
+}
+
+#telas > * {
+  pointer-events: auto;
+}
+
+#telas button {
+  font: 600 16px/1.2 system-ui, -apple-system, sans-serif;
+  color: #f3ead7;
+  background: #7a4a34;
+  border: 2px solid #261a30;
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  touch-action: manipulation;
+}
+
+#telas button:active {
+  filter: brightness(1.25);
+}
+
+#telas button:disabled {
+  opacity: 0.55;
+}
+
+#telas button.fraco {
+  background: #4a3b46;
+}
+
+#telas button.perigo {
+  background: #8f2b30;
+}
+
+#telas button.pequeno {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
+.pixel {
+  image-rendering: pixelated;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+/* Botões durante o jogo */
+#telas .minimapa {
+  position: absolute;
+  top: calc(var(--topo) + 10px);
+  right: 10px;
+  padding: 3px 3px 1px;
+  background: #3b2a2ae0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 13px;
+}
+
+#telas .bolsa,
+#telas .configurar {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: #3b2a2ae0;
+}
+
+#telas .bolsa {
+  right: 10px;
+  top: 42%;
+  font-size: 13px;
+}
+
+#telas .bolsa.novidade::after {
+  content: '!';
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  border-radius: 50%;
+  background: #d2232a;
+}
+
+#telas .configurar {
+  left: 10px;
+  top: calc(var(--topo) + 124px);
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+
+#telas .pular {
+  position: absolute;
+  top: calc(var(--topo) + 12px);
+  right: 12px;
+  z-index: 3;
+}
+
+.espacos {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--base) + 10px);
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none !important;
+}
+
+#telas .espaco {
+  position: relative;
+  pointer-events: auto;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  overflow: hidden;
+  background: #55505f;
+}
+
+#telas .espaco:nth-child(6) {
+  margin-left: 6px;
+}
+
+#telas .espaco.fechado {
+  background: #3b344ab8;
+}
+
+.fechado .pixel {
+  opacity: 0.75;
+}
+
+.arma {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.tipo {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+}
+
+.copias {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font-size: 12px;
+  text-shadow: 0 0 2px #261a30, 0 0 2px #261a30, 0 0 3px #261a30;
+}
+
+.recarga {
+  position: absolute;
+  inset: 0;
+  background: #261a3099;
+  transform: scaleY(0);
+  transform-origin: bottom;
+}
+
+/* Recados */
+.avisos {
+  position: absolute;
+  top: 25%;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none !important;
+  z-index: 4;
+}
+
+.aviso {
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #1b1626e6;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Janelas */
+.modal {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--topo) + 12px) 12px calc(var(--base) + 12px);
+  background: #1b1626b3;
+  box-sizing: border-box;
+}
+
+.caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 3px solid #261a30;
+  border-radius: 8px;
+  background: #5a3a2c;
+}
+
+.caixa h2,
+.caixa h3,
+.caixa p {
+  margin: 0;
+}
+
+.caixa h2 {
+  font-size: 20px;
+  text-align: center;
+}
+
+.caixa textarea {
+  height: 110px;
+  padding: 8px;
+  border: 2px solid #261a30;
+  border-radius: 6px;
+  /* 16px evita o zoom automático do iPhone ao tocar no campo. */
+  font: 16px monospace;
+  word-break: break-all;
+  resize: none;
+  background: #f3ead7;
+  color: #261a30;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.erro {
+  color: #ffc9a8;
+  font-weight: 600;
+}
+
+.erro:empty {
+  display: none;
+}
+
+.rolavel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.madeira {
+  padding: 10px;
+  border-radius: 6px;
+  background: #3b2a2a;
+}
+
+.madeira small {
+  color: #cbb9a0;
+}
+
+.madeira .linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  font-weight: 600;
+}
+
+.madeira .pixel {
+  margin-right: 5px;
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #f3ead7;
+}
+
+#telas .peca {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+}
+
+#telas .peca.escolhida {
+  border-color: #ffcf5c;
+  box-shadow: 0 0 0 2px #ffcf5c;
+}
+
+.equipada {
+  position: absolute;
+  right: 3px;
+  top: 2px;
+  width: 17px;
+  line-height: 17px;
+  border-radius: 50%;
+  font-size: 12px;
+  background: #2559ab;
+}
+
+.papel {
+  padding: 12px;
+  border-radius: 6px;
+  background: #f3ead7;
+  color: #3a2a2a;
+}
+
+.papel h3 {
+  font-size: 18px;
+}
+
+.papel dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  margin: 8px 0 12px;
+}
+
+.papel dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.acoes button {
+  flex: 1;
+}
+
+.mapaGrande {
+  overflow-x: auto;
+  touch-action: pan-x;
+  border-radius: 6px;
+  background: #2b2438;
+}
+
+.mapaGrande canvas {
+  display: block;
+}
+
+.legenda {
+  font-size: 13px;
+}
+
+.premios {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #f3ead7;
+  color: #3a2a2a;
+  font-weight: 600;
+}
+
+.premios .pixel {
+  margin-right: 8px;
+  padding: 3px;
+  border-radius: 4px;
+  background: #55505f;
+}
+
+/* Conversas */
+.dialogo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 10px calc(var(--base) + 74px);
+}
+
+.balao {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  min-height: 128px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 3px solid #261a30;
+  border-radius: 8px;
+  background: #f3ead7;
+  color: #3a2a2a;
+}
+
+.retrato {
+  flex: none;
+  width: 76px;
+  height: 84px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  border-radius: 6px;
+  background: #8f7cc0;
+}
+
+.fala {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  align-items: end;
+}
+
+.fala strong,
+.fala p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.fala p {
+  font-size: 16px;
+}
+
+.seguir {
+  font-size: 13px;
+  color: #7a5a4a;
 }

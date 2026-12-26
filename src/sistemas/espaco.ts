@@ -31,6 +31,31 @@ export function dentroDoArco(
   return menor <= (meioArcoGraus * Math.PI) / 180;
 }
 
+/** Distância até o trecho de reta entre `a` e `b`. */
+export function distanciaDoTrecho(ponto: Ponto, a: Ponto, b: Ponto): number {
+  const bx = b.x - a.x;
+  const by = (b.y - a.y) * PESO_VERTICAL;
+  const px = ponto.x - a.x;
+  const py = (ponto.y - a.y) * PESO_VERTICAL;
+  const tamanho = bx * bx + by * by;
+  const t = tamanho === 0 ? 0 : limitar((px * bx + py * by) / tamanho, 0, 1);
+  return Math.hypot(px - bx * t, py - by * t);
+}
+
+export function dentroDaLinha(
+  origem: Ponto,
+  direcao: number,
+  alvo: Ponto,
+  alcance: number,
+  meiaLargura: number,
+): boolean {
+  const fim = {
+    x: origem.x + Math.cos(direcao) * alcance,
+    y: origem.y + (Math.sin(direcao) * alcance) / PESO_VERTICAL,
+  };
+  return distanciaDoTrecho(alvo, origem, fim) <= meiaLargura;
+}
+
 /** Transforma o arrasto do dedo em direção, com força de 0 a 1. */
 export function vetorDoControle(dx: number, dy: number, raio: number, zonaMorta: number): Ponto {
   const tamanho = Math.hypot(dx, dy);

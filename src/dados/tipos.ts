@@ -1,5 +1,5 @@
 export type TipoDano = 'corte' | 'perfuracao' | 'impacto';
-export type Relacao = 'fraco' | 'normal' | 'resiste';
+export type Relacao = 'fraco' | 'normal' | 'resisteLeve' | 'resiste';
 export type PorTipo = Record<TipoDano, number>;
 
 /** O que o herói já absorveu. Fica para sempre. */

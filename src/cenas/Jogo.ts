@@ -1,68 +1,169 @@
 import Phaser from 'phaser';
+import { apagar, gravar } from '../armazem';
+import { ARMAS } from '../dados/armas';
 import { PARADA_CRITICO } from '../dados/balanceamento';
-import { REGIAO_1, SALA_1_1 } from '../dados/regioes';
+import { CHEFE, INIMIGOS } from '../dados/inimigos';
+import { FALAS, TEXTOS } from '../dados/textos';
+import { ArmaFlutuante } from '../entidades/ArmaFlutuante';
 import { Heroi } from '../entidades/Heroi';
 import { Inimigo } from '../entidades/Inimigo';
 import { limitar } from '../sistemas/espaco';
-import { atualizar, criarMundo, type Evento, type Mundo } from '../sistemas/mundo';
+import { criarMundo, inimigosAqui, salaAtual, type Evento, type Mundo } from '../sistemas/estado';
+import { passagemAberta } from '../sistemas/mapa';
+import { atualizar, renascer } from '../sistemas/mundo';
+import { guardar, restaurar, type Salvamento } from '../sistemas/salvar';
 import { medirTela, type Tela } from '../tela';
+import { mostrarFalas, temConversa } from '../ui/Dialogo';
+import { avisar, temModal } from '../ui/dom';
 import { Controle } from '../ui/controle';
+import type { Partida } from './Carregar';
 import type { Interface } from './Interface';
 
 /** Depois de uma travada, o jogo não pula mais que isto de uma vez. */
 const PASSO_MAXIMO = 0.05;
+const SALVAR_A_CADA = 10;
+/** Câmera lenta ao vencer o chefe. */
+const LENTO = { duracao: 1.3, ritmo: 0.25 };
 
 export class Jogo extends Phaser.Scene {
   mundo!: Mundo;
   controle!: Controle;
   tela!: Tela;
   private heroi!: Heroi;
-  private inimigos!: Inimigo[];
+  private inimigos: Inimigo[] = [];
+  private flutuantes: (ArmaFlutuante | null)[] = [];
+  private fundo: Phaser.GameObjects.Image[] = [];
+  private passagens: Phaser.GameObjects.GameObject[] = [];
   private brilho!: Phaser.GameObjects.Image;
   private ceu!: Phaser.GameObjects.Image;
+  private perigo!: Phaser.GameObjects.Graphics;
   private congelado = 0;
+  private lento = 0;
+  private proximoSalvar = SALVAR_A_CADA;
+  private podeSalvar = true;
+  private avisouFalha = false;
 
   constructor() {
     super('Jogo');
   }
 
-  create(): void {
-    this.mundo = criarMundo(REGIAO_1, SALA_1_1, Math.random);
+  create(partida: Partida): void {
+    const agora = Date.now() / 1000;
+    this.podeSalvar = partida.podeSalvar;
+    this.mundo = partida.salvo ? restaurar(partida.salvo, agora, Math.random) : criarMundo(agora, Math.random);
     this.controle = new Controle(document.getElementById('jogo')!);
-    this.criarCenario();
-    this.heroi = new Heroi(this, this.mundo.heroi);
-    this.inimigos = this.mundo.inimigos.map((dados) => new Inimigo(this, dados));
 
-    this.cameras.main.setOrigin(0, 0).setRoundPixels(true);
+    this.cameras.main.setOrigin(0, 0).setRoundPixels(true).setBackgroundColor('#8f86c9');
+    this.ceu = this.add.image(-1, 0, 'fundo_ceu').setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
+    this.perigo = this.add.graphics().setDepth(-5);
+    this.heroi = new Heroi(this);
+    this.montarSala();
+    this.montarArmas();
     this.medir();
     this.scale.on('resize', () => this.medir());
     this.scene.launch('Interface');
+
+    const aoSair = () => {
+      if (document.visibilityState === 'hidden') this.salvar();
+    };
+    document.addEventListener('visibilitychange', aoSair);
+    window.addEventListener('pagehide', () => this.salvar());
+    // Pede ao navegador para não apagar o progresso quando faltar espaço.
+    void navigator.storage?.persist?.().catch(() => false);
+
+    if (partida.acabouDeAcordar) {
+      this.salvar();
+      void mostrarFalas(FALAS.acordar);
+    }
   }
 
   update(tempo: number, delta: number): void {
-    const dt = Math.min(delta / 1000, PASSO_MAXIMO);
+    let dt = Math.min(delta / 1000, PASSO_MAXIMO);
     let eventos: Evento[] = [];
-    if (this.congelado > 0) {
+    const pausado = temModal() || temConversa();
+    if (pausado) {
+      this.controle.soltarDedo();
+      dt = 0;
+    } else if (this.congelado > 0) {
       this.congelado -= dt;
     } else {
+      if (this.lento > 0) {
+        this.lento -= dt;
+        dt *= LENTO.ritmo;
+      }
+      // O relógio é o de verdade: o retorno conta com o jogo fechado ou em segundo plano.
+      this.mundo.agora = Date.now() / 1000 - dt;
       eventos = atualizar(this.mundo, this.controle.direcao(), dt, Math.random);
+      this.proximoSalvar -= dt;
+      if (this.proximoSalvar <= 0) this.salvar();
     }
 
     for (const evento of eventos) this.mostrar(evento);
     this.heroi.atualizar(this.mundo.heroi, dt);
-    this.mundo.inimigos.forEach((dados, i) => this.inimigos[i].atualizar(dados, dt));
+    for (const arma of this.flutuantes) arma?.atualizar(this.mundo.heroi, dt);
+    inimigosAqui(this.mundo).forEach((dados, i) => this.inimigos[i].atualizar(dados, dt));
+    this.desenharPerigo();
     this.seguirHeroi();
     this.brilho.x = Math.round(Math.sin(tempo / 900) * 4);
     this.brilho.setAlpha(0.35 + Math.sin(tempo / 700) * 0.15);
 
     const ui = this.scene.get('Interface') as Interface;
-    if (ui.pronta) ui.sincronizar(eventos, dt);
+    if (ui.pronta) ui.sincronizar(eventos, dt, tempo);
   }
 
   /** Posição do mundo em pixels reais da tela. */
   naTela(x: number, y: number): { x: number; y: number } {
     const { scrollX, scrollY } = this.cameras.main;
     return { x: (x - scrollX) * this.tela.escala, y: (y - scrollY) * this.tela.escala };
+  }
+
+  progresso(): Salvamento {
+    return guardar(this.mundo, true);
+  }
+
+  salvar(): void {
+    this.proximoSalvar = SALVAR_A_CADA;
+    if (!this.podeSalvar) return;
+    gravar(this.progresso()).catch(() => {
+      if (!this.avisouFalha) avisar(TEXTOS.semSalvar, 6);
+      this.avisouFalha = true;
+    });
+  }
+
+  async trocarProgresso(salvo: Salvamento): Promise<void> {
+    await this.recarregarCom(() => gravar(salvo));
+  }
+
+  async recomecar(): Promise<void> {
+    await this.recarregarCom(apagar);
+  }
+
+  destravar(): void {
+    const eventos: Evento[] = [];
+    renascer(this.mundo, Math.random, eventos);
+    for (const evento of eventos) this.mostrar(evento);
+    (this.scene.get('Interface') as Interface).trocarSala();
+  }
+
+  /** Chamar quando mudar o que está equipado. */
+  montarArmas(): void {
+    for (const arma of this.flutuantes) arma?.destruir();
+    this.flutuantes = this.mundo.heroi.espacos.map(({ arma }, i) =>
+      i > 0 && arma ? new ArmaFlutuante(this, arma, i) : null,
+    );
+  }
+
+  private async recarregarCom(acao: () => Promise<void>): Promise<void> {
+    // Sem isto, o salvamento ao fechar a página gravaria por cima do novo.
+    const antes = this.podeSalvar;
+    this.podeSalvar = false;
+    try {
+      await acao();
+    } catch (erro) {
+      this.podeSalvar = antes;
+      throw erro;
+    }
+    location.reload();
   }
 
   private medir(): void {
@@ -73,34 +174,86 @@ export class Jogo extends Phaser.Scene {
   }
 
   private seguirHeroi(): void {
-    const { heroi, sala } = this.mundo;
+    const { heroi } = this.mundo;
+    const sala = salaAtual(this.mundo);
     const largura = this.tela.largura / this.tela.escala;
     const altura = this.tela.altura / this.tela.escala;
-    // O herói fica um pouco acima do meio, porque o dedo cobre a parte de baixo.
     const x = limitar(Math.round(heroi.x - largura / 2), 0, Math.max(0, Math.floor(sala.largura - largura)));
     const sobra = Math.floor(sala.altura - altura);
     const y = limitar(Math.round(heroi.y - altura * 0.5), Math.min(0, sobra), Math.max(0, sobra));
     this.cameras.main.setScroll(x, sobra < 0 ? sobra : y);
   }
 
-  private criarCenario(): void {
-    const { sala } = this.mundo;
-    const horizonte = sala.chaoTopo - 12;
-    this.cameras.main.setBackgroundColor('#8f86c9');
-    this.ceu = this.add.image(-1, 0, 'fundo_ceu').setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
-    this.add.image(0, 0, 'fundo_montanhas').setOrigin(0).setScrollFactor(0.1, 1).setDepth(-9);
-    this.add.image(0, 0, 'fundo_arvores').setOrigin(0).setScrollFactor(0.4, 1).setDepth(-8);
-    this.add.image(0, horizonte, 'chao').setOrigin(0).setDepth(-7);
-    this.brilho = this.add.image(0, sala.chaoBase + 24, 'agua_brilho').setOrigin(0).setDepth(-6);
-    const { x, y } = sala.santuario;
-    this.add.image(x, y - 14, 'santuario').setOrigin(0.5, 1).setDepth(y - 14);
+  private montarSala(): void {
+    for (const peca of this.fundo) peca.destroy();
+    for (const inimigo of this.inimigos) inimigo.destruir();
+    const id = this.mundo.sala;
+    const sala = salaAtual(this.mundo);
+    const por = (nome: string, y: number, movimento: number, camada: number) =>
+      this.add.image(0, y, `${nome}_${id}`).setOrigin(0).setScrollFactor(movimento, 1).setDepth(camada);
+    this.brilho = por('agua_brilho', sala.chaoBase + 24, 1, -6);
+    this.fundo = [
+      por('fundo_montanhas', 0, 0.1, -9),
+      por('fundo_arvores', 0, 0.4, -8),
+      por('chao', sala.chaoTopo - 12, 1, -7),
+      this.brilho,
+    ];
+    if (sala.santuario) {
+      const { x, y } = sala.santuario;
+      this.fundo.push(this.add.image(x, y - 14, 'santuario').setOrigin(0.5, 1).setDepth(y - 14));
+    }
+    this.inimigos = inimigosAqui(this.mundo).map((dados) => new Inimigo(this, dados));
+    this.montarPassagens();
+  }
+
+  private montarPassagens(): void {
+    for (const peca of this.passagens) peca.destroy();
+    this.passagens = [];
+    for (const passagem of salaAtual(this.mundo).passagens) {
+      const { x, y } = passagem;
+      const aberta = passagemAberta(this.mundo, passagem);
+      this.passagens.push(
+        this.add.rectangle(x, y, 26, 56, aberta ? 0xffe9b0 : 0x1b1626, aberta ? 0.45 : 0.55).setDepth(-4),
+      );
+      for (const lado of [-32, 32]) {
+        this.passagens.push(
+          this.add.image(x, y + lado, aberta ? 'lampiao' : 'lampiao_apagado').setOrigin(0.5, 1).setDepth(y + lado),
+        );
+      }
+      if (!aberta) this.passagens.push(this.add.image(x, y - 6, 'cadeado').setDepth(y));
+    }
+  }
+
+  /** Área vermelha no chão: vai enchendo até o golpe do chefe sair. */
+  private desenharPerigo(): void {
+    this.perigo.clear();
+    for (const inimigo of inimigosAqui(this.mundo)) {
+      const g = inimigo.golpeChefe;
+      if (!g || inimigo.estado !== 'preparar') continue;
+      const cheio = 1 - inimigo.tempo / g.preparo;
+      if (g.jeito === 'giro') {
+        const d = INIMIGOS[inimigo.especie].alcanceGolpe * 2;
+        this.perigo.fillStyle(0xd2232a, 0.25).fillEllipse(g.de.x, g.de.y, d, d / 1.5, 40);
+        this.perigo.lineStyle(2, 0xff5a52, 0.9).strokeEllipse(g.de.x, g.de.y, d, d / 1.5, 40);
+        this.perigo.fillStyle(0xd2232a, 0.35).fillEllipse(g.de.x, g.de.y, d * cheio, (d / 1.5) * cheio, 40);
+      } else {
+        const { de, ate } = g;
+        const grossura = CHEFE.investidaLargura * 1.7;
+        this.perigo.lineStyle(grossura, 0xd2232a, 0.28).lineBetween(de.x, de.y, ate.x, ate.y);
+        this.perigo
+          .lineStyle(grossura, 0xd2232a, 0.38)
+          .lineBetween(de.x, de.y, de.x + (ate.x - de.x) * cheio, de.y + (ate.y - de.y) * cheio);
+      }
+    }
   }
 
   private mostrar(evento: Evento): void {
     switch (evento.tipo) {
       case 'ataque':
-        this.heroi.atacar();
-        this.mostrarArco(evento.x, evento.y, evento.angulo);
+        if (evento.espaco === 0) this.heroi.atacar();
+        else this.flutuantes[evento.espaco]?.atacar(evento.angulo, ARMAS[evento.arma].alcance);
+        if (ARMAS[evento.arma].forma.jeito === 'arco') this.mostrarArco(evento.x, evento.y, evento.angulo);
+        else this.mostrarRisco(evento.x, evento.y, evento.angulo, ARMAS[evento.arma].alcance);
         break;
       case 'golpe':
         this.inimigos[evento.inimigo].piscar();
@@ -108,10 +261,25 @@ export class Jogo extends Phaser.Scene {
         if (evento.critico) this.congelado = PARADA_CRITICO;
         break;
       case 'morte':
-        this.soltarLuzes(evento.x, evento.y - 18);
+        this.soltarLuzes(evento.x, evento.y - 18, evento.premio ? 0xffffff : 0xffcf5c);
+        if (evento.arma) this.salvar();
+        break;
+      case 'chefeVencido':
+        this.lento = LENTO.duracao;
+        this.soltarFaiscas(this.mundo.heroi.x, this.mundo.heroi.y - 30, 16);
+        this.montarArmas();
+        this.montarPassagens();
+        this.salvar();
         break;
       case 'heroiFerido':
         if (evento.dano > 0) this.heroi.piscar();
+        break;
+      case 'mudouSala':
+        this.montarSala();
+        this.seguirHeroi();
+        this.cameras.main.fadeIn(220, 27, 22, 38);
+        this.salvar();
+        if (evento.sala === '1-4' && evento.primeiraVez) void mostrarFalas(FALAS.chefe);
         break;
     }
   }
@@ -124,6 +292,16 @@ export class Jogo extends Phaser.Scene {
       .setDepth(y + 2)
       .setAlpha(0.95);
     this.tweens.add({ targets: arco, alpha: 0, duration: 180, onComplete: () => arco.destroy() });
+  }
+
+  private mostrarRisco(x: number, y: number, direcao: number, alcance: number): void {
+    const risco = this.add
+      .rectangle(x, y - 16, alcance, 4, 0xffffff)
+      .setOrigin(0, 0.5)
+      .setRotation(Math.atan2(Math.sin(direcao) * 0.67, Math.cos(direcao)))
+      .setDepth(y + 2)
+      .setAlpha(0.9);
+    this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, duration: 200, onComplete: () => risco.destroy() });
   }
 
   private soltarFaiscas(x: number, y: number, quantas: number): void {
@@ -144,9 +322,9 @@ export class Jogo extends Phaser.Scene {
   }
 
   /** Rastros de luz que saem do inimigo e perseguem o herói, mesmo andando. */
-  private soltarLuzes(x: number, y: number): void {
+  private soltarLuzes(x: number, y: number, cor: number): void {
     for (let i = 0; i < 6; i++) {
-      const luz = this.add.image(x, y, 'luz').setDepth(901);
+      const luz = this.add.image(x, y, 'luz').setDepth(901).setTint(cor);
       const curvaX = x + (Math.random() - 0.5) * 60;
       const curvaY = y - 10 - Math.random() * 30;
       const voo = { t: 0 };
@@ -157,12 +335,10 @@ export class Jogo extends Phaser.Scene {
         ease: 'Sine.in',
         onUpdate: () => {
           const { t } = voo;
-          const fimX = this.mundo.heroi.x;
-          const fimY = this.mundo.heroi.y - 18;
           const r = 1 - t;
           luz.setPosition(
-            r * r * x + 2 * r * t * curvaX + t * t * fimX,
-            r * r * y + 2 * r * t * curvaY + t * t * fimY,
+            r * r * x + 2 * r * t * curvaX + t * t * this.mundo.heroi.x,
+            r * r * y + 2 * r * t * curvaY + t * t * (this.mundo.heroi.y - 18),
           );
           luz.setScale(1 - t * 0.5);
         },

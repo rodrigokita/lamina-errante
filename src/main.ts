@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Carregar } from './cenas/Carregar';
+import { Introducao } from './cenas/Introducao';
 import { Interface } from './cenas/Interface';
 import { Jogo } from './cenas/Jogo';
 import { medirTela } from './tela';
@@ -20,7 +21,7 @@ const jogo = new Phaser.Game({
   // O toque é tratado em ui/controle.ts; o som chega na Fase 3.
   input: { mouse: false, touch: false, keyboard: false },
   audio: { noAudio: true },
-  scene: [Carregar, Jogo, Interface],
+  scene: [Carregar, Introducao, Jogo, Interface],
 });
 
 // A barra do navegador aparece e some, então a altura muda durante o jogo.
@@ -38,8 +39,16 @@ window.addEventListener('resize', reajustar);
 window.visualViewport?.addEventListener('resize', reajustar);
 
 // Impede o navegador de rolar, dar zoom ou voltar a página no meio da luta.
-for (const evento of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu']) {
+// As telas em HTML (bolsa, mapa) ficam de fora: lá o toque precisa funcionar normal.
+const area = document.getElementById('jogo')!;
+for (const evento of ['touchstart', 'touchmove']) {
+  area.addEventListener(evento, (e) => e.preventDefault(), { passive: false });
+}
+for (const evento of ['gesturestart', 'dblclick']) {
   document.addEventListener(evento, (e) => e.preventDefault(), { passive: false });
 }
+document.addEventListener('contextmenu', (e) => {
+  if (!(e.target instanceof HTMLTextAreaElement)) e.preventDefault();
+});
 
 if (import.meta.env.DEV) Object.assign(window, { jogo });

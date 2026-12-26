@@ -84,7 +84,8 @@ export class Controle {
     this.toque = { centro, dedo };
   }
 
-  private soltarDedo(): void {
+  /** Usado também quando uma janela abre no meio de um arrasto. */
+  soltarDedo(): void {
     this.idDedo = null;
     this.toque = null;
   }

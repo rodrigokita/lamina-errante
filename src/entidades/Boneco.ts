@@ -13,6 +13,11 @@ export class Boneco {
     this.corpo = cena.add.image(0, 0, textura).setOrigin(0.5, 1);
   }
 
+  destruir(): void {
+    this.corpo.destroy();
+    this.sombra.destroy();
+  }
+
   piscar(): void {
     this.piscando = DURACAO_PISCAR;
   }

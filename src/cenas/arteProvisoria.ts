@@ -3,7 +3,7 @@
  * O resto do jogo só conhece os nomes: na Fase 3 a arte entra com os mesmos nomes.
  */
 import type Phaser from 'phaser';
-import type { DadosSala } from '../dados/regioes';
+import type { DadosSala, IdSala } from '../dados/regioes';
 
 type Pintar = (x: number, y: number, largura: number, altura: number, cor: string) => void;
 
@@ -91,16 +91,22 @@ function heroi(cena: Phaser.Scene, nome: string, passo: [number, number], cachec
   }, true);
 }
 
-function espadachim(cena: Phaser.Scene, nome: string, passo: [number, number]): void {
+interface Roupa {
+  escura: string;
+  clara: string;
+  faixa: string;
+}
+
+function espadachim(cena: Phaser.Scene, nome: string, passo: [number, number], roupa: Roupa): void {
   criar(cena, nome, 36, 42, (p) => {
     p(12, 32, 5, 8 - passo[0], '#5b3038');
     p(19, 32, 5, 8 - passo[1], '#6d3a42');
     p(12, 39 - passo[0], 5, 2, '#3a2a2a');
     p(19, 39 - passo[1], 5, 2, '#3a2a2a');
-    p(10, 18, 16, 15, '#93424a');
-    p(10, 18, 5, 15, '#ab535a');
-    p(10, 27, 16, 3, '#3a2a2a');
-    p(23, 20, 4, 8, '#ab535a');
+    p(10, 18, 16, 15, roupa.escura);
+    p(10, 18, 5, 15, roupa.clara);
+    p(10, 27, 16, 3, roupa.faixa);
+    p(23, 20, 4, 8, roupa.clara);
     p(24, 27, 4, 3, '#d8a883');
     p(12, 9, 13, 9, '#d8a883');
     p(12, 13, 13, 5, '#3a3344');
@@ -109,6 +115,50 @@ function espadachim(cena: Phaser.Scene, nome: string, passo: [number, number]): 
     p(6, 8, 24, 2, '#a8813f');
     p(9, 6, 18, 2, '#cda556');
     p(13, 3, 10, 3, '#e0bd6d');
+  }, true);
+}
+
+/** Guerreiro grande, de armadura. Serve ao elite, ao chefe e ao rival da introdução. */
+function guerreiro(
+  cena: Phaser.Scene,
+  nome: string,
+  passo: [number, number],
+  m: { altura: number; ombro: number; perna: number; cabeca: number; chifre: number },
+  cor: Roupa & { capa: string; elmo: string; olho: string },
+): void {
+  const largura = m.ombro + 26;
+  const meio = largura / 2;
+  const topoCabeca = 2 + m.chifre;
+  const topoCorpo = topoCabeca + m.cabeca;
+  const topoPerna = m.altura - m.perna;
+  const tronco = topoPerna - topoCorpo;
+  criar(cena, nome, largura, m.altura + 2, (p) => {
+    const e = meio - m.ombro / 2;
+    // capa
+    p(e - 4, topoCorpo + 3, m.ombro, tronco + m.perna * 0.6, cor.capa);
+    // pernas
+    const pe = Math.round(m.ombro * 0.34);
+    p(e + 3, topoPerna, pe, m.perna - passo[0], cor.escura);
+    p(e + m.ombro - pe - 3, topoPerna, pe, m.perna - passo[1], cor.clara);
+    // tronco com placas
+    p(e, topoCorpo, m.ombro, tronco, cor.escura);
+    p(e, topoCorpo, Math.round(m.ombro * 0.35), tronco, cor.clara);
+    for (let y = topoCorpo + 5; y < topoPerna - 3; y += 5) p(e + 2, y, m.ombro - 4, 1, cor.faixa);
+    p(e, topoPerna - 4, m.ombro, 4, cor.faixa);
+    // ombreiras e braço
+    p(e - 4, topoCorpo - 1, 9, 7, cor.clara);
+    p(e + m.ombro - 5, topoCorpo - 1, 9, 7, cor.escura);
+    p(e + m.ombro - 2, topoCorpo + 6, 5, Math.round(tronco * 0.5), cor.clara);
+    // cabeça e elmo
+    const c = meio - m.cabeca / 2;
+    p(c, topoCabeca, m.cabeca, m.cabeca, '#2b2230');
+    p(c - 2, topoCabeca, m.cabeca + 4, Math.round(m.cabeca * 0.45), cor.elmo);
+    p(c - 4, topoCabeca + Math.round(m.cabeca * 0.4), m.cabeca + 8, 2, cor.elmo);
+    p(meio + 1, topoCabeca + Math.round(m.cabeca * 0.62), 4, 2, cor.olho);
+    for (let i = 0; i < m.chifre; i++) {
+      p(c - 2 - i / 2, topoCabeca - i, 2, 1, '#e0bd6d');
+      p(c + m.cabeca + i / 2, topoCabeca - i, 2, 1, '#e0bd6d');
+    }
   }, true);
 }
 
@@ -135,18 +185,83 @@ function icone(cena: Phaser.Scene, nome: string, cor: string, claro: string, lin
   }, true);
 }
 
+const INIMIGOS_ANDANDO: ((cena: Phaser.Scene, quadro: string, passo: [number, number]) => void)[] = [
+  (c, q, p) => espadachim(c, `espadachim_${q}`, p, { escura: '#93424a', clara: '#ab535a', faixa: '#3a2a2a' }),
+  (c, q, p) => espadachim(c, `armado_${q}`, p, { escura: '#2f6b74', clara: '#3f8a94', faixa: '#e0bd6d' }),
+  (c, q, p) =>
+    guerreiro(c, `elite_${q}`, p, { altura: 50, ombro: 22, perna: 13, cabeca: 13, chifre: 4 }, {
+      escura: '#4d3a6b', clara: '#664f8c', faixa: '#c9a45c', capa: '#7a2f45', elmo: '#3b2c54', olho: '#ffd36b',
+    }),
+  (c, q, p) =>
+    guerreiro(c, `capitao_${q}`, p, { altura: 80, ombro: 36, perna: 21, cabeca: 19, chifre: 11 }, {
+      escura: '#5c2430', clara: '#7d3240', faixa: '#c9a45c', capa: '#2b2b40', elmo: '#3a1c26', olho: '#ff7a4d',
+    }),
+  (c, q, p) =>
+    guerreiro(c, `rubro_${q}`, p, { altura: 58, ombro: 22, perna: 17, cabeca: 14, chifre: 0 }, {
+      escura: '#23202f', clara: '#37334a', faixa: '#8f1f2b', capa: '#8f1f2b', elmo: '#16141f', olho: '#ff4040',
+    }),
+];
+
 export function criarPersonagens(cena: Phaser.Scene): void {
   PASSOS.forEach((passo, i) => {
     heroi(cena, `heroi_andar_${i}`, passo, i % 2);
-    espadachim(cena, `espadachim_andar_${i}`, passo);
+    INIMIGOS_ANDANDO.forEach((desenhar) => desenhar(cena, `andar_${i}`, passo));
   });
   heroi(cena, 'heroi_parado_0', [0, 0], 0);
   heroi(cena, 'heroi_parado_1', [0, 0], 1);
-  espadachim(cena, 'espadachim_parado_0', [0, 0]);
-  espadachim(cena, 'espadachim_parado_1', [0, 0]);
+  for (const i of [0, 1]) INIMIGOS_ANDANDO.forEach((desenhar) => desenhar(cena, `parado_${i}`, [0, 0]));
 
   espada(cena, 'arma_laminaCurvaComum', '#cfd8e6', '#ffffff', '#37334a');
   espada(cena, 'arma_inimigo', '#b9a9a4', '#e8dcd6', '#5b3038');
+  criar(cena, 'arma_espadaRetaComum', 28, 9, (p) => {
+    p(1, 4, 5, 2, '#5b3038');
+    p(6, 1, 2, 7, '#c9a45c');
+    p(8, 3, 16, 3, '#cfd8e6');
+    p(24, 4, 3, 1, '#cfd8e6');
+    p(8, 4, 16, 1, '#ffffff');
+  }, true);
+  for (const [nome, lamina, brilho] of [
+    ['arma_capitao', '#a9a3b5', '#ece8f5'],
+    ['arma_rubro', '#c8232f', '#ff8a8a'],
+  ]) {
+    criar(cena, nome, 50, 13, (p) => {
+      p(1, 6, 9, 3, '#37334a');
+      p(10, 3, 3, 8, '#c9a45c');
+      p(13, 4, 20, 5, lamina);
+      p(32, 3, 11, 5, lamina);
+      p(42, 2, 5, 3, lamina);
+      p(13, 4, 20, 1, brilho);
+      p(32, 3, 11, 1, brilho);
+    }, true);
+  }
+
+  criar(cena, 'lampiao', 14, 40, (p) => {
+    p(6, 12, 2, 26, '#4a3b46');
+    p(3, 36, 8, 3, '#6f6880');
+    p(2, 2, 10, 2, '#4a3b46');
+    p(3, 4, 8, 9, '#ffd98a');
+    p(5, 6, 4, 5, '#fff6d8');
+  }, true);
+  criar(cena, 'lampiao_apagado', 14, 40, (p) => {
+    p(6, 12, 2, 26, '#4a3b46');
+    p(3, 36, 8, 3, '#6f6880');
+    p(2, 2, 10, 2, '#4a3b46');
+    p(3, 4, 8, 9, '#4f4a63');
+  }, true);
+  criar(cena, 'cadeado', 15, 17, (p) => {
+    p(4, 1, 7, 2, '#b9a9a4');
+    p(3, 2, 2, 6, '#b9a9a4');
+    p(10, 2, 2, 6, '#b9a9a4');
+    p(1, 7, 13, 9, '#c9a45c');
+    p(1, 7, 13, 2, '#e8cd8c');
+    p(7, 10, 2, 4, '#4a3b46');
+  }, true);
+  criar(cena, 'bandeira', 15, 26, (p) => {
+    p(2, 1, 2, 24, '#6b4a36');
+    p(4, 2, 10, 9, '#b8323a');
+    p(4, 2, 10, 2, '#d9575a');
+    p(7, 5, 3, 3, '#f3ead7');
+  }, true);
 
   criar(cena, 'planta', 26, 24, (p) => {
     p(12, 10, 2, 13, '#4f8a4a');
@@ -229,27 +344,28 @@ function acaso(semente: number): () => number {
   };
 }
 
-export function criarCenario(cena: Phaser.Scene, sala: DadosSala): void {
+/** Cada sala tem o próprio desenho: 'chao_1-1', 'chao_1-2'... */
+export function criarCenario(cena: Phaser.Scene, id: IdSala, sala: DadosSala, semente: number): void {
   const { largura, altura, chaoTopo, chaoBase } = sala;
   const horizonte = chaoTopo - 12;
 
-  criar(cena, 'fundo_ceu', 8, horizonte, (p) => {
+  if (semente === 1) criar(cena, 'fundo_ceu', 8, horizonte, (p) => {
     const faixas = ['#8f86c9', '#a596d6', '#bda8e0', '#d5bce6', '#ead2ea', '#f6e4ea'];
     const h = Math.ceil(horizonte / faixas.length);
     faixas.forEach((cor, i) => p(0, i * h, 8, h, cor));
   });
 
-  criar(cena, 'fundo_montanhas', largura, horizonte, (p) => {
+  criar(cena, `fundo_montanhas_${id}`, largura, horizonte, (p) => {
     for (let x = 0; x < largura; x++) {
-      const longe = 62 + Math.sin(x / 41) * 16 + Math.sin(x / 17) * 6;
-      const perto = 36 + Math.sin(x / 29 + 2) * 12 + Math.sin(x / 11) * 3;
+      const longe = 62 + Math.sin(x / 41 + semente * 2) * 16 + Math.sin(x / 17) * 6;
+      const perto = 36 + Math.sin(x / 29 + 2 * semente) * 12 + Math.sin(x / 11) * 3;
       p(x, Math.round(horizonte - longe), 1, horizonte, '#a59acb');
       p(x, Math.round(horizonte - perto), 1, horizonte, '#8c86b8');
     }
   });
 
-  criar(cena, 'fundo_arvores', largura, horizonte, (p) => {
-    const r = acaso(7);
+  criar(cena, `fundo_arvores_${id}`, largura, horizonte, (p) => {
+    const r = acaso(7 * semente);
     for (let x = 6; x < largura; x += 30 + Math.floor(r() * 26)) {
       const h = 46 + Math.floor(r() * 26);
       const topo = horizonte - h;
@@ -262,8 +378,8 @@ export function criarCenario(cena: Phaser.Scene, sala: DadosSala): void {
     }
   });
 
-  criar(cena, 'chao', largura, altura - horizonte, (p) => {
-    const r = acaso(3);
+  criar(cena, `chao_${id}`, largura, altura - horizonte, (p) => {
+    const r = acaso(3 * semente);
     const base = chaoBase + 8 - horizonte;
     p(0, 0, largura, base, '#a8cf86');
     for (let i = 0; i < 900; i++) {
@@ -291,8 +407,8 @@ export function criarCenario(cena: Phaser.Scene, sala: DadosSala): void {
     }
   });
 
-  criar(cena, 'agua_brilho', largura, 40, (p) => {
-    const r = acaso(11);
+  criar(cena, `agua_brilho_${id}`, largura, 40, (p) => {
+    const r = acaso(11 * semente);
     for (let i = 0; i < 60; i++) {
       p(Math.floor(r() * largura), Math.floor(r() * 40), 4 + Math.floor(r() * 8), 1, '#c9bff0');
     }

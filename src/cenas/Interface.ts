@@ -1,18 +1,28 @@
 import Phaser from 'phaser';
-import { ARMAS } from '../dados/armas';
+import { ARMAS, type IdArma } from '../dados/armas';
 import { INIMIGOS } from '../dados/inimigos';
-import { TEXTOS } from '../dados/textos';
-import type { Relacao } from '../dados/tipos';
-import type { Evento, Heroi } from '../sistemas/mundo';
+import { DICAS, TEXTOS } from '../dados/textos';
+import type { Relacao, TipoDano } from '../dados/tipos';
+import { inimigosAqui, type Evento, type Heroi, type Inimigo } from '../sistemas/estado';
+import { bandeiras } from '../sistemas/mapa';
 import { formatar } from '../sistemas/numeros';
 import { Barra, criarTexto, escrever } from '../ui/Barra';
+import { abrirBolsa } from '../ui/Bolsa';
+import { BarraEspacos } from '../ui/BarraEspacos';
+import { abrirConfiguracoes } from '../ui/Configuracoes';
 import { RAIO_CONTROLE } from '../ui/controle';
+import { abrirModal, avisar, botao, criar, formatarTempo, telas } from '../ui/dom';
 import { Flutuantes } from '../ui/Flutuantes';
 import { iconeDoPremio, ICONE_TIPO } from '../ui/icones';
+import { imagem } from '../ui/imagens';
+import { Mapa } from '../ui/Mapa';
 import type { Jogo } from './Jogo';
 
-const COR_RELACAO: Record<Relacao, string> = { fraco: '#7dff8a', normal: '#ffffff', resiste: '#ff6b61' };
+const COR_RELACAO: Record<Relacao, string> = { fraco: '#7dff8a', normal: '#ffffff', resisteLeve: '#ff9a6b', resiste: '#ff6b61' };
 const DURACAO_BORDA = 0.35;
+const MAXIMO_BANDEIRAS = 8;
+
+const ehChefe = (inimigo: Inimigo) => INIMIGOS[inimigo.especie].comportamento === 'chefe';
 
 /** Tudo que fica por cima do mundo, na resolução cheia da tela para os textos ficarem nítidos. */
 export class Interface extends Phaser.Scene {
@@ -24,7 +34,16 @@ export class Interface extends Phaser.Scene {
   private controle!: Phaser.GameObjects.Graphics;
   private borda!: Phaser.GameObjects.Graphics;
   private painel!: { ler: (heroi: Heroi) => number; texto: Phaser.GameObjects.Text }[];
-  private recarga!: Phaser.GameObjects.Rectangle;
+  private chefe: {
+    indice: number;
+    grupo: Phaser.GameObjects.Container;
+    cheio: Phaser.GameObjects.Rectangle;
+    numero: Phaser.GameObjects.Text;
+  } | null = null;
+  private bandeiras: { mastro: Phaser.GameObjects.Image; tempo: Phaser.GameObjects.Text }[] = [];
+  private espacos!: BarraEspacos;
+  private mapa!: Mapa;
+  private bolsa!: HTMLButtonElement;
   private ajuda!: Phaser.GameObjects.Text;
   private queda!: Phaser.GameObjects.Container;
   private dica!: Phaser.GameObjects.Text;
@@ -37,34 +56,54 @@ export class Interface extends Phaser.Scene {
 
   create(): void {
     this.jogo = this.scene.get('Jogo') as Jogo;
+    this.jaAndou = this.jogo.mundo.jogado > 0;
+    this.montarBotoes();
     this.montar();
     this.pronta = true;
-    this.scale.on('resize', () => {
-      this.flutuantes.destruir();
-      this.children.removeAll(true);
-      this.montar();
-    });
+    this.scale.on('resize', () => this.trocarSala());
+  }
+
+  /** Refaz tudo que depende da sala ou do tamanho da tela. */
+  trocarSala(): void {
+    this.time.removeAllEvents();
+    this.tweens.killAll();
+    this.flutuantes.destruir();
+    this.children.removeAll(true);
+    this.montar();
   }
 
   /** Chamada pela cena Jogo depois de mover o mundo, para as barras não atrasarem um quadro. */
-  sincronizar(eventos: Evento[], dt: number): void {
+  sincronizar(eventos: Evento[], dt: number, tempo: number): void {
+    if (eventos.some((e) => e.tipo === 'mudouSala')) this.trocarSala();
     for (const evento of eventos) this.reagir(evento);
     const { mundo, tela } = this.jogo;
     const { heroi } = mundo;
     const d = tela.densidade;
 
-    mundo.inimigos.forEach((inimigo, i) => {
+    inimigosAqui(mundo).forEach((inimigo, i) => {
       const p = this.jogo.naTela(inimigo.x, inimigo.y - INIMIGOS[inimigo.especie].altura);
       const longe = 60 * d;
-      if (inimigo.estado === 'morto' || p.x < -longe || p.x > tela.largura + longe) {
+      if (inimigo.estado === 'morto' || ehChefe(inimigo) || p.x < -longe || p.x > tela.largura + longe) {
         this.barras[i].esconder();
         return;
       }
-      this.barras[i].mostrar(p.x, p.y - 9 * d, inimigo.vida, inimigo.vidaMaxima, {
-        icone: iconeDoPremio(inimigo.premio),
-        valor: inimigo.premio.valor,
-      });
+      const { premio, arma } = inimigo;
+      this.barras[i].mostrar(
+        p.x,
+        p.y - 9 * d,
+        inimigo.vida,
+        inimigo.vidaMaxima,
+        premio
+          ? { icone: iconeDoPremio(premio), valor: formatar(premio.valor) }
+          : arma
+            ? { icone: `arma_${arma}`, valor: '' }
+            : undefined,
+      );
     });
+    this.atualizarChefe();
+    this.atualizarBandeiras();
+    this.espacos.atualizar(heroi);
+    this.mapa.atualizar(tempo);
 
     const caido = heroi.caido > 0;
     const p = this.jogo.naTela(heroi.x, heroi.y - 40);
@@ -72,7 +111,6 @@ export class Interface extends Phaser.Scene {
     else this.barraHeroi.mostrar(p.x, p.y - 9 * d, heroi.vida, heroi.atributos.vida);
 
     for (const linha of this.painel) escrever(linha.texto, formatar(linha.ler(heroi)));
-    this.recarga.setScale(1, heroi.arma.recarga / ARMAS[heroi.arma.id].recarga);
     this.queda.setVisible(caido);
 
     if (heroi.andando && !this.jaAndou) {
@@ -97,7 +135,9 @@ export class Interface extends Phaser.Scene {
         break;
       }
       case 'morte': {
-        const { premio } = evento;
+        const { premio, arma } = evento;
+        if (arma) this.anunciarCopia(arma);
+        if (!premio) break;
         // Espera os rastros de luz chegarem ao herói.
         this.time.delayedCall(420, () => {
           const p = this.jogo.naTela(heroi.x, heroi.y - 50);
@@ -112,22 +152,107 @@ export class Interface extends Phaser.Scene {
         break;
       }
       case 'heroiCaiu':
-        this.dica.setText(evento.dica === 'parado' ? TEXTOS.dicaParado : TEXTOS.dicaFraco);
+        this.dica.setText(DICAS[evento.dica]);
+        break;
+      case 'chefeVencido':
+        // Espera a câmera lenta acabar.
+        setTimeout(() => this.mostrarVitoria(evento.primeiraVez), 1500);
+        break;
+      case 'portaTrancada':
+        avisar(evento.motivo ?? TEXTOS.caminhoFechado);
         break;
     }
+  }
+
+  private anunciarCopia(arma: IdArma): void {
+    const { heroi } = this.jogo.mundo;
+    this.espacos.redesenhar(heroi);
+    this.bolsa.classList.add('novidade');
+    const copias = heroi.armas[arma]!;
+    avisar(copias === 1 ? `Arma nova: ${ARMAS[arma].nome}!` : `+1 cópia: ${ARMAS[arma].nome} (x${copias})`);
+  }
+
+  private mostrarVitoria(primeiraVez: boolean): void {
+    const { caixa, fechar } = abrirModal('Vitória!');
+    const premios = criar('div', 'premios');
+    const linha = (icone: string, texto: string) => {
+      const l = criar('div');
+      l.append(imagem(icone, 1.6), texto);
+      premios.append(l);
+    };
+    linha('icone_corte', 'Você absorveu a força do Capitão');
+    linha('arma_espadaRetaComum', primeiraVez ? 'Arma nova: Espada Reta' : '+1 cópia: Espada Reta');
+    if (primeiraVez) linha('cadeado', 'Espaço Arma 2 aberto');
+    caixa.append(
+      premios,
+      criar('p', '', primeiraVez ? 'A Espada Reta agora luta ao seu lado. O caminho para a Região 2 ainda está em construção.' : 'O Capitão volta em 10 minutos.'),
+      botao('Continuar', fechar),
+    );
+  }
+
+  private atualizarChefe(): void {
+    if (!this.chefe) return;
+    const chefe = inimigosAqui(this.jogo.mundo)[this.chefe.indice];
+    const lutando = chefe.estado !== 'morto' && chefe.estado !== 'parado';
+    this.chefe.grupo.setVisible(lutando);
+    if (!lutando) return;
+    this.chefe.cheio.setScale(chefe.vida / chefe.vidaMaxima, 1);
+    escrever(this.chefe.numero, formatar(Math.ceil(chefe.vida)));
+  }
+
+  private atualizarBandeiras(): void {
+    const { mundo, tela } = this.jogo;
+    const ativas = bandeiras(mundo, mundo.sala);
+    this.bandeiras.forEach(({ mastro, tempo }, i) => {
+      const b = ativas[i];
+      mastro.setVisible(b !== undefined);
+      tempo.setVisible(b !== undefined);
+      if (!b) return;
+      const p = this.jogo.naTela(b.x, b.y);
+      mastro.setPosition(p.x, p.y).setScale(tela.escala);
+      escrever(tempo, formatarTempo(b.falta)).setPosition(p.x, p.y + 9 * tela.densidade);
+    });
+  }
+
+  private montarBotoes(): void {
+    const { jogo } = this;
+    const abrir = () => {
+      this.bolsa.classList.remove('novidade');
+      abrirBolsa(jogo.mundo.heroi, () => {
+        jogo.montarArmas();
+        this.espacos.redesenhar(jogo.mundo.heroi);
+        jogo.salvar();
+      });
+    };
+    this.bolsa = botao('Bolsa', abrir, 'bolsa');
+    const configurar = botao('⚙', () => abrirConfiguracoes({
+      progresso: () => jogo.progresso(),
+      trocar: (salvo) => jogo.trocarProgresso(salvo),
+      recomecar: () => jogo.recomecar(),
+      destravar: () => jogo.destravar(),
+    }), 'configurar');
+    configurar.setAttribute('aria-label', 'Configurações');
+    telas().append(this.bolsa, configurar);
+    this.espacos = new BarraEspacos(abrir);
+    this.espacos.redesenhar(jogo.mundo.heroi);
+    this.mapa = new Mapa(() => jogo.mundo);
   }
 
   private montar(): void {
     const { mundo, tela } = this.jogo;
     const d = tela.densidade;
-    this.barras = mundo.inimigos.map(() => new Barra(this, d, 44, 0xd9484d, true));
+    this.barras = inimigosAqui(mundo).map(() => new Barra(this, d, 44, 0xd9484d, true));
     this.barraHeroi = new Barra(this, d, 54, 0x4fbf67, false);
     this.flutuantes = new Flutuantes(this, d);
     this.borda = this.add.graphics().setDepth(30).setAlpha(0);
     this.desenharBorda();
     this.controle = this.add.graphics().setDepth(31);
     this.montarPainel();
-    this.montarArma();
+    this.montarBarraChefe();
+    this.bandeiras = Array.from({ length: MAXIMO_BANDEIRAS }, () => ({
+      mastro: this.add.image(0, 0, 'bandeira').setOrigin(0.5, 1).setVisible(false).setDepth(-2),
+      tempo: criarTexto(this, 13 * d).setOrigin(0.5).setVisible(false).setDepth(-1),
+    }));
 
     this.ajuda = criarTexto(this, 17 * d)
       .setText(TEXTOS.ajudaInicial)
@@ -171,24 +296,29 @@ export class Interface extends Phaser.Scene {
     });
   }
 
-  private montarArma(): void {
+  /** Barra grande no topo, com nome e ícones de resistência. */
+  private montarBarraChefe(): void {
     const { mundo, tela } = this.jogo;
+    const indice = inimigosAqui(mundo).findIndex((i) => ehChefe(i));
+    this.chefe = null;
+    if (indice < 0) return;
     const d = tela.densidade;
-    const lado = 50 * d;
-    const x = tela.largura / 2;
-    const y = tela.altura - tela.margemBase - 12 * d - lado / 2;
-    const { arma } = mundo.heroi;
-    this.add.rectangle(x, y, lado, lado, 0x8d8a94).setStrokeStyle(3 * d, 0x261a30).setDepth(10);
-    this.add.image(x, y, `arma_${arma.id}`).setScale(Math.max(1, Math.round(d * 1.6))).setAngle(-45).setDepth(11);
-    this.recarga = this.add
-      .rectangle(x, y + lado / 2, lado, lado, 0x261a30, 0.6)
-      .setOrigin(0.5, 1)
-      .setDepth(12);
-    this.add
-      .image(x - lado / 2 + 9 * d, y - lado / 2 + 9 * d, ICONE_TIPO[ARMAS[arma.id].tipo])
-      .setScale(Math.max(1, Math.round(d)))
-      .setDepth(13);
-    criarTexto(this, 12 * d).setText(`x${arma.copias}`).setOrigin(1, 1).setPosition(x + lado / 2 - 3 * d, y + lado / 2 - d).setDepth(13);
+    const largura = Math.min(tela.largura - 130 * d, 300 * d);
+    const x = tela.largura / 2 + 22 * d;
+    const y = tela.margemTopo + 152 * d;
+    const dados = INIMIGOS[inimigosAqui(mundo)[indice].especie];
+    const nome = criarTexto(this, 16 * d).setText(dados.nome).setOrigin(0.5).setPosition(x, y - 20 * d);
+    const fundo = this.add.rectangle(x, y, largura + 6 * d, 20 * d, 0x261a30);
+    const cheio = this.add.rectangle(x - largura / 2, y, largura, 14 * d, 0xd9484d).setOrigin(0, 0.5);
+    const numero = criarTexto(this, 13 * d).setOrigin(0.5).setPosition(x, y);
+    const icones = (Object.entries(dados.relacoes) as [TipoDano, Relacao][]).map(([tipo, relacao], i) =>
+      this.add
+        .image(x + nome.width / 2 + (12 + i * 16) * d, y - 20 * d, ICONE_TIPO[tipo])
+        .setScale(Math.max(1, Math.round(d * 1.3)))
+        .setTint(Phaser.Display.Color.HexStringToColor(COR_RELACAO[relacao]).color),
+    );
+    const grupo = this.add.container(0, 0, [nome, fundo, cheio, numero, ...icones]).setDepth(12).setVisible(false);
+    this.chefe = { indice, grupo, cheio, numero };
   }
 
   private desenharBorda(): void {
