@@ -12,9 +12,9 @@ const NOME_TIPO: Record<TipoDano, string> = { corte: 'Corte', perfuracao: 'Perfu
 const TIPOS = Object.keys(NOME_TIPO) as TipoDano[];
 
 export function abrirBolsa(heroi: Heroi, aoMudar: () => void): void {
-  const { caixa, fechar } = abrirModal('Bolsa');
+  const { caixa } = abrirModal('Bolsa');
   const conteudo = criar('div', 'rolavel');
-  caixa.append(conteudo, botao('Voltar ao jogo', fechar));
+  caixa.append(conteudo);
   let escolhida: IdArma = heroi.espacos.find((e) => e.arma)!.arma!;
 
   const desenhar = () => {

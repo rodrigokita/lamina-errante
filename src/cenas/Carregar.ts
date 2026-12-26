@@ -63,7 +63,7 @@ export class Carregar extends Phaser.Scene {
   }
 
   private avisarFalha(): void {
-    const { caixa, fechar } = abrirModal('Não consegui abrir seu progresso');
+    const { caixa, fechar } = abrirModal('Não consegui abrir seu progresso', true);
     caixa.append(
       criar('p', '', 'O navegador não respondeu. Tentar de novo costuma resolver.'),
       botao('Tentar de novo', () => location.reload()),
