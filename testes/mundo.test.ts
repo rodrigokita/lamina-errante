@@ -6,6 +6,7 @@ import { absorver, sortearPremio } from '../src/sistemas/absorcao';
 import { dpsDoHeroi, equipar, ganharCopia, golpeDaArma } from '../src/sistemas/armas';
 import { dentroDaLinha, distancia, vetorDoControle } from '../src/sistemas/espaco';
 import { criarMundo, inimigosAqui } from '../src/sistemas/estado';
+import { chamarChefes, temChefeMorto } from '../src/sistemas/inimigos';
 import { bandeiras } from '../src/sistemas/mapa';
 import { atualizar } from '../src/sistemas/mundo';
 import { mundoCom, PARADO, PASSO, rodar, semCritico } from './apoio';
@@ -181,6 +182,22 @@ describe('chefe', () => {
     }
     expect(mundo.heroi.espacos.map((e) => e.arma)).toEqual(['laminaCurvaComum', 'espadaRetaComum']);
     expect(mundo.heroi.armas.espadaRetaComum).toBe(2);
+  });
+
+  it('chamar de volta não espera nem apaga o prêmio, e não nasce em cima do herói', () => {
+    const { mundo, chefe } = noChefe();
+    expect(temChefeMorto(mundo)).toBe(false);
+    Object.assign(chefe, { estado: 'parado', vida: 1, x: 310, y: 300 });
+    atualizar(mundo, PARADO, PASSO, semCritico);
+    Object.assign(mundo.heroi, chefe.casa);
+    chamarChefes(mundo, semCritico);
+    rodar(mundo, 1);
+    expect(chefe.estado).toBe('morto');
+    mundo.heroi.x = 30;
+    chamarChefes(mundo, semCritico);
+    expect(chefe).toMatchObject({ estado: 'parado', vida: chefe.vidaMaxima });
+    expect(mundo.heroi.armas.espadaRetaComum).toBe(1);
+    expect(temChefeMorto(mundo)).toBe(false);
   });
 });
 

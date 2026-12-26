@@ -8,6 +8,8 @@ interface Acoes {
   trocar: (salvo: Salvamento) => Promise<void>;
   recomecar: () => Promise<void>;
   destravar: () => void;
+  /** Nulo enquanto nenhum chefe foi vencido. */
+  chamarChefe: (() => void) | null;
 }
 
 export function abrirConfiguracoes(acoes: Acoes): void {
@@ -18,9 +20,17 @@ export function abrirConfiguracoes(acoes: Acoes): void {
   };
   const opcoes = criar('div', 'opcoes');
   opcoes.append(chave('Música', 'musica'), chave('Efeitos', 'efeitos'), chave('Tremor', 'tremor'));
+  const { chamarChefe } = acoes;
+  const chefe = chamarChefe
+    ? [botao('Enfrentar o Capitão de novo', () => {
+        fechar();
+        chamarChefe();
+      })]
+    : [];
   caixa.append(
     opcoes,
     criar('p', '', 'O jogo salva sozinho neste navegador. Limpar os dados do navegador apaga o progresso, então guarde um código de vez em quando.'),
+    ...chefe,
     botao('Exportar progresso', irPara(() => exportar(acoes))),
     botao('Importar progresso', irPara(() => importar(acoes))),
     botao('Destravar personagem', () => {
