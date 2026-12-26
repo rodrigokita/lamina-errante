@@ -14,7 +14,6 @@ export const TEXTOS = {
   heroi: 'Ren',
   ajudaInicial: 'Toque e arraste para andar.\nA espada ataca sozinha.',
   caiu: 'Caiu',
-  chefeVoltou: 'O Capitão voltou para a sala 1-4.',
   caminhoFechado: 'O caminho para a Região 2 ainda está em construção.',
   semSalvar: 'Este navegador não deixou salvar. Use Exportar nas configurações.',
 };

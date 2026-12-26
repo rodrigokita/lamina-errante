@@ -1,6 +1,5 @@
 import { DISTANCIA_SEGURA_RETORNO, HEROI } from '../dados/balanceamento';
 import { CHEFE, INIMIGOS } from '../dados/inimigos';
-import { ORDEM_SALAS } from '../dados/regioes';
 import { danoRecebido, defesaTotal } from './combate';
 import { distancia, distanciaDoTrecho, type Ponto } from './espaco';
 import {
@@ -79,24 +78,6 @@ function agirEspadachim(mundo: Mundo, inimigo: Inimigo, dt: number, eventos: Eve
         acalmar(inimigo);
       }
       break;
-  }
-}
-
-const chefeMorto = (i: Inimigo) => i.estado === 'morto' && INIMIGOS[i.especie].comportamento === 'chefe';
-
-export function temChefeMorto(mundo: Mundo): boolean {
-  return Object.values(mundo.inimigos).flat().some(chefeMorto);
-}
-
-/** Traz os chefes de volta sem esperar. Se o herói está em cima do lugar, volta quando ele se afastar. */
-export function chamarChefes(mundo: Mundo, sorte: Sorte): void {
-  for (const sala of ORDEM_SALAS) {
-    mundo.inimigos[sala].forEach((inimigo, indice) => {
-      if (!chefeMorto(inimigo)) return;
-      inimigo.voltaEm = mundo.agora;
-      const longe = distancia(mundo.heroi, inimigo.casa) > DISTANCIA_SEGURA_RETORNO;
-      if (sala !== mundo.sala || longe) reviver(mundo, sala, indice, sorte);
-    });
   }
 }
 

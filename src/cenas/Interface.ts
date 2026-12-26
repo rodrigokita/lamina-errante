@@ -5,7 +5,6 @@ import { LENTO } from '../dados/balanceamento';
 import { DICAS, TEXTOS } from '../dados/textos';
 import type { Relacao, TipoDano } from '../dados/tipos';
 import { inimigosAqui, type Evento, type Inimigo } from '../sistemas/estado';
-import { temChefeMorto } from '../sistemas/inimigos';
 import { bandeiras } from '../sistemas/mapa';
 import { formatar } from '../sistemas/numeros';
 import { Barra, criarTexto, escrever } from '../ui/Barra';
@@ -236,7 +235,6 @@ export class Interface extends Phaser.Scene {
       trocar: (salvo) => jogo.trocarProgresso(salvo),
       recomecar: () => jogo.recomecar(),
       destravar: () => jogo.destravar(),
-      chamarChefe: temChefeMorto(jogo.mundo) ? () => jogo.chamarChefe() : null,
     }), 'configurar');
     configurar.append(imagem('icone_engrenagem', 1.4));
     configurar.setAttribute('aria-label', 'Configurações');

@@ -11,7 +11,6 @@ import { Heroi } from '../entidades/Heroi';
 import { Inimigo } from '../entidades/Inimigo';
 import { limitar } from '../sistemas/espaco';
 import { criarMundo, inimigosAqui, salaAtual, type Evento, type Mundo } from '../sistemas/estado';
-import { chamarChefes } from '../sistemas/inimigos';
 import { passagemAberta } from '../sistemas/mapa';
 import { atualizar, renascer } from '../sistemas/mundo';
 import { guardar, restaurar, type Salvamento } from '../sistemas/salvar';
@@ -217,13 +216,6 @@ export class Jogo extends Phaser.Scene {
 
   async recomecar(): Promise<void> {
     await this.recarregarCom(apagar);
-  }
-
-  chamarChefe(): void {
-    chamarChefes(this.mundo, Math.random);
-    this.escolherClima();
-    this.salvar();
-    avisar(TEXTOS.chefeVoltou);
   }
 
   destravar(): void {
