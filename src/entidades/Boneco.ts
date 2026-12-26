@@ -1,13 +1,19 @@
 import type Phaser from 'phaser';
+import { distancia, type Ponto } from '../sistemas/espaco';
 import { encaixar } from '../tela';
 
 const DURACAO_PISCAR = 0.09;
+/** Pixels por segundo que as pernas andam quando o corpo não sai do lugar. */
+const PASSO_PRESO = 30;
 
 /** Partes comuns do desenho do herói e dos inimigos. */
 export class Boneco {
   protected readonly corpo: Phaser.GameObjects.Image;
   protected readonly sombra: Phaser.GameObjects.Image;
   private piscando = 0;
+  private antes: Ponto | null = null;
+  /** Chão percorrido: é ele que move as pernas, para o pé não escorregar. */
+  protected andado = 0;
 
   constructor(cena: Phaser.Scene, textura: string) {
     this.sombra = cena.add.image(0, 0, 'sombra').setAlpha(0.3).setDepth(1);
@@ -46,6 +52,9 @@ export class Boneco {
 
   /** Pés em (x, y), sempre encaixados no pixel real da tela. */
   protected posicionar(x: number, y: number, lado: 1 | -1, dt: number): void {
+    // Preso na borda da sala, ele ainda mexe as pernas devagar.
+    if (this.antes) this.andado += Math.max(distancia(this.antes, { x, y }), dt * PASSO_PRESO);
+    this.antes = { x, y };
     const { zoom } = this.corpo.scene.cameras.main;
     const px = encaixar(x, zoom);
     const py = encaixar(y, zoom);

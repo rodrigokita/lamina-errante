@@ -15,7 +15,8 @@ export const ATRIBUTOS_INICIAIS: Atributos = {
 };
 
 export const HEROI = {
-  velocidade: 85,
+  /** Atravessa a largura da tela em um segundo e meio. */
+  velocidade: 150,
   /** Segundos caído antes de renascer. */
   tempoCaido: 2,
 };

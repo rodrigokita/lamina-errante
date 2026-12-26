@@ -73,6 +73,9 @@ const PASSADA = [
   { frente: [-7, 0], tras: [5, 6], sobe: 1, mao: [-6, -17] },
 ] as const;
 
+/** Chão percorrido a cada quadro da corrida; menor que isso, o pé escorrega. */
+export const CHAO_POR_QUADRO = { heroi: 13, inimigo: 8 } as const;
+
 /** `folego` é o tamanho da passada: 1 corre, menos que isso anda. */
 function pose(movimento: Movimento, i: number, folego: number): Pose {
   const base: Pose = {
