@@ -2,7 +2,7 @@
  * Um passo do jogo: recebe o estado e o tempo que passou, muda o estado
  * e devolve o que aconteceu. A tela só mostra o resultado.
  */
-import { HEROI, INTERVALO_REGENERACAO } from '../dados/balanceamento';
+import { HEROI, PESO_VERTICAL, INTERVALO_REGENERACAO } from '../dados/balanceamento';
 import { SALA_INICIAL, SANTUARIO } from '../dados/regioes';
 import { atacarComHeroi } from './armas';
 import type { Ponto } from './espaco';
@@ -52,7 +52,7 @@ function moverHeroi(mundo: Mundo, direcao: Ponto, dt: number): void {
   heroi.andando = direcao.x !== 0 || direcao.y !== 0;
   if (!heroi.andando) return;
   heroi.x += direcao.x * HEROI.velocidade * dt;
-  heroi.y += direcao.y * HEROI.velocidade * dt;
+  heroi.y += (direcao.y / PESO_VERTICAL) * HEROI.velocidade * dt;
   prenderNoChao(heroi, salaAtual(mundo));
   if (Math.abs(direcao.x) > 0.1) heroi.lado = direcao.x > 0 ? 1 : -1;
 }

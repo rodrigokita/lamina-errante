@@ -185,10 +185,10 @@ describe('chefe', () => {
 });
 
 it('cai, renasce no santuário com vida cheia e não perde atributos', () => {
-  const mundo = mundoCom([{ especie: 'espadachim', x: x + 60, y }]);
+  const mundo = mundoCom([{ especie: 'espadachim', x: x + 150, y }]);
   mundo.heroi.atributos.dano.corte = 3;
   mundo.heroi.vida = 1;
-  mundo.heroi.x += 40;
+  mundo.heroi.x += 130;
   mundo.heroi.espacos[0].recarga = 99;
   expect(rodar(mundo, 1.5).some((e) => e.tipo === 'heroiCaiu')).toBe(true);
   expect(rodar(mundo, HEROI.tempoCaido).some((e) => e.tipo === 'heroiRenasceu')).toBe(true);

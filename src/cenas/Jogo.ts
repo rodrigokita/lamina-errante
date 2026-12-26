@@ -38,6 +38,8 @@ export class Jogo extends Phaser.Scene {
   private passagens: Phaser.GameObjects.GameObject[] = [];
   private brilho!: Phaser.GameObjects.Image;
   private perigo!: Phaser.GameObjects.Graphics;
+  /** Riscos do golpe na tela: acompanham o herói enquanto ele corre. */
+  private readonly arcos: Phaser.GameObjects.Image[] = [];
   private congelado = 0;
   private lento = 0;
   private proximoSalvar = SALVAR_A_CADA;
@@ -106,6 +108,9 @@ export class Jogo extends Phaser.Scene {
 
     for (const evento of eventos) this.mostrar(evento);
     this.heroi.atualizar(this.mundo.heroi, dt);
+    for (const arco of this.arcos) {
+      arco.setPosition(encaixar(this.mundo.heroi.x, this.tela.escala), encaixar(this.mundo.heroi.y, this.tela.escala) - 16);
+    }
     for (const arma of this.flutuantes) arma?.atualizar(this.mundo.heroi, dt);
     inimigosAqui(this.mundo).forEach((dados, i) => this.inimigos[i].atualizar(dados, dt));
     this.desenharPerigo();
@@ -301,6 +306,7 @@ export class Jogo extends Phaser.Scene {
       .setRotation(direcao)
       .setDepth(y + 2)
       .setAlpha(0.95);
+    this.arcos.push(arco);
     // O risco só aparece quando a lâmina desce, não na hora em que ela é erguida.
     arco.setVisible(false);
     this.tweens.add({
@@ -309,7 +315,10 @@ export class Jogo extends Phaser.Scene {
       delay: INICIO_DO_CORTE * 1000,
       duration: 180,
       onStart: () => arco.setVisible(true),
-      onComplete: () => arco.destroy(),
+      onComplete: () => {
+        this.arcos.splice(this.arcos.indexOf(arco), 1);
+        arco.destroy();
+      },
     });
   }
 

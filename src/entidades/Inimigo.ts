@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { GOLPE, maoDaArma, QUADROS } from '../arte/personagens';
+import { CHAO_POR_QUADRO, GOLPE, maoDaArma, QUADROS } from '../arte/personagens';
 import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import type { Inimigo as DadosInimigo } from '../sistemas/estado';
 import { Boneco } from './Boneco';
@@ -83,7 +83,7 @@ export class Inimigo extends Boneco {
     if (estado === 'descansar' && dados.tempo > INIMIGOS[especie].descanso - 0.14) return `${especie}_atacar_3`;
     if (this.ferido) return `${especie}_dano_0`;
     return andando
-      ? `${especie}_andar_${Math.floor(this.relogio * 7) % QUADROS.andar}`
+      ? `${especie}_andar_${Math.floor(this.andado / CHAO_POR_QUADRO.inimigo) % QUADROS.andar}`
       : `${especie}_parado_${Math.floor(this.relogio * 3) % QUADROS.parado}`;
   }
 }

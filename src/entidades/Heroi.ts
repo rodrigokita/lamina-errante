@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { DURACAO_GOLPE, GOLPE, maoDaArma, poseDoGolpe, QUADROS } from '../arte/personagens';
+import { CHAO_POR_QUADRO, DURACAO_GOLPE, GOLPE, maoDaArma, poseDoGolpe, QUADROS } from '../arte/personagens';
 import type { Heroi as DadosHeroi } from '../sistemas/estado';
 import { Boneco } from './Boneco';
 
@@ -44,7 +44,7 @@ export class Heroi extends Boneco {
   }
 
   private quadro(andando: boolean): string {
-    const passo = Math.floor(this.relogio * 11) % QUADROS.andar;
+    const passo = Math.floor(this.andado / CHAO_POR_QUADRO.heroi) % QUADROS.andar;
     if (this.ataque > 0) {
       const golpe = this.poseGolpe();
       return andando ? `heroi_correrAtacar_${golpe}_${passo}` : `heroi_atacar_${golpe}`;
