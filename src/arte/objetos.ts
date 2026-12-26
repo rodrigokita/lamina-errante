@@ -70,6 +70,14 @@ export function criarObjetos(cena: Phaser.Scene): void {
   laminaGrande(44, 6, ['#f4eef8', '#b9b2c8', '#857d98', '#58506c'], '#c79a52', '#4b7566').registrar(cena, 'arma_elite');
   laminaGrande(66, 10, ['#ffffff', '#cbd3e6', '#8e97b5', '#5c6286'], '#f5c65a', '#6a43a2').registrar(cena, 'arma_capitao');
   laminaGrande(50, 5, ['#ffd0c8', '#ff6a5e', '#d8323c', '#8c1c2c'], '#e8b95c', '#3a3450').registrar(cena, 'arma_rubro');
+  espadaReta(['#ff9a5c', '#fff8e0', '#ffd08a'], ['#5a4fb0', '#33286c'], true).registrar(cena, 'arma_espadaRetaMitica');
+  cascaDeRio().registrar(cena, 'material_casca');
+  dente(['#fffdf0', '#f0e4b8', '#c8a868', '#8c6c3c'], '#ffe04a', 0).registrar(cena, 'material_dente');
+  dente(['#c8f8ec', '#8c7cc8', '#58488c', '#342856'], '#6ce0d0', 4).registrar(cena, 'material_presa');
+  carvaoSemFim().registrar(cena, 'material_carvao');
+  oleoDeVagalume().registrar(cena, 'material_oleo');
+  forja().registrar(cena, 'forja');
+  monte().registrar(cena, 'monte');
   cadeado().registrar(cena, 'cadeado');
   bandeira().registrar(cena, 'bandeira');
   bolsa().registrar(cena, 'icone_bolsa');
@@ -224,6 +232,89 @@ function laminaGrande(comprimento: number, grossura: number, aco: Tons, guarda: 
   }
   f.caixa(inicio - 2, meio - Math.round(grossura * 0.8), 2, Math.round(grossura * 1.6), guarda);
   for (let i = 2; i < inicio - 2; i++) f.caixa(i, meio - 1, 1, 3, i % 3 ? cabo : guarda);
+  f.contornar();
+  return f;
+}
+
+/** Placa curva da armadura do Lanceiro, com musgo. */
+function cascaDeRio(): Folha {
+  const f = new Folha(24, 24);
+  f.membro(12, 6, 12, 17, 5.5, 8, ['#c8b48c', '#94805c', '#66583f', '#443a2c']);
+  for (const [x0, y0, x1, y1] of [[12, 3, 12, 22], [8, 8, 6, 20], [16, 8, 18, 20]]) f.membro(x0, y0, x1, y1, 0.6, 0.5, ['#3c3226']);
+  f.tufo(9, 6, 5, 3, ['#b8e08c', '#74b060', '#437a48', '#2c5438'], 5);
+  f.tufo(17, 17, 3, 2, ['#b8e08c', '#74b060', '#437a48', '#2c5438'], 9);
+  f.contornar();
+  return f;
+}
+
+/** Dente de lobo; `curva` entorta a ponta. */
+function dente(tons: Tons, brilho: string, curva: number): Folha {
+  const f = new Folha(24, 24);
+  for (let i = 0; i < 8; i++) {
+    const t = i / 8;
+    f.membro(9 + t * 3 + Math.sin(t * Math.PI) * curva, 6 + i * 2, 10 + t * 3 + Math.sin(t * Math.PI) * curva, 8 + i * 2, 5 - i * 0.6, 4.5 - i * 0.6, tons);
+  }
+  f.membro(5, 5, 14, 5, 2.4, 2.4, ['#a86c70', '#80485a', '#563048']);
+  for (const [x, y] of [[19, 6], [4, 15], [18, 18]]) {
+    f.caixa(x, y - 1, 1, 3, brilho);
+    f.caixa(x - 1, y, 3, 1, brilho);
+  }
+  f.contornar();
+  return f;
+}
+
+function carvaoSemFim(): Folha {
+  const f = new Folha(24, 24);
+  for (const [cor, raio, topo] of [['#a83434', 4, 5], ['#f0702c', 3, 6], ['#ffd060', 1.8, 8]] as const) {
+    for (const [x, sobe] of [[8, 3], [13, 0], [17, 4]]) f.membro(x, 14, x, topo + sobe, raio, 0.6, [cor]);
+  }
+  f.membro(8, 17, 16, 17, 5, 5, ['#8c7c88', '#544858', '#372c3e', '#221a2a']);
+  for (const [x, y, l] of [[6, 16, 4], [10, 18, 3], [15, 15, 3], [16, 19, 2]]) f.caixa(x, y, l, 1, '#ff9a3c');
+  f.contornar();
+  return f;
+}
+
+function oleoDeVagalume(): Folha {
+  const f = new Folha(24, 24);
+  f.membro(12, 15, 12, 15, 7, 7, ['#eafff0', '#a8e0c0', '#68a890', '#3c6c60']);
+  f.membro(12, 17, 12, 17, 5, 4.6, ['#fdffb0', '#d8f060', '#9cc040', '#5c8c38']);
+  f.caixa(10, 4, 5, 6, '#a8d8c4');
+  f.caixa(9, 2, 7, 3, '#b07a56');
+  f.caixa(9, 2, 7, 1, '#d8a070');
+  for (const [x, y] of [[9, 16], [14, 14], [13, 19]]) f.caixa(x, y, 2, 2, '#ffffff');
+  f.caixa(7, 11, 1, 4, '#ffffff');
+  f.contornar();
+  return f;
+}
+
+/** Fornalha de barro acesa, com a bigorna na frente. */
+function forja(): Folha {
+  const f = new Folha(66, 58);
+  const barro: Tons = ['#d8a888', '#a87460', '#784c48', '#503238'];
+  const ferro: Tons = ['#dfe3ee', '#989eb8', '#646a88', '#40445e'];
+  f.membro(19, 18, 19, 5, 5, 4, barro);
+  f.caixa(13, 2, 13, 3, '#503238');
+  f.membro(19, 30, 19, 47, 13, 15, barro);
+  f.membro(19, 46, 19, 40, 8, 7, ['#2a1626']);
+  for (const [cor, raio] of [['#d8482c', 6.5], ['#ff9a3c', 4.5], ['#fff0a0', 2.4]] as const) f.membro(19, 48, 19, 42, raio, raio * 0.5, [cor]);
+  for (let i = 0; i < 4; i++) f.caixa(5 + i * 7, 53, 7, 3, PEDRA[i % 2 ? 1 : 2]);
+  f.caixa(42, 46, 14, 10, MADEIRA[2]);
+  f.caixa(42, 46, 14, 2, MADEIRA[0]);
+  f.caixa(46, 40, 7, 6, ferro[2]);
+  f.caixa(40, 35, 20, 5, ferro[1]);
+  f.caixa(40, 35, 20, 1, ferro[0]);
+  f.membro(60, 37, 64, 36, 2, 0.8, ferro);
+  // Lâmina em brasa esperando o martelo.
+  f.caixa(41, 33, 16, 2, '#ff9a3c');
+  f.caixa(43, 33, 11, 1, '#fff0a0');
+  f.contornar();
+  return f;
+}
+
+/** Terra remexida no pé das armas fincadas. */
+function monte(): Folha {
+  const f = new Folha(16, 7);
+  f.membro(5, 5, 11, 5, 2.6, 2.6, ['#c89c70', '#946c50', '#684838']);
   f.contornar();
   return f;
 }

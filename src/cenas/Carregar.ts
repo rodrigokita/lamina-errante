@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ler } from '../armazem';
+import { ler, type Leitura } from '../armazem';
 import { criarEfeitos, criarIcones } from '../arte/icones';
 import { criarObjetos } from '../arte/objetos';
 import { criarPaineis } from '../arte/paineis';
@@ -21,6 +21,7 @@ export interface Partida {
   /** Falso quando o aparelho não deixou ler: não gravar por cima do que pode existir. */
   podeSalvar: boolean;
   acabouDeAcordar?: boolean;
+  teste?: boolean;
 }
 
 export class Carregar extends Phaser.Scene {
@@ -44,9 +45,9 @@ export class Carregar extends Phaser.Scene {
     // O texto da queda é desenhado com esta letra: sem ela pronta, sairia na letra comum.
     const letra = document.fonts.load('64px "Kaushan Script"', 'Caiu').catch(() => []);
     await Promise.race([letra, new Promise((pronto) => setTimeout(pronto, ESPERA_DA_LETRA))]);
-    let salvo: Salvamento | null;
+    let leitura: Leitura;
     try {
-      salvo = await Promise.race([
+      leitura = await Promise.race([
         ler(),
         new Promise<never>((_, errado) => setTimeout(() => errado(new Error('demorou')), ESPERA_MAXIMA)),
       ]);
@@ -54,7 +55,7 @@ export class Carregar extends Phaser.Scene {
       this.avisarFalha();
       return;
     }
-    this.seguir({ salvo, podeSalvar: true });
+    this.seguir({ ...leitura, podeSalvar: true });
   }
 
   private seguir(partida: Partida): void {

@@ -1,10 +1,39 @@
-/** O lobo do trovão, único inimigo de quatro patas. */
+/** Os lobos das caçadas de Kiba, únicos inimigos de quatro patas. */
 import type { Movimento } from './personagens';
 import { Folha, type Tons } from './pincel';
 
-const PELO: Tons = ['#eef2ff', '#b4bedc', '#7a86ac', '#4c5678'];
-const BARRIGA: Tons = ['#ffffff', '#dde4f4', '#a8b2cc'];
-const RAIO: Tons = ['#fff8b0', '#ffe04a', '#d09a20'];
+interface Pelagem {
+  pelo: Tons;
+  barriga: Tons;
+  /** Pontas da crina e da cauda. */
+  ponta: Tons;
+  olho: string;
+  tamanho: number;
+}
+
+const PELAGENS: Record<string, Pelagem> = {
+  lobo: {
+    pelo: ['#eef2ff', '#b4bedc', '#7a86ac', '#4c5678'],
+    barriga: ['#ffffff', '#dde4f4', '#a8b2cc'],
+    ponta: ['#fff8b0', '#ffe04a', '#d09a20'],
+    olho: '#ffd21c',
+    tamanho: 1,
+  },
+  loboSombra: {
+    pelo: ['#8a7cc0', '#5c4c90', '#3e3268', '#282046'],
+    barriga: ['#c8c0ec', '#9a8ccc', '#6c5ca0'],
+    ponta: ['#d8fff4', '#6ce0d0', '#2c948c'],
+    olho: '#8cffe8',
+    tamanho: 1,
+  },
+  loboAlfa: {
+    pelo: ['#6c6494', '#443a6c', '#2e264e', '#1e1834'],
+    barriga: ['#d8d4e8', '#a49cc0', '#746a98'],
+    ponta: ['#ffd8f0', '#f06cb8', '#983478'],
+    olho: '#ff8ad0',
+    tamanho: 1.4,
+  },
+};
 const L = 70;
 const A = 46;
 const CHAO = A - 2;
@@ -19,9 +48,34 @@ const GALOPE = [
   { tras: [-6, 4], frente: [9, 3], sobe: 4 },
 ];
 
-export function lobo(movimento: Movimento, i: number): Folha {
-  const f = new Folha(L, A);
-  if (movimento === 'cair' && i >= 2) return deitado();
+/** Desenha nas medidas do lobo comum e aumenta tudo para o alfa. */
+class Lapis {
+  private readonly folha: Folha;
+
+  constructor(private readonly k: number) {
+    this.folha = new Folha(Math.round(L * k), Math.round(A * k));
+  }
+
+  membro(x: number, y: number, x2: number, y2: number, r: number, r2: number, tons: Tons): void {
+    const { k } = this;
+    this.folha.membro(x * k, y * k, x2 * k, y2 * k, r * k, r2 * k, tons);
+  }
+
+  caixa(x: number, y: number, l: number, a: number, cor: string): void {
+    const { k } = this;
+    this.folha.caixa(Math.round(x * k), Math.round(y * k), Math.round(l * k), Math.round(a * k), cor);
+  }
+
+  pronto(): Folha {
+    this.folha.contornar();
+    return this.folha;
+  }
+}
+
+export function lobo(movimento: Movimento, i: number, quem: string): Folha {
+  const { pelo: PELO, barriga: BARRIGA, ponta: RAIO, olho, tamanho } = PELAGENS[quem];
+  const f = new Lapis(tamanho);
+  if (movimento === 'cair' && i >= 2) return deitado(f, PELO);
   let tras = [0, 0];
   let frente = [0, 0];
   let sobe = 0;
@@ -76,19 +130,16 @@ export function lobo(movimento: Movimento, i: number): Folha {
   if (boca) f.membro(cx + 3, cy + 5, cx + 9, cy + 7, 1.8, 1, BARRIGA);
   if (boca) for (const dx of [6, 9]) f.caixa(cx + dx, cy + 4, 1, 2, '#ffffff');
   f.caixa(cx + 11, cy, 2, 2, '#2a2338');
-  f.caixa(cx + 2, cy - 2, 3, 2, movimento === 'dano' ? '#2a2338' : '#ffd21c');
-  f.contornar();
-  return f;
+  f.caixa(cx + 2, cy - 2, 3, 2, movimento === 'dano' ? '#2a2338' : olho);
+  return f.pronto();
 }
 
-function deitado(): Folha {
-  const f = new Folha(L, A);
+function deitado(f: Lapis, PELO: Tons): Folha {
   f.membro(20, CHAO - 6, 42, CHAO - 6, 6, 6.5, PELO);
   for (const x of [24, 40]) f.membro(x, CHAO - 4, x + 10, CHAO - 1, 2.4, 1.4, PELO.slice(1));
   f.membro(15, CHAO - 5, 5, CHAO - 2, 3, 1, PELO);
   f.membro(50, CHAO - 5, 52, CHAO - 5, 5, 4.6, PELO);
   f.membro(54, CHAO - 4, 62, CHAO - 3, 2.8, 1.6, PELO);
   f.caixa(53, CHAO - 7, 3, 1, '#2a2338');
-  f.contornar();
-  return f;
+  return f.pronto();
 }

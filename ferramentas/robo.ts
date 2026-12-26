@@ -12,7 +12,7 @@ import { criarMundo, inimigosAqui, salaAtual, type Inimigo, type Mundo } from '.
 import { emLinha } from '../src/sistemas/inimigos';
 import { aprender } from '../src/sistemas/livro';
 import { entrarNaSala } from '../src/sistemas/mapa';
-import { temNovidade } from '../src/sistemas/missoes';
+import { temNovidade, usarForja } from '../src/sistemas/missoes';
 import { atualizar } from '../src/sistemas/mundo';
 
 export interface Jogador {
@@ -39,6 +39,7 @@ export interface Resultado {
   tinta: number;
   tecnicas: number;
   lobos: number;
+  sombras: number;
   luzes: number;
 }
 
@@ -104,6 +105,7 @@ function usarLivro(mundo: Mundo): void {
     mundo.livro = 'restaurado';
     mundo.jogado += 60;
   }
+  if (mundo.forja.estado !== 'feita' && usarForja(mundo)) mundo.jogado += 60;
   for (const caminho of ['lamina', 'sangue', 'vento'] as const) aprender(mundo, caminho);
 }
 
@@ -135,11 +137,12 @@ function lutar(mundo: Mundo, jogador: Jogador, sorte: () => number, desvia: Map<
 }
 
 /** Joga o jogo inteiro e devolve o mundo com a Torre aberta. */
-export function jogarTudo(jogador: Jogador, semente: number): Mundo {
+export function jogarTudo(jogador: Jogador, semente: number, aoVencer?: (regiao: number, mundo: Mundo) => void): Mundo {
   const sorte = sorteFixa(semente);
   const mundo = criarMundo(0, sorte);
   for (let r = 1; r <= 6; r++) {
     jogar(mundo, r as IdRegiao, jogador, sorte, 120);
+    aoVencer?.(r, mundo);
     if (r < 6) {
       Object.assign(mundo.heroi, { x: 62, y: 300, vida: mundo.heroi.atributos.vida, caido: 0 });
       entrarNaSala(mundo, `${r + 1}-1` as IdSala, sorte, []);
@@ -237,7 +240,9 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
       }
       if (sala === ultimaSala && sentido === 1 && !indoAoChefe) {
         voltas++;
-        if (voltas >= jogador.voltas) indoAoChefe = true;
+        // Ninguém abandona uma caçada no meio: ela também vale para a forja.
+        const cacando = [mundo.lobos, mundo.sombras].some((c) => c.estado === 'ativa' || c.estado === 'pronta');
+        if (voltas >= jogador.voltas && !cacando) indoAoChefe = true;
         else sentido = -1;
       }
       const { passagens, pessoas } = salaAtual(mundo);
@@ -284,6 +289,7 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
     tinta: mundo.tinta,
     tecnicas: Object.values(heroi.tecnicas).reduce((soma, n) => soma + n, 0),
     lobos: mundo.lobos.vencidos,
+    sombras: mundo.sombras.vencidos,
     luzes: mundo.luzes.acesos.length,
   };
 }

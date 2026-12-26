@@ -1,6 +1,7 @@
 /** Torre e Caçada Sombria. A saída das duas passa por `entrarNaSala`, em mapa.ts. */
 import { andarDaTorre, ARMA_DA_CACADA, CACADA, REGRAS, TORRE, type Regra } from '../dados/arenas';
 import type { IdArma } from '../dados/armas';
+import { ARMA_DA_FORJA } from '../dados/missoes';
 import type { IdInimigo } from '../dados/inimigos';
 import { REGIOES, santuarioDe, type DadosRegiao, type IdRegiao, type LugarInimigo } from '../dados/regioes';
 import { abrirEspaco } from './armas';
@@ -28,9 +29,14 @@ export function torreVencida(mundo: Mundo): boolean {
   return mundo.torre.andar >= TORRE.andares;
 }
 
+/** Rubro só cai com a lâmina da forja: sem ela, a escada do último andar não abre. */
+export function topoTrancado(mundo: Mundo): boolean {
+  return mundo.torre.andar === TORRE.andares - 1 && mundo.forja.estado !== 'feita';
+}
+
 /** Continua do andar seguinte ao mais alto já vencido. */
 export function entrarNaTorre(mundo: Mundo, sorte: Sorte, eventos: Evento[]): boolean {
-  if (!torreAberta(mundo) || torreVencida(mundo) || mundo.heroi.caido > 0) return false;
+  if (!torreAberta(mundo) || torreVencida(mundo) || topoTrancado(mundo) || mundo.heroi.caido > 0) return false;
   subir(mundo, sorte, eventos);
   return true;
 }
@@ -70,7 +76,9 @@ export function diaDaCacada(mundo: Mundo): number {
 
 export function premioDaCacada(mundo: Mundo, pontos: number): { arma: IdArma; copias: number } {
   const copias = Math.min(CACADA.maximoDeCopias, Math.floor(pontos / CACADA.pontosPorCopia));
-  return { arma: ARMA_DA_CACADA[regiaoDaCacada(mundo)]!, copias };
+  // Com a Torre vencida, só falta melhorar a arma da forja.
+  const arma = torreVencida(mundo) && mundo.forja.estado === 'feita' ? ARMA_DA_FORJA : ARMA_DA_CACADA[regiaoDaCacada(mundo)]!;
+  return { arma, copias };
 }
 
 export function entrarNaCacada(mundo: Mundo, dia: number, sorte: Sorte, eventos: Evento[]): boolean {
@@ -120,8 +128,9 @@ export function atualizarArena(mundo: Mundo, dt: number, sorte: Sorte, eventos: 
       mundo.torre.andar = arena.andar;
       if (torreVencida(mundo)) abrirEspaco(mundo);
       eventos.push({ tipo: 'andarVencido', andar: arena.andar });
+      if (topoTrancado(mundo)) eventos.push({ tipo: 'topoTrancado' });
     }
-    if (torreVencida(mundo)) return;
+    if (torreVencida(mundo) || topoTrancado(mundo)) return;
     arena.resta -= dt;
     if (arena.resta <= 0) subir(mundo, sorte, eventos);
     return;

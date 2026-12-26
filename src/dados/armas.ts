@@ -74,7 +74,8 @@ export type IdArma =
   | 'laminaCurvaLendaria'
   | 'espadaRetaLendaria'
   | 'espadaLargaLendaria'
-  | 'laminaCurvaMitica';
+  | 'laminaCurvaMitica'
+  | 'espadaRetaMitica';
 
 export const ARMAS: Record<IdArma, DadosArma> = {
   laminaCurvaComum: { ...CURVA, nome: 'Lâmina Curva', raridade: 'comum', danoPorCopia: 10, habilidade: 'ritmo' },
@@ -92,6 +93,7 @@ export const ARMAS: Record<IdArma, DadosArma> = {
   espadaRetaLendaria: { ...RETA, nome: 'Fio do Amanhecer', raridade: 'lendario', danoPorCopia: 104_000, habilidade: 'olhoClinico', segunda: 'eco' },
   espadaLargaLendaria: { ...LARGA, nome: 'Queda do Sino', raridade: 'lendario', danoPorCopia: 144_000, habilidade: 'tremor', segunda: 'ritmo' },
   laminaCurvaMitica: { ...CURVA, nome: 'Lâmina de Rubro', raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'sede', segunda: 'ritmo' },
+  espadaRetaMitica: { ...RETA, nome: 'Alvorada', raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'olhoClinico', segunda: 'ritmo' },
 };
 
 /** Espaços da barra de baixo e como cada um abre. */

@@ -404,8 +404,9 @@ export const SALAS: Record<IdSala, DadosSala> = {
     largura: LARGURAS['4-1'],
     santuario: SANTUARIO_2,
     passagens: entre('4-1', '3-4', LARGURAS['3-4'], '4-2'),
+    pessoas: [{ id: 'kiba', x: 205, y: 222 }],
     inimigos: [
-      { especie: 'cogumelo', x: 190, y: 215 },
+      { especie: 'cogumelo', x: 310, y: 215 },
       { especie: 'cogumelo', x: 160, y: 385 },
       { especie: 'cogumelo', x: 255, y: 310 },
       { especie: 'cogumelo', x: 430, y: 205 },
@@ -618,10 +619,6 @@ export const LAMPIOES: { sala: IdSala; x: number; y: number }[] = [
   { sala: '6-3', x: 400, y: 260 },
   { sala: '6-3', x: 630, y: 340 },
 ];
-
-/** Missão "Rastro dos Lobos". */
-export const SALAS_DOS_LOBOS: IdSala[] = ['3-1', '3-2', '3-3'];
-export const TOTAL_DE_LOBOS = 4;
 
 export const ARENAS: IdSala[] = ['torre', 'cacada'];
 /** As salas do mapa, da esquerda para a direita. */

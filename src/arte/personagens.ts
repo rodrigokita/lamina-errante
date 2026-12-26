@@ -2,6 +2,7 @@
 import type Phaser from 'phaser';
 import type { Ponto } from '../sistemas/espaco';
 import { cabecaDeElmo, ELMO_LUA } from './elmos';
+import { ehLobo, type IdInimigo } from '../dados/inimigos';
 import { lobo } from './lobo';
 import { Folha, type Tons } from './pincel';
 
@@ -82,7 +83,7 @@ const PASSADA = [
 
 /** Chão percorrido a cada quadro da corrida; menor que isso, o pé escorrega. */
 export function chaoPorQuadro(quem: string): number {
-  if (quem === 'lobo') return 15;
+  if (ehLobo(quem as IdInimigo)) return quem === 'loboAlfa' ? 21 : 15;
   const { folego, tamanho = 1 } = FIGURINOS[quem];
   return 12.5 * folego * tamanho;
 }
@@ -1086,8 +1087,8 @@ function registrar(cena: Phaser.Scene, quadro: string, p: Pose, figurino: Figuri
 function desenharMovimento(cena: Phaser.Scene, nome: string, movimento: Movimento): void {
   for (let i = 0; i < QUADROS[movimento]; i++) {
     const quadro = `${nome}_${movimento}_${i}`;
-    if (nome === 'lobo') {
-      lobo(movimento, i).registrar(cena, quadro);
+    if (ehLobo(nome as IdInimigo)) {
+      lobo(movimento, i, nome).registrar(cena, quadro);
       continue;
     }
     const figurino = FIGURINOS[nome];

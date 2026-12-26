@@ -4,7 +4,8 @@ import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import { LENTO } from '../dados/balanceamento';
 import { PECAS, type IdPeca } from '../dados/pecas';
 import { TORRE } from '../dados/arenas';
-import { LAMPIOES, TOTAL_DE_LOBOS } from '../dados/regioes';
+import { ARMA_DA_FORJA, LUGAR_DAS_ARMAS, RASTROS, type IdRastro } from '../dados/missoes';
+import { LAMPIOES, type IdSala } from '../dados/regioes';
 import { CONVERSAS, DICA_DO_CHEFE, DICAS, TEXTOS, VITORIA } from '../dados/textos';
 import { podeEvoluir, copiasParaEvoluir } from '../sistemas/armas';
 import { relacoesDe } from '../sistemas/combate';
@@ -13,6 +14,9 @@ import { vidaMaxima } from '../sistemas/livro';
 import { bandeiras } from '../sistemas/mapa';
 import type { Assunto } from '../sistemas/missoes';
 import { formatar } from '../sistemas/numeros';
+import { topoTrancado } from '../sistemas/arena';
+import { abrirForja, abrirRastro } from '../ui/Missoes';
+import { abrirTeste } from '../ui/Teste';
 import { abrirCacada, abrirTorre, mostrarFimDaCacada, Placar } from '../ui/Arenas';
 import { Barra, COR_RELACAO, criarTexto, escrever, seloDaRelacao } from '../ui/Barra';
 import { abrirBolsa, type Aba } from '../ui/Bolsa';
@@ -51,6 +55,7 @@ export class Interface extends Phaser.Scene {
     cheio: Phaser.GameObjects.Rectangle;
     numero: Phaser.GameObjects.Text;
   } | null = null;
+  private contador: Phaser.GameObjects.Text | null = null;
   private bandeiras: { mastro: Phaser.GameObjects.Image; tempo: Phaser.GameObjects.Text }[] = [];
   private espacos!: BarraEspacos;
   private mapa!: Mapa;
@@ -122,6 +127,7 @@ export class Interface extends Phaser.Scene {
       );
     });
     this.atualizarChefe();
+    this.atualizarContador();
     this.atualizarBandeiras();
     this.espacos.atualizar(heroi);
     this.mapa.atualizar(tempo);
@@ -180,14 +186,23 @@ export class Interface extends Phaser.Scene {
       case 'conversou':
         void this.conversar(evento.assunto);
         break;
-      case 'loboVencido':
+      case 'loboVencido': {
+        const { etapas, kiba } = RASTROS[evento.rastro];
         avisar(
-          evento.vencidos < TOTAL_DE_LOBOS
-            ? `Lobo ${evento.vencidos} de ${TOTAL_DE_LOBOS}. O rastro segue em outra sala.`
-            : 'Os quatro lobos caíram! Volte até Kiba, na sala 3-1.',
+          evento.vencidos < etapas.length
+            ? `Lobo ${evento.vencidos} de ${etapas.length}. O rastro segue em outra sala.`
+            : `Os quatro lobos caíram! Volte até Kiba, na sala ${kiba}.`,
           5,
         );
+        this.time.delayedCall(1100, () => {
+          const p = this.jogo.naTela(heroi.x, heroi.y - 50);
+          this.flutuantes.soltar(p.x, p.y, `+${formatar(evento.premio.valor)}`, '#8af0ff', iconeDoPremio(evento.premio), 24);
+        });
         this.jogo.salvar();
+        break;
+      }
+      case 'topoTrancado':
+        avisar('A última escada está trancada. Dona Tomo forja a lâmina que abre: sala 1-2.', 8);
         break;
       case 'tintaRara':
         avisar('Tinta Rara! Leve ao Corujão, na sala 1-3.', 6);
@@ -203,7 +218,7 @@ export class Interface extends Phaser.Scene {
         this.jogo.salvar();
         break;
       case 'andarVencido':
-        if (evento.andar < TORRE.andares) avisar(`Andar ${evento.andar} vencido!`, 2);
+        if (evento.andar < TORRE.andares && !topoTrancado(this.jogo.mundo)) avisar(`Andar ${evento.andar} vencido!`, 2);
         this.espacos.redesenhar(heroi);
         break;
       case 'cacadaFim':
@@ -243,10 +258,24 @@ export class Interface extends Phaser.Scene {
       avisar(`Espaço Arma ${this.jogo.mundo.heroi.espacos.length} aberto!`, 4);
     }
     if (assunto === 'livroRestaurado') tocar('evoluir');
+    if (assunto === 'forjaPronta') {
+      this.jogo.montarArmas();
+      tocar('evoluir');
+      this.anunciarCopia(ARMA_DA_FORJA);
+    }
     this.jogo.salvar();
+    const rastro = (Object.keys(RASTROS) as IdRastro[]).find((r) => assunto === `${r}Nova` || assunto === `${r}Ativa` || assunto === `${r}Pronta`);
+    if (rastro) abrirRastro(this.jogo.mundo, rastro, (sala) => this.mapa.abrir(sala));
+    if (assunto === 'forjaNova' || assunto === 'forjaEntrega' || assunto === 'forjaPronta' || assunto === 'tomoEscolha') this.abrirForja();
+    if (assunto === 'torreTrancada') this.abrirForja();
     if (assunto === 'torreNova' || assunto === 'torre') abrirTorre(this.jogo.mundo, () => this.jogo.subirTorre());
     if (assunto === 'cacadaNova' || assunto === 'cacada') abrirCacada(this.jogo.mundo, (dia) => this.jogo.cacar(dia));
     if (assunto === 'livroRestaurado' || assunto === 'livroAberto') this.abrirBolsa('livro');
+  }
+
+  private abrirForja(): void {
+    const { mundo } = this.jogo;
+    abrirForja(mundo, (sala: IdSala) => this.mapa.abrir(sala), () => abrirCacada(mundo, (dia) => this.jogo.cacar(dia)));
   }
 
   private anunciarPeca(peca: IdPeca): void {
@@ -308,6 +337,16 @@ export class Interface extends Phaser.Scene {
     escrever(this.chefe.numero, formatar(Math.ceil(chefe.vida)));
   }
 
+  /** Quantas armas de chefe já estão com o Corujão. */
+  private atualizarContador(): void {
+    if (!this.contador) return;
+    const { mundo, tela } = this.jogo;
+    const { chefes } = TORRE;
+    const { x, y } = LUGAR_DAS_ARMAS;
+    const p = this.jogo.naTela(x + (LUGAR_DAS_ARMAS.vao * (chefes.length - 1)) / 2, y - LUGAR_DAS_ARMAS.altura);
+    escrever(this.contador, `${chefes.filter((c) => mundo.chefesVencidos.includes(c)).length} de ${chefes.length}`).setPosition(p.x, p.y - 8 * tela.densidade);
+  }
+
   private atualizarBandeiras(): void {
     const { mundo, tela } = this.jogo;
     const ativas = bandeiras(mundo, mundo.sala);
@@ -325,6 +364,8 @@ export class Interface extends Phaser.Scene {
   private montarBotoes(): void {
     const { jogo } = this;
     const abrir = (aba?: Aba) => this.abrirBolsa(aba);
+    const testar = () => abrirTeste({ emTeste: jogo.emTeste, comecar: (ponto) => jogo.testar(ponto), sair: () => jogo.sairDoTeste() });
+    if (jogo.emTeste) telas().append(botao('Modo de teste', testar, 'emTeste pequeno'));
     this.painel = new Painel();
     this.bolsa = botao('', () => abrir(), 'bolsa');
     this.bolsa.append(imagem('icone_bolsa', 1.7), criar('span', 'rotulo', 'Bolsa'));
@@ -333,6 +374,7 @@ export class Interface extends Phaser.Scene {
       trocar: (salvo) => jogo.trocarProgresso(salvo),
       recomecar: () => jogo.recomecar(),
       destravar: () => jogo.destravar(),
+      testar: jogo.emTeste ? null : testar,
     }), 'configurar');
     configurar.append(imagem('icone_engrenagem', 1.4));
     configurar.setAttribute('aria-label', 'Configurações');
@@ -364,6 +406,7 @@ export class Interface extends Phaser.Scene {
     this.desenharBorda();
     this.controle = this.add.graphics().setDepth(31);
     this.montarBarraChefe();
+    this.contador = mundo.sala === LUGAR_DAS_ARMAS.sala ? criarTexto(this, 17 * d, '#ffe7a0').setOrigin(0.5).setDepth(-1) : null;
     this.bandeiras = Array.from({ length: MAXIMO_BANDEIRAS }, () => ({
       mastro: this.add.image(0, 0, 'bandeira').setOrigin(0.5, 1).setVisible(false).setDepth(-2),
       tempo: criarTexto(this, 13 * d).setOrigin(0.5).setVisible(false).setDepth(-1),

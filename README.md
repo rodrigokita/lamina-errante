@@ -4,7 +4,9 @@ RPG de ação em pixel art para celular. O plano completo está em [PLANO.md](PL
 
 **Jogar:** https://rodrigokita.github.io/lamina-errante/
 
-Situação: Fase 6 (as seis regiões, a Torre e a Caçada Sombria). O progresso fica salvo no navegador.
+Situação: Fase 6 (as seis regiões, a Torre, a Caçada Sombria e a forja). O progresso fica salvo no navegador.
+
+O modo de teste, em Configurações, pula para qualquer parte do jogo em uma partida separada (`src/sistemas/teste.ts`).
 
 ## Publicação
 

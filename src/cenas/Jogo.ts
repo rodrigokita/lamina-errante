@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { apagar, gravar } from '../armazem';
+import { apagar, comecarTeste, gravar, terminarTeste } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { INICIO_DO_CORTE } from '../arte/personagens';
 import { desenharSala, faltaDesenhar } from '../arte/preparar';
@@ -7,6 +7,8 @@ import { andarDaTorre, TORRE } from '../dados/arenas';
 import { ARMAS } from '../dados/armas';
 import { ARENAS, LAMPIOES, type IdRegiao, type IdSala } from '../dados/regioes';
 import { BALANCO, LENTO } from '../dados/balanceamento';
+import { LUGAR_DA_FORJA, LUGAR_DAS_ARMAS } from '../dados/missoes';
+import { criarTeste, type PontoDeTeste } from '../sistemas/teste';
 import { INIMIGOS, RAIO_PANCADA, type IdInimigo } from '../dados/inimigos';
 import { FALAS, FALAS_DA_SALA, TEXTOS } from '../dados/textos';
 import { ArmaFlutuante, HORA_DA_QUEDA } from '../entidades/ArmaFlutuante';
@@ -51,6 +53,8 @@ const COLUNA: Partial<Record<IdInimigo, { imagem: string; som: 'fogo' | 'agua' }
 
 export class Jogo extends Phaser.Scene {
   mundo!: Mundo;
+  /** Jogando uma partida de mentira, com o progresso de verdade guardado. */
+  emTeste = false;
   controle!: Controle;
   tela!: Tela;
   private heroi!: Heroi;
@@ -89,6 +93,7 @@ export class Jogo extends Phaser.Scene {
   create(partida: Partida): void {
     const agora = Date.now() / 1000;
     this.podeSalvar = partida.podeSalvar;
+    this.emTeste = partida.teste === true;
     this.mundo = partida.salvo ? restaurar(partida.salvo, agora, Math.random) : criarMundo(agora, Math.random);
     this.controle = new Controle(document.getElementById('jogo')!);
 
@@ -273,6 +278,19 @@ export class Jogo extends Phaser.Scene {
     await this.recarregarCom(() => gravar(salvo));
   }
 
+  async testar(ponto: PontoDeTeste): Promise<void> {
+    const { emTeste } = this;
+    await this.recarregarCom(async () => {
+      // O último passo da partida de verdade vai para o lugar dela antes de começar.
+      if (!emTeste) await gravar(this.progresso());
+      await comecarTeste(criarTeste(ponto, Date.now() / 1000));
+    });
+  }
+
+  async sairDoTeste(): Promise<void> {
+    await this.recarregarCom(terminarTeste);
+  }
+
   async recomecar(): Promise<void> {
     await this.recarregarCom(apagar);
   }
@@ -363,9 +381,29 @@ export class Jogo extends Phaser.Scene {
       this.fundo.push(luz.setOrigin(0.5, 1).setDepth(l.y));
       return luz;
     });
+    if (id === LUGAR_DA_FORJA.sala) {
+      const { x, y } = LUGAR_DA_FORJA;
+      this.fundo.push(this.add.image(x, y, 'forja').setOrigin(0.5, 1).setDepth(y));
+    }
+    if (id === LUGAR_DAS_ARMAS.sala) this.fincarArmas();
     this.inimigos = inimigosAqui(this.mundo).map((dados) => new Inimigo(this, dados));
     this.pessoas = (sala.pessoas ?? []).map((p) => new Pessoa(this, p.id, p));
     this.montarPassagens();
+  }
+
+  /** A arma de cada chefe vencido, de ponta no chão ao lado do Corujão. */
+  private fincarArmas(): void {
+    const { x, y, vao, altura } = LUGAR_DAS_ARMAS;
+    TORRE.chefes.forEach((chefe, i) => {
+      const px = x + i * vao;
+      this.fundo.push(this.add.image(px, y, 'sombra').setAlpha(0.35).setScale(0.6, 0.8).setDepth(y - 1));
+      if (!this.mundo.chefesVencidos.includes(chefe)) return;
+      const arma = this.add.image(px, y - altura, `arma_${chefe}`).setOrigin(0, 0.5).setAngle(90).setDepth(y);
+      // O que passa do chão está enterrado.
+      const comprimento = arma.width;
+      arma.setX(px).setY(y - Math.min(altura, comprimento * 0.9)).setCrop(0, 0, Math.min(altura, comprimento * 0.9), arma.height);
+      this.fundo.push(arma, this.add.image(px, y, 'monte').setOrigin(0.5, 1).setDepth(y + 0.1));
+    });
   }
 
   private montarPassagens(): void {
