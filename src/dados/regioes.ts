@@ -7,6 +7,8 @@ export type IdSala = '1-1' | '1-2' | '1-3' | '1-4';
 export interface DadosRegiao {
   nome: string;
   inimigosUsam: TipoDano;
+  /** Tipo que machuca mais os inimigos daqui. */
+  fraqueza: TipoDano | null;
   vida: number;
   ataque: number;
   danoAbsorvido: number;
@@ -48,6 +50,7 @@ export interface DadosSala {
 export const REGIAO_1: DadosRegiao = {
   nome: 'Vale das Glicínias',
   inimigosUsam: 'corte',
+  fraqueza: null,
   vida: 50,
   // O plano sugeria 8; o simulador mostrou que ninguém corria perigo.
   ataque: 12,

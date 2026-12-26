@@ -1,4 +1,6 @@
 import { deCodigo, paraCodigo, type Salvamento } from '../sistemas/salvar';
+import { mudarPreferencia, preferencias, type Preferencias } from '../preferencias';
+import { atualizarSom } from '../som/som';
 import { abrirModal, avisar, botao, criar } from './dom';
 
 interface Acoes {
@@ -14,7 +16,10 @@ export function abrirConfiguracoes(acoes: Acoes): void {
     fechar();
     abrir();
   };
+  const opcoes = criar('div', 'opcoes');
+  opcoes.append(chave('Música', 'musica'), chave('Efeitos', 'efeitos'), chave('Tremor', 'tremor'));
   caixa.append(
+    opcoes,
     criar('p', '', 'O jogo salva sozinho neste navegador. Limpar os dados do navegador apaga o progresso, então guarde um código de vez em quando.'),
     botao('Exportar progresso', irPara(() => exportar(acoes))),
     botao('Importar progresso', irPara(() => importar(acoes))),
@@ -25,6 +30,21 @@ export function abrirConfiguracoes(acoes: Acoes): void {
     botao('Recomeçar do zero', irPara(() => recomecar(acoes)), 'perigo'),
     botao('Voltar ao jogo', fechar, 'fraco'),
   );
+}
+
+function chave(nome: string, qual: keyof Preferencias): HTMLButtonElement {
+  const b = botao('', () => {
+    mudarPreferencia(qual, !preferencias[qual]);
+    atualizarSom();
+    mostrar();
+  });
+  const mostrar = () => {
+    const ligada = preferencias[qual];
+    b.textContent = `${nome}: ${ligada ? 'sim' : 'não'}`;
+    b.setAttribute('aria-pressed', String(ligada));
+  };
+  mostrar();
+  return b;
 }
 
 function exportar(acoes: Acoes): void {

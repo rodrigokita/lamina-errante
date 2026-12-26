@@ -141,6 +141,32 @@ export class Folha {
     }
   }
 
+  recortar(x: number, y: number, largura: number, altura: number): Folha {
+    return this.copiar(largura, altura, (i, j) => [x + i, y + j]);
+  }
+
+  /** Vira o desenho de costas no chão, sem perder nenhum pixel. */
+  deitar(folga: number): Folha {
+    const { largura: w, altura: h } = this;
+    // A cabeça vai para a esquerda; `folga` ergue o corpo no quique da queda.
+    let baixo = 0;
+    for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (this.cheio(x, y)) baixo = Math.max(baixo, w - x);
+    return this.copiar(h, w, (i, j) => [w - 1 - (j - (w - baixo) + folga), i]);
+  }
+
+  private copiar(largura: number, altura: number, de: (x: number, y: number) => [number, number]): Folha {
+    const nova = new Folha(largura, altura);
+    for (let y = 0; y < altura; y++) {
+      for (let x = 0; x < largura; x++) {
+        const [ox, oy] = de(x, y);
+        if (!this.cheio(ox, oy)) continue;
+        const i = (oy * this.largura + ox) * 4;
+        nova.dados.set(this.dados.subarray(i, i + 4), (y * largura + x) * 4);
+      }
+    }
+    return nova;
+  }
+
   registrar(cena: Phaser.Scene, nome: string): void {
     const textura = cena.textures.createCanvas(nome, this.largura, this.altura)!;
     textura.getContext().putImageData(new ImageData(this.dados, this.largura, this.altura), 0, 0);

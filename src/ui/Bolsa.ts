@@ -63,7 +63,7 @@ function grade(heroi: Heroi, escolhida: IdArma, aoEscolher: (id: IdArma) => void
   for (const id of Object.keys(heroi.armas) as IdArma[]) {
     const dados = ARMAS[id];
     const peca = botao('', () => aoEscolher(id), `peca${id === escolhida ? ' escolhida' : ''}`);
-    peca.style.background = RARIDADES[dados.raridade].cor;
+    peca.style.backgroundColor = RARIDADES[dados.raridade].cor;
     peca.setAttribute('aria-label', dados.nome);
     const tipo = imagem(ICONE_TIPO[dados.tipo], 1.2);
     tipo.classList.add('tipo');

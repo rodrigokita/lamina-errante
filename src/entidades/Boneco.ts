@@ -5,6 +5,8 @@ import { encaixar } from '../tela';
 const DURACAO_PISCAR = 0.09;
 /** Pixels por segundo que as pernas andam quando o corpo não sai do lugar. */
 const PASSO_PRESO = 30;
+const COR_TINTA = 0x17121f;
+export const CAMADA_SILHUETA = 2000;
 
 /** Partes comuns do desenho do herói e dos inimigos. */
 export class Boneco {
@@ -39,6 +41,13 @@ export class Boneco {
   /** Verdadeiro enquanto pisca por ter levado um golpe. */
   protected get ferido(): boolean {
     return this.piscando > 0;
+  }
+
+  /** Tinta preta por cima do papel, na cena de vitória. Vale por um quadro. */
+  silhueta(...outras: Phaser.GameObjects.Image[]): void {
+    for (const peca of [this.corpo, ...outras]) {
+      peca.setTintFill(COR_TINTA).setDepth(peca.depth + CAMADA_SILHUETA);
+    }
   }
 
   destruir(): void {

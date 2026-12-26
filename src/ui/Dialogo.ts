@@ -31,7 +31,7 @@ export function mostrarFalas(falas: Fala[], comPular = true): Promise<void> {
       const fala = falas[i];
       nome.textContent = fala.quem;
       texto.textContent = fala.texto;
-      retrato.replaceChildren(imagem(fala.retrato, fala.retrato.startsWith('heroi') ? 3 : 2));
+      retrato.replaceChildren(imagem(fala.retrato, fala.retrato === 'retrato_heroi' ? 3 : 2));
     };
     fundo.addEventListener('click', () => {
       i++;

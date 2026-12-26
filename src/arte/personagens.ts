@@ -8,7 +8,7 @@ const A = 48;
 const CHAO = A - 2;
 const MEIO = 24;
 
-export const QUADROS = { parado: 4, andar: 6, atacar: 5, dano: 2 } as const;
+export const QUADROS = { parado: 4, andar: 6, atacar: 5, dano: 2, cair: 5 } as const;
 
 /**
  * Golpe em cinco poses com tempos desiguais: arma e corta rápido, segura o fim.
@@ -48,7 +48,8 @@ interface Pose {
 }
 
 interface Figurino {
-  cabeca: readonly string[];
+  /** Desenho em letras ou, nos maiores, função que parte do pescoço. */
+  cabeca: readonly string[] | ((f: Folha, x: number, y: number) => void);
   cores: Record<string, string>;
   /** Canto da cabeça em relação ao pescoço. */
   cabecaEm: Ponto;
@@ -64,6 +65,10 @@ interface Figurino {
   pano: { tons: Tons; tamanho: number; altura: number } | null;
   gordo: number;
   folego: number;
+  /** Tamanho em relação ao Ren. */
+  tamanho?: number;
+  capa?: Tons;
+  placas?: { tons: Tons; friso: string };
 }
 
 /** Meia passada: salto, queda e empurrão. A outra metade troca as pernas. */
@@ -74,7 +79,10 @@ const PASSADA = [
 ] as const;
 
 /** Chão percorrido a cada quadro da corrida; menor que isso, o pé escorrega. */
-export const CHAO_POR_QUADRO = { heroi: 13, inimigo: 8 } as const;
+export function chaoPorQuadro(quem: string): number {
+  const { folego, tamanho = 1 } = FIGURINOS[quem];
+  return 12.5 * folego * tamanho;
+}
 
 /** `folego` é o tamanho da passada: 1 corre, menos que isso anda. */
 function pose(movimento: Movimento, i: number, folego: number): Pose {
@@ -123,6 +131,17 @@ function pose(movimento: Movimento, i: number, folego: number): Pose {
       base.vento = [0.3, 0.9, 1, 0.7, 0.3][i];
       return base;
     }
+    case 'cair': {
+      // Cambaleia e cai de joelhos; os dois últimos quadros são deitados, em `deitar`.
+      const desce = [0, 5, 9, 9, 9][i];
+      base.quadril = { x: MEIO - 1, y: CHAO - 17 + desce };
+      base.inclina = [-3, 1, 5, 5, 5][i];
+      base.peTras.x -= [0, 3, 6, 6, 6][i];
+      base.peFrente.x += 1;
+      base.maoFrente = { x: MEIO + 3, y: CHAO - 14 + desce };
+      base.maoTras = { x: MEIO + 6, y: CHAO - 13 + desce };
+      return base;
+    }
     case 'dano':
       base.inclina = -3 + i;
       base.quadril.x -= 1;
@@ -158,21 +177,38 @@ function dobra(de: Ponto, ate: Ponto, parte: number, sentido: number): Ponto {
   return { x: (de.x + ate.x) / 2 + (dy / d) * fora, y: (de.y + ate.y) / 2 - (dx / d) * fora };
 }
 
-function perna(f: Folha, quadril: Ponto, pe: Ponto, r: Figurino, escura: boolean): void {
+function perna(f: Folha, quadril: Ponto, pe: Ponto, r: Figurino, k: number, escura: boolean): void {
   const calca = escura ? r.calca.slice(1) : r.calca;
-  const tornozelo = { x: pe.x - 1, y: pe.y - 2 };
-  const joelho = dobra(quadril, tornozelo, 7.7, 1);
-  f.membro(joelho.x, joelho.y, tornozelo.x, tornozelo.y, 2.1, 1.7, escura ? r.canela.slice(1) : r.canela);
-  f.membro(quadril.x, quadril.y, joelho.x, joelho.y, 3.7, 3.1, calca);
-  f.caixa(pe.x - 3, pe.y - 1, 6, 1, r.sapato[0]);
-  f.caixa(pe.x - 3, pe.y, 6, 1, r.sapato[1]);
+  const tornozelo = { x: pe.x - k, y: pe.y - 2 * k };
+  const joelho = dobra(quadril, tornozelo, 7.7 * k, 1);
+  f.membro(joelho.x, joelho.y, tornozelo.x, tornozelo.y, 2.1 * k, 1.7 * k, escura ? r.canela.slice(1) : r.canela);
+  f.membro(quadril.x, quadril.y, joelho.x, joelho.y, 3.7 * k, 3.1 * k, calca);
+  const sola = Math.round(k);
+  f.caixa(pe.x - 3 * k, pe.y - sola, Math.round(6 * k), sola, r.sapato[0]);
+  f.caixa(pe.x - 3 * k, pe.y, Math.round(6 * k), 1, r.sapato[1]);
 }
 
-function braco(f: Folha, ombro: Ponto, mao: Ponto, r: Figurino, escuro: boolean): void {
+function braco(f: Folha, ombro: Ponto, mao: Ponto, r: Figurino, k: number, escuro: boolean): void {
   const manga = escuro ? r.manga.slice(1) : r.manga;
-  const cotovelo = dobra(ombro, mao, 6, -1);
-  f.membro(cotovelo.x, cotovelo.y, mao.x, mao.y, 1.7, 1.4, escuro ? r.pele.slice(1) : r.pele);
-  f.membro(ombro.x, ombro.y, cotovelo.x, cotovelo.y, 2.9, 2.6, manga);
+  const cotovelo = dobra(ombro, mao, 6 * k, -1);
+  f.membro(cotovelo.x, cotovelo.y, mao.x, mao.y, 1.7 * k, 1.4 * k, escuro ? r.pele.slice(1) : r.pele);
+  f.membro(ombro.x, ombro.y, cotovelo.x, cotovelo.y, 2.9 * k, 2.6 * k, manga);
+}
+
+/** Capa rasgada que abre para trás. */
+function capa(f: Folha, x: number, y: number, p: Pose, tons: Tons, k: number): void {
+  const alto = Math.round(25 * k);
+  for (let j = 0; j < alto; j++) {
+    const t = j / alto;
+    const larga = (6 + t * 6) * k;
+    const fundo = x - (2 + t * (3 + p.vento * 14)) * k + Math.sin(p.onda - t * 4) * t * 2 * k;
+    const rasgo = t > 0.86 ? 1 : 0;
+    for (let i = 0; i < larga * 1.4; i++) {
+      if (rasgo && Math.sin(i * 1.3 + 2) > (1 - t) * 8) continue;
+      const dobraPano = Math.sin(i / (2.1 * k) + t * 2 + p.onda * 0.5);
+      f.ponto(fundo - larga * 0.6 + i, y + j, tons[dobraPano > 0.45 ? 0 : dobraPano > -0.35 ? 1 : 2]);
+    }
+  }
 }
 
 function pano(f: Folha, x: number, y: number, p: Pose, tons: Tons, tamanho: number): void {
@@ -195,34 +231,142 @@ function pano(f: Folha, x: number, y: number, p: Pose, tons: Tons, tamanho: numb
   }
 }
 
-function boneco(p: Pose, r: Figurino): Folha {
-  const f = new Folha(L, A);
-  const { quadril } = p;
-  const pescoco = { x: quadril.x + p.inclina, y: quadril.y - 11 };
-  const ombro = { x: pescoco.x, y: pescoco.y + 3 };
+/** A pose é escrita no tamanho do Ren; aqui ela cresce a partir dos pés. */
+function crescer(p: Pose, k: number, largura: number, altura: number): Pose {
+  const c = ({ x, y }: Ponto): Ponto => ({ x: largura / 2 + (x - L / 2) * k, y: altura - 2 + (y - CHAO) * k });
+  return {
+    ...p,
+    quadril: c(p.quadril),
+    peTras: c(p.peTras),
+    peFrente: c(p.peFrente),
+    maoTras: c(p.maoTras),
+    maoFrente: c(p.maoFrente),
+    inclina: p.inclina * k,
+  };
+}
 
-  if (r.pano) pano(f, pescoco.x - 4, pescoco.y + r.pano.altura, p, r.pano.tons, r.pano.tamanho);
-  braco(f, { x: ombro.x + 2, y: ombro.y }, p.maoTras, r, true);
-  perna(f, { x: quadril.x - 1.5, y: quadril.y }, p.peTras, r, true);
-  perna(f, { x: quadril.x + 1.5, y: quadril.y }, p.peFrente, r, false);
+function boneco(original: Pose, r: Figurino): Folha {
+  const k = r.tamanho ?? 1;
+  const f = new Folha(Math.round((L * k) / 2) * 2, Math.round(A * k) + (k > 1 ? 10 : 0));
+  const p = crescer(original, k, f.largura, f.altura);
+  const { quadril } = p;
+  const pescoco = { x: quadril.x + p.inclina, y: quadril.y - 11 * k };
+  const ombro = { x: pescoco.x, y: pescoco.y + 3 * k };
+
+  if (r.capa) capa(f, pescoco.x, pescoco.y, p, r.capa, k);
+  if (r.pano) pano(f, pescoco.x - 4 * k, pescoco.y + r.pano.altura, p, r.pano.tons, r.pano.tamanho);
+  braco(f, { x: ombro.x + 2 * k, y: ombro.y }, p.maoTras, r, k, true);
+  perna(f, { x: quadril.x - 1.5 * k, y: quadril.y }, p.peTras, r, k, true);
+  perna(f, { x: quadril.x + 1.5 * k, y: quadril.y }, p.peFrente, r, k, false);
 
   // Tronco, saia do casaco, gola cruzada e faixa.
-  f.membro(ombro.x, ombro.y + 1, quadril.x, quadril.y - 2, 4.6 + r.gordo, 4 + r.gordo, r.casaco);
-  f.membro(quadril.x - 2, quadril.y, quadril.x - 4, quadril.y + 5, 3.2, 2.4, r.casaco);
-  f.membro(quadril.x + 2, quadril.y, quadril.x + 3, quadril.y + 3, 3, 2, r.casaco);
-  for (let i = 0; i < 7; i++) f.caixa(pescoco.x + 3 - i * 0.6 - p.inclina * i * 0.08, pescoco.y + 1 + i, 2, 1, r.gola);
-  for (let i = 0; i < 3; i++) {
-    f.caixa(quadril.x - 4 - r.gordo, quadril.y - 3 + i, 9 + r.gordo * 2, 1, r.faixa[Math.min(i, r.faixa.length - 1)]);
+  f.membro(ombro.x, ombro.y + k, quadril.x, quadril.y - 2 * k, (4.6 + r.gordo) * k, (4 + r.gordo) * k, r.casaco);
+  f.membro(quadril.x - 2 * k, quadril.y, quadril.x - 4 * k, quadril.y + 5 * k, 3.2 * k, 2.4 * k, r.casaco);
+  f.membro(quadril.x + 2 * k, quadril.y, quadril.x + 3 * k, quadril.y + 3 * k, 3 * k, 2 * k, r.casaco);
+  if (r.placas) {
+    placas(f, pescoco, quadril, r, k);
+  } else {
+    for (let i = 0; i < 7 * k; i++) {
+      f.caixa(pescoco.x + 3 * k - i * 0.6 - p.inclina * i * 0.08, pescoco.y + 1 + i, Math.round(2 * k), 1, r.gola);
+    }
   }
-  f.caixa(quadril.x - 6, quadril.y - 2, 2, 5, r.faixa[1]);
+  const cinto = Math.round(3 * k);
+  for (let i = 0; i < cinto; i++) {
+    const cor = r.faixa[Math.min(Math.floor((i / cinto) * 3), r.faixa.length - 1)];
+    f.caixa(quadril.x - (4 + r.gordo) * k, quadril.y - cinto + i, Math.round((9 + r.gordo * 2) * k), 1, cor);
+  }
+  f.caixa(quadril.x - 6 * k, quadril.y - 2 * k, Math.round(2 * k), Math.round(5 * k), r.faixa[1]);
 
-  f.mapa(Math.round(pescoco.x + r.cabecaEm.x), Math.round(pescoco.y + r.cabecaEm.y), r.cabeca, r.cores);
+  if (typeof r.cabeca === 'function') r.cabeca(f, Math.round(pescoco.x), Math.round(pescoco.y + 1));
+  else f.mapa(Math.round(pescoco.x + r.cabecaEm.x), Math.round(pescoco.y + r.cabecaEm.y), r.cabeca, r.cores);
   if (r.pano && r.pano.altura >= 0) {
-    f.membro(pescoco.x - 4, pescoco.y + 1, pescoco.x + 4, pescoco.y + 1, 2, 1.7, r.pano.tons);
+    f.membro(pescoco.x - 4 * k, pescoco.y + 1, pescoco.x + 4 * k, pescoco.y + 1, 2 * k, 1.7 * k, r.pano.tons);
   }
-  braco(f, { x: ombro.x - 1, y: ombro.y + 1 }, p.maoFrente, r, false);
+  const ombroFrente = { x: ombro.x - k, y: ombro.y + k };
+  braco(f, ombroFrente, p.maoFrente, r, k, false);
+  if (r.placas) ombreira(f, ombroFrente, r.placas, k);
   f.contornar();
   return f;
+}
+
+/** Peito e saia de placas costuradas com cordão. */
+function placas(f: Folha, pescoco: Ponto, quadril: Ponto, r: Figurino, k: number): void {
+  const { tons, friso } = r.placas!;
+  const alto = quadril.y - pescoco.y;
+  for (let j = Math.round(2 * k); j < alto + 6 * k; j++) {
+    const t = Math.min(1, j / alto);
+    const centro = pescoco.x + (quadril.x - pescoco.x) * t;
+    const meia = (j > alto ? 5 + ((j - alto) / k) * 0.35 : 4.6) * k;
+    const fila = Math.floor(j / Math.max(3, Math.round(2.6 * k)));
+    const costura = j % Math.max(3, Math.round(2.6 * k)) === 0;
+    for (let i = -Math.round(meia); i <= meia; i++) {
+      const lado = i / meia;
+      const cor = tons[lado < -0.45 ? 0 : lado < 0.2 ? 1 : lado < 0.7 ? 2 : 3];
+      const ponto = costura && (i + fila * 2) % 4 !== 0;
+      f.ponto(centro + i, pescoco.y + j, ponto ? friso : cor);
+    }
+  }
+}
+
+function ombreira(f: Folha, ombro: Ponto, { tons, friso }: { tons: Tons; friso: string }, k: number): void {
+  for (let j = 0; j < 7 * k; j++) {
+    const meia = (3 + (j / (7 * k)) * 1.4) * k;
+    const costura = j % Math.max(2, Math.round(2.2 * k)) === 0;
+    for (let i = -Math.round(meia); i <= meia; i++) {
+      const lado = i / meia;
+      f.ponto(ombro.x - k + i, ombro.y - 3 * k + j, costura ? friso : tons[lado < -0.3 ? 0 : lado < 0.4 ? 1 : 2]);
+    }
+  }
+}
+
+interface Elmo {
+  elmo: Tons;
+  rosto: Tons;
+  /** Máscara de ferro que cobre a boca. */
+  mascara: Tons;
+  olho: string;
+  crista: Tons;
+  chifre: number;
+}
+
+function elmo(k: number, e: Elmo): (f: Folha, x: number, y: number) => void {
+  return (f, x, y) => {
+    const m = (x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, tons: Tons) =>
+      f.membro(x + x0 * k, y + y0 * k, x + x1 * k, y + y1 * k, r0 * k, r1 * k, tons);
+    // Chifre de trás, casco, protetor de nuca, rosto e máscara, nesta ordem.
+    m(-1, -11, -4, -11 - e.chifre, 1.5, 0.5, e.crista.slice(1));
+    m(-0.5, -9, 0.8, -9, 5.8, 5.4, e.elmo);
+    m(-4, -6, -6.5, -1, 2.6, 2, e.elmo.slice(1));
+    m(-4, -4, -6.8, -1, 1.2, 0.8, e.elmo);
+    m(1.2, -5, 1.4, -4, 4, 3.8, e.rosto);
+    m(2, -2.4, 3.4, -2.4, 3.2, 2.5, e.mascara);
+    for (let i = 0; i < 3; i++) f.caixa(x + (1.5 + i * 1.5) * k, y - 2.6 * k, 1, Math.round(1.8 * k), e.mascara[3]);
+    f.caixa(x + 1.2 * k, y - 6 * k, Math.round(4.6 * k), Math.round(1.6 * k), '#1a1220');
+    f.caixa(x + 2.6 * k, y - 5.6 * k, Math.round(2 * k), Math.max(1, Math.round(0.7 * k)), e.olho);
+    m(-5.5, -7.6, 6.6, -7, 1.3, 0.9, e.elmo);
+    m(-4, -8.6, 5, -8.4, 0.5, 0.5, [e.crista[1]]);
+    m(2.4, -10, 6, -11 - e.chifre, 1.7, 0.5, e.crista);
+    m(3, -9.6, 3, -9.6, 1.6, 1.6, e.crista);
+  };
+}
+
+/** Chapéu cônico de aba larga: só os olhos aparecem. */
+function chapeu(k: number, palha: Tons, olho: string): (f: Folha, x: number, y: number) => void {
+  return (f, x, y) => {
+    f.membro(x + k, y - 5 * k, x + k, y - 3 * k, 4.2 * k, 4 * k, ['#4a3340', '#33232f', '#231823']);
+    f.caixa(x + 2 * k, y - 4.4 * k, Math.round(1.6 * k), 1, olho);
+    f.caixa(x + 4.4 * k, y - 4.4 * k, Math.max(1, Math.round(0.8 * k)), 1, olho);
+    const alto = Math.round(8 * k);
+    for (let j = 0; j <= alto; j++) {
+      const meia = 0.8 + (j / alto) ** 0.85 * 10.5 * k;
+      for (let i = -Math.round(meia); i <= meia; i++) {
+        const lado = i / meia;
+        const trama = (i + j * 2) % 5 === 0 ? 1 : 0;
+        const cor = (lado < -0.4 ? 0 : lado < 0.15 ? 1 : 2) + trama;
+        f.ponto(x + k + i, y - 14 * k + j, palha[Math.min(palha.length - 1, j > alto - 2 ? 3 : cor)]);
+      }
+    }
+  };
 }
 
 const REN: Figurino = {
@@ -298,10 +442,88 @@ function renegado(casaco: Tons, faixa: Tons): Figurino {
   };
 }
 
+/** Velho de guerra: armadura gasta cor de vinho e verde, um chifre curto de cada lado. */
+const VETERANO: Figurino = {
+  cabeca: elmo(1.22, {
+    elmo: ['#6f9a86', '#4b7566', '#33544c', '#213a38'],
+    rosto: ['#d8a27c', '#ad775b', '#7e5344'],
+    mascara: ['#8d8798', '#6a6478', '#4b4659', '#332f40'],
+    olho: '#ffe08a',
+    crista: ['#ffe7a0', '#e8b95c', '#a87434'],
+    chifre: 3,
+  }),
+  cores: {},
+  cabecaEm: { x: 0, y: 0 },
+  casaco: ['#8d5a62', '#6d414c', '#4e2d39', '#361f2b'],
+  manga: ['#8d5a62', '#6d414c', '#4e2d39', '#361f2b'],
+  gola: '#d8c6a4',
+  faixa: ['#f0d9a0', '#c79a52', '#8a6234'],
+  calca: ['#5f5668', '#494152', '#352f3e', '#26212e'],
+  canela: ['#6f9a86', '#4b7566', '#33544c'],
+  sapato: ['#4c382e', '#2f221f'],
+  pele: ['#d8a27c', '#ad775b', '#7e5344'],
+  pano: null,
+  gordo: 0.8,
+  folego: 0.7,
+  tamanho: 1.22,
+  placas: { tons: ['#7fae98', '#568371', '#3a6056', '#274540'], friso: '#e0bd6d' },
+};
+
+/** Dono do vale: o dobro do Ren, laca vermelha, capa roxa e chifres dourados altos. */
+const CAPITAO: Figurino = {
+  cabeca: elmo(1.85, {
+    elmo: ['#ff8a62', '#d64a3e', '#9c2c37', '#681e2f'],
+    rosto: ['#a06a58', '#7a4a44', '#553236'],
+    mascara: ['#5d5470', '#443c56', '#302a40', '#1f1a2c'],
+    olho: '#fff0a0',
+    crista: ['#fff3b8', '#f5c65a', '#b57a30'],
+    chifre: 9,
+  }),
+  cores: {},
+  cabecaEm: { x: 0, y: 0 },
+  casaco: ['#5a4f78', '#443a60', '#312948', '#211b34'],
+  manga: ['#5a4f78', '#443a60', '#312948', '#211b34'],
+  gola: '#f0d9a0',
+  faixa: ['#fff0b8', '#f0bd55', '#a8702f'],
+  calca: ['#5a4f78', '#443a60', '#312948', '#211b34'],
+  canela: ['#e8604a', '#b53a3c', '#7e2633', '#561b2a'],
+  sapato: ['#3a2c38', '#231a26'],
+  pele: ['#8b83a0', '#686080', '#4a435e'],
+  pano: null,
+  gordo: 1.3,
+  folego: 0.7,
+  tamanho: 1.85,
+  capa: ['#8a5cc8', '#6a43a2', '#482d78'],
+  placas: { tons: ['#f2735a', '#cc4440', '#962c38', '#651f30'], friso: '#f5c65a' },
+};
+
+/** O homem da lâmina vermelha, que derruba Ren na abertura. */
+const RUBRO: Figurino = {
+  cabeca: chapeu(1.4, ['#6d6480', '#4e4662', '#373048', '#221d30'], '#ff5a5a'),
+  cores: {},
+  cabecaEm: { x: 0, y: 0 },
+  casaco: ['#5b5470', '#403a54', '#2c273d', '#1d1929'],
+  manga: ['#5b5470', '#403a54', '#2c273d', '#1d1929'],
+  gola: '#d8323c',
+  faixa: ['#f0525a', '#b82a36', '#7c1c2a'],
+  calca: ['#4a4460', '#353047', '#252134', '#191624'],
+  canela: ['#a59cae', '#7d748a', '#575064'],
+  sapato: ['#2c2433', '#1a1520'],
+  pele: ['#d9c2b8', '#a98f8a', '#786264'],
+  pano: { tons: ['#ff6a6a', '#d8323c', '#9c2032', '#681828'], tamanho: 32, altura: 2 },
+  gordo: 0,
+  folego: 0.8,
+  tamanho: 1.4,
+  capa: ['#4a4360', '#363049', '#252035'],
+};
+
 const FIGURINOS: Record<string, Figurino> = {
   heroi: REN,
   espadachim: renegado(['#e0685c', '#bd443f', '#8f2f35', '#66222c'], ['#f4e9d8', '#cbb79c', '#9a836c']),
   armado: renegado(['#4fc0b4', '#2f968f', '#22716f', '#195254'], ['#ffd76a', '#dba53c', '#a37228']),
+  elite: VETERANO,
+  capitao: CAPITAO,
+  rubro: RUBRO,
 };
 
 const maos = new Map<string, Ponto>();
@@ -312,15 +534,30 @@ export function maoDaArma(quadro: string): Ponto {
 }
 
 export function criarPersonagens(cena: Phaser.Scene): void {
-  const registrar = (quadro: string, p: Pose, figurino: Figurino) => {
-    boneco(p, figurino).registrar(cena, quadro);
+  const registrar = (quadro: string, p: Pose, figurino: Figurino): Folha => {
+    const folha = boneco(p, figurino);
+    folha.registrar(cena, quadro);
     // O sprite é centrado na própria largura, não no corpo.
-    maos.set(quadro, { x: Math.round(p.maoFrente.x - L / 2), y: Math.round(p.maoFrente.y - CHAO) });
+    const mao = crescer(p, figurino.tamanho ?? 1, folha.largura, folha.altura).maoFrente;
+    maos.set(quadro, { x: Math.round(mao.x - folha.largura / 2), y: Math.round(mao.y - (folha.altura - 2)) });
+    return folha;
   };
   for (const [nome, figurino] of Object.entries(FIGURINOS)) {
     for (const movimento of Object.keys(QUADROS) as Movimento[]) {
       for (let i = 0; i < QUADROS[movimento]; i++) {
-        registrar(`${nome}_${movimento}_${i}`, pose(movimento, i, figurino.folego), figurino);
+        const quadro = `${nome}_${movimento}_${i}`;
+        if (movimento === 'cair' && i >= 3) {
+          const deitado = boneco(pose('dano', 0, 1), figurino).deitar(i === 3 ? 2 : 0);
+          deitado.registrar(cena, quadro);
+          continue;
+        }
+        const folha = registrar(quadro, pose(movimento, i, figurino.folego), figurino);
+        if (quadro.endsWith('_parado_0')) {
+          const k = figurino.tamanho ?? 1;
+          const lado = Math.round(20 * k) + 4;
+          const topo = folha.altura - 2 - Math.round(42 * k) - (k > 1.5 ? 8 : 0);
+          folha.recortar(Math.round(folha.largura / 2 - 2 * k - lado / 2), Math.max(0, topo), lado, lado).registrar(cena, `retrato_${nome}`);
+        }
       }
     }
   }

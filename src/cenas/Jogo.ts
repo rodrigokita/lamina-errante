@@ -3,7 +3,7 @@ import { apagar, gravar } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { INICIO_DO_CORTE } from '../arte/personagens';
 import { ARMAS } from '../dados/armas';
-import { PARADA_CRITICO } from '../dados/balanceamento';
+import { LENTO, PARADA_CRITICO } from '../dados/balanceamento';
 import { CHEFE, INIMIGOS } from '../dados/inimigos';
 import { FALAS, TEXTOS } from '../dados/textos';
 import { ArmaFlutuante } from '../entidades/ArmaFlutuante';
@@ -14,9 +14,14 @@ import { criarMundo, inimigosAqui, salaAtual, type Evento, type Mundo } from '..
 import { passagemAberta } from '../sistemas/mapa';
 import { atualizar, renascer } from '../sistemas/mundo';
 import { guardar, restaurar, type Salvamento } from '../sistemas/salvar';
+import { preferencias } from '../preferencias';
+import { escolherMusica, tocar } from '../som/som';
+import { mostrarFaixa } from '../ui/Faixa';
+import { CAMADA_SILHUETA } from '../entidades/Boneco';
+import { Petalas } from '../entidades/Petalas';
 import { encaixar, medirTela, type Tela } from '../tela';
 import { mostrarFalas, temConversa } from '../ui/Dialogo';
-import { avisar, temModal } from '../ui/dom';
+import { avisar, telas, temModal } from '../ui/dom';
 import { Controle } from '../ui/controle';
 import type { Partida } from './Carregar';
 import type { Interface } from './Interface';
@@ -24,8 +29,8 @@ import type { Interface } from './Interface';
 /** Depois de uma travada, o jogo não pula mais que isto de uma vez. */
 const PASSO_MAXIMO = 0.05;
 const SALVAR_A_CADA = 10;
-/** Câmera lenta ao vencer o chefe. */
-const LENTO = { duracao: 1.3, ritmo: 0.25 };
+/** Segundos entre uma nuvenzinha de poeira e outra na corrida. */
+const ESPACO_DA_POEIRA = 0.2;
 
 export class Jogo extends Phaser.Scene {
   mundo!: Mundo;
@@ -41,6 +46,11 @@ export class Jogo extends Phaser.Scene {
   /** Riscos do golpe na tela: acompanham o herói enquanto ele corre. */
   private readonly arcos: Phaser.GameObjects.Image[] = [];
   private congelado = 0;
+  /** Segundos que faltam da cena em silhueta. */
+  private silhueta = 0;
+  private papel!: Phaser.GameObjects.Container;
+  private petalas!: Petalas;
+  private poeira = 0;
   private lento = 0;
   private proximoSalvar = SALVAR_A_CADA;
   private podeSalvar = true;
@@ -64,6 +74,8 @@ export class Jogo extends Phaser.Scene {
     });
     this.add.image(0, 0, 'fundo_ceu').setOrigin(0).setScrollFactor(0, 1).setDepth(-10);
     this.perigo = this.add.graphics().setDepth(-5);
+    this.papel = this.add.container(0, 0).setScrollFactor(0).setDepth(CAMADA_SILHUETA - 500).setVisible(false);
+    this.petalas = new Petalas(this);
     this.heroi = new Heroi(this);
     this.montarSala();
     this.montarArmas();
@@ -79,9 +91,12 @@ export class Jogo extends Phaser.Scene {
     // Pede ao navegador para não apagar o progresso quando faltar espaço.
     void navigator.storage?.persist?.().catch(() => false);
 
+    this.escolherClima();
     if (partida.acabouDeAcordar) {
       this.salvar();
-      void mostrarFalas(FALAS.acordar);
+      void mostrarFalas(FALAS.acordar).then(() => mostrarFaixa(this.mundo.regiao));
+    } else {
+      mostrarFaixa(this.mundo.regiao);
     }
   }
 
@@ -101,7 +116,8 @@ export class Jogo extends Phaser.Scene {
       }
       // O relógio é o de verdade: o retorno conta com o jogo fechado ou em segundo plano.
       this.mundo.agora = Date.now() / 1000 - dt;
-      eventos = atualizar(this.mundo, this.controle.direcao(), dt, Math.random);
+      const direcao = this.silhueta > 0 ? { x: 0, y: 0 } : this.controle.direcao();
+      eventos = atualizar(this.mundo, direcao, dt, Math.random);
       this.proximoSalvar -= dt;
       if (this.proximoSalvar <= 0) this.salvar();
     }
@@ -115,11 +131,67 @@ export class Jogo extends Phaser.Scene {
     inimigosAqui(this.mundo).forEach((dados, i) => this.inimigos[i].atualizar(dados, dt));
     this.desenharPerigo();
     this.seguirHeroi();
+    this.petalas.atualizar(this.cameras.main, this.tela, pausado ? 0 : Math.min(delta / 1000, PASSO_MAXIMO));
+    this.levantarPoeira(dt);
+    if (this.silhueta > 0) this.mostrarSilhueta(delta / 1000);
     this.brilho.x = Math.round(Math.sin(tempo / 900) * 4);
     this.brilho.setAlpha(0.35 + Math.sin(tempo / 700) * 0.15);
 
     const ui = this.scene.get('Interface') as Interface;
     if (ui.pronta) ui.sincronizar(eventos, dt, tempo);
+  }
+
+  /** Vitória: o golpe final vira tinta preta sobre papel claro. */
+  private comecarSilhueta(): void {
+    this.silhueta = LENTO.duracao;
+    const largura = this.tela.largura / this.tela.escala;
+    const altura = this.tela.altura / this.tela.escala;
+    const { x, y } = this.naTela(this.mundo.heroi.x, this.mundo.heroi.y - 30);
+    this.papel.removeAll(true);
+    this.papel.add([
+      this.add.tileSprite(0, 0, largura + 1, altura + 1, 'ui_papel').setOrigin(0),
+      this.add.image(x / this.tela.escala, y / this.tela.escala, 'sol'),
+    ]);
+    this.papel.setVisible(true);
+    telas().classList.add('cinema');
+    this.scene.setVisible(false, 'Interface');
+  }
+
+  private mostrarSilhueta(dt: number): void {
+    this.silhueta -= dt;
+    if (this.silhueta > 0) {
+      this.heroi.silhueta();
+      inimigosAqui(this.mundo).forEach((dados, i) => {
+        if (INIMIGOS[dados.especie].comportamento === 'chefe') this.inimigos[i].silhueta();
+      });
+      return;
+    }
+    this.papel.setVisible(false).removeAll(true);
+    telas().classList.remove('cinema');
+    this.scene.setVisible(true, 'Interface');
+    this.cameras.main.flash(300, 255, 250, 235);
+  }
+
+  private levantarPoeira(dt: number): void {
+    const { heroi } = this.mundo;
+    if (!heroi.andando || heroi.caido > 0) return;
+    this.poeira -= dt;
+    if (this.poeira > 0) return;
+    this.poeira = ESPACO_DA_POEIRA;
+    const nuvem = this.add.image(heroi.x - heroi.lado * 6, heroi.y - 1, 'poeira').setDepth(heroi.y - 1).setAlpha(0.8);
+    this.tweens.add({
+      targets: nuvem,
+      x: nuvem.x - heroi.lado * 7,
+      y: nuvem.y - 5,
+      scale: 1.6,
+      alpha: 0,
+      duration: 320,
+      onComplete: () => nuvem.destroy(),
+    });
+  }
+
+  private tremer(forca: number, duracao: number): void {
+    if (preferencias.tremor) this.cameras.main.shake(duracao, forca / this.tela.largura);
   }
 
   /** Posição do mundo em pixels reais da tela. */
@@ -227,7 +299,7 @@ export class Jogo extends Phaser.Scene {
       const { x, y } = passagem;
       const aberta = passagemAberta(this.mundo, passagem);
       this.passagens.push(
-        this.add.rectangle(x, y, 26, 56, aberta ? 0xffe9b0 : 0x1b1626, aberta ? 0.45 : 0.55).setDepth(-4),
+        this.add.image(x, y - 6, 'luz_passagem').setDepth(-4).setTint(aberta ? 0xffffff : 0x3a3058).setAlpha(aberta ? 1 : 0.7),
       );
       for (const lado of [-32, 32]) {
         this.passagens.push(
@@ -264,6 +336,7 @@ export class Jogo extends Phaser.Scene {
   private mostrar(evento: Evento): void {
     switch (evento.tipo) {
       case 'ataque':
+        tocar(ARMAS[evento.arma].tipo);
         if (evento.espaco === 0) this.heroi.atacar();
         else this.flutuantes[evento.espaco]?.atacar(evento.angulo, ARMAS[evento.arma].alcance);
         if (ARMAS[evento.arma].forma.jeito === 'arco') this.mostrarArco(evento.x, evento.y, evento.angulo);
@@ -272,31 +345,60 @@ export class Jogo extends Phaser.Scene {
       case 'golpe':
         this.inimigos[evento.inimigo].piscar();
         this.soltarFaiscas(evento.x, evento.y - 18, evento.critico ? 10 : 5);
+        if (evento.critico) {
+          tocar('critico');
+          this.tremer(1.5, 90);
+        }
         // Correndo, a pausa pareceria uma travada.
         if (evento.critico && !this.mundo.heroi.andando) this.congelado = PARADA_CRITICO;
         break;
       case 'morte':
         this.soltarLuzes(evento.x, evento.y - 18, evento.premio ? 0xffffff : 0xffcf5c);
+        this.time.delayedCall(380, () => tocar(evento.arma ? 'copia' : 'absorver'));
         if (evento.arma) this.salvar();
         break;
       case 'chefeVencido':
         this.lento = LENTO.duracao;
+        this.comecarSilhueta();
+        tocar('vitoria');
+        escolherMusica('vale');
         this.soltarFaiscas(this.mundo.heroi.x, this.mundo.heroi.y - 30, 16);
         this.montarArmas();
         this.montarPassagens();
         this.salvar();
         break;
       case 'heroiFerido':
-        if (evento.dano > 0) this.heroi.piscar();
+        if (evento.dano > 0) {
+          this.heroi.piscar();
+          tocar('ferido');
+          this.tremer(2, 110);
+        }
+        break;
+      case 'heroiCaiu':
+        tocar('queda');
+        escolherMusica('vale');
+        break;
+      case 'chefeGolpeou':
+        tocar(evento.jeito === 'giro' ? 'chefe' : 'investida');
+        if (evento.jeito === 'giro') this.tremer(3, 180);
         break;
       case 'mudouSala':
         this.montarSala();
         this.seguirHeroi();
         this.cameras.main.fadeIn(220, 27, 22, 38);
+        tocar('passagem');
+        this.escolherClima();
         this.salvar();
         if (evento.sala === '1-4' && evento.primeiraVez) void mostrarFalas(FALAS.chefe);
         break;
     }
+  }
+
+  private escolherClima(): void {
+    const chefe = inimigosAqui(this.mundo).some(
+      (i) => INIMIGOS[i.especie].comportamento === 'chefe' && i.estado !== 'morto',
+    );
+    escolherMusica(chefe ? 'chefe' : 'vale');
   }
 
   private mostrarArco(x: number, y: number, direcao: number): void {

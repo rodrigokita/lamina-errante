@@ -12,6 +12,7 @@
     "simular": "vitest run testes/ritmo.test.ts --reporter=verbose --silent=false"
   },
   "dependencies": {
+    "@fontsource/kaushan-script": "^6.0.0",
     "phaser": "^3.90.0"
   },
   "devDependencies": {

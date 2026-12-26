@@ -1,0 +1,114 @@
+/** Sombra, brilhos e ícones: desenhos pequenos demais para o pincel sombreado. */
+import type Phaser from 'phaser';
+
+type Pintar = (x: number, y: number, largura: number, altura: number, cor: string) => void;
+
+const CONTORNO = [38, 26, 48];
+
+function criar(
+  cena: Phaser.Scene,
+  nome: string,
+  largura: number,
+  altura: number,
+  desenhar: (p: Pintar, ctx: CanvasRenderingContext2D) => void,
+  contorno = false,
+): void {
+  const textura = cena.textures.createCanvas(nome, largura, altura)!;
+  const ctx = textura.getContext();
+  desenhar((x, y, w, h, cor) => {
+    ctx.fillStyle = cor;
+    ctx.fillRect(x, y, w, h);
+  }, ctx);
+  if (contorno) contornar(ctx, largura, altura);
+  textura.refresh();
+}
+
+/** Pinta de escuro todo pixel vazio encostado em um pixel desenhado. */
+function contornar(ctx: CanvasRenderingContext2D, largura: number, altura: number): void {
+  const imagem = ctx.getImageData(0, 0, largura, altura);
+  const cheio = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < largura && y < altura && imagem.data[(y * largura + x) * 4 + 3] > 0;
+  const pontos: number[] = [];
+  for (let y = 0; y < altura; y++) {
+    for (let x = 0; x < largura; x++) {
+      if (cheio(x, y)) continue;
+      if (cheio(x - 1, y) || cheio(x + 1, y) || cheio(x, y - 1) || cheio(x, y + 1)) {
+        pontos.push((y * largura + x) * 4);
+      }
+    }
+  }
+  for (const p of pontos) {
+    imagem.data.set([...CONTORNO, 255], p);
+  }
+  ctx.putImageData(imagem, 0, 0);
+}
+
+/** Desenho feito com letras: '#' na cor principal, 'o' na cor clara. */
+function icone(cena: Phaser.Scene, nome: string, cor: string, claro: string, linhas: string[]): void {
+  criar(cena, nome, 11, 11, (p) => {
+    linhas.forEach((linha, y) => {
+      [...linha].forEach((letra, x) => {
+        if (letra !== '.') p(x + 1, y + 1, 1, 1, letra === 'o' ? claro : cor);
+      });
+    });
+  }, true);
+}
+
+export function criarEfeitos(cena: Phaser.Scene): void {
+  criar(cena, 'sombra', 26, 8, (_, ctx) => {
+    ctx.fillStyle = '#1b1626';
+    ctx.beginPath();
+    ctx.ellipse(13, 4, 12, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  criar(cena, 'luz', 5, 5, (p) => {
+    p(1, 0, 3, 5, '#e4d4ff');
+    p(0, 1, 5, 3, '#e4d4ff');
+    p(1, 1, 3, 3, '#ffffff');
+  });
+  criar(cena, 'poeira', 7, 5, (p) => {
+    p(1, 1, 5, 3, '#e9dcb0');
+    p(2, 0, 3, 5, '#e9dcb0');
+    p(2, 1, 2, 2, '#fff8dc');
+  });
+  criar(cena, 'petala', 3, 2, (p) => {
+    p(0, 0, 2, 1, '#f3e6ff');
+    p(1, 1, 2, 1, '#c6a2f7');
+  });
+  criar(cena, 'faisca', 2, 2, (p) => p(0, 0, 2, 2, '#ffffff'));
+
+  // Meia-lua branca do golpe, apontada para a direita.
+  criar(cena, 'arco', 44, 76, (_, ctx) => {
+    for (let y = 0; y < 76; y++) {
+      for (let x = 0; x < 44; x++) {
+        const fora = Math.hypot(x - 2, y - 38);
+        const dentro = Math.hypot(x + 10, y - 38);
+        if (fora > 38 || dentro < 42) continue;
+        ctx.fillStyle = fora > 35 ? '#9fc4ff' : '#ffffff';
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  });
+}
+
+export function criarIcones(cena: Phaser.Scene): void {
+  icone(cena, 'icone_corte', '#ffffff', '#cfe3ff', [
+    '...####..', '.####....', '.###.....', '###......', '###......', '###......', '.###.....', '.####....', '...####..',
+  ]);
+  icone(cena, 'icone_perfuracao', '#ffffff', '#cfe3ff', [
+    '....#....', '...###...', '..#####..', '.#######.', '....#....', '....#....', '....#....', '....#....', '....#....',
+  ]);
+  icone(cena, 'icone_impacto', '#ffffff', '#cfe3ff', [
+    '....#....', '...###...', '...###...', '...###...', '..#####..', '.#######.', '####.####', '###...###', '.........',
+  ]);
+  icone(cena, 'icone_vida', '#e5484d', '#ffb3b0', [
+    '.##...##.', '#oo#.####', '#o#######', '#########', '.#######.', '..#####..', '...###...', '....#....', '.........',
+  ]);
+  icone(cena, 'icone_regeneracao', '#4fbf67', '#c4f5cd', [
+    '...###...', '...#o#...', '...#o#...', '####o####', '#ooooooo#', '####o####', '...#o#...', '...#o#...', '...###...',
+  ]);
+  icone(cena, 'icone_defesa', '#5b9be0', '#d2e8ff', [
+    '#########', '#oo#####.', '#oo######', '#oo######', '#oo######', '.#o#####.', '.#######.', '..#####..', '....#....',
+  ].map((l) => l.padEnd(9, '.')));
+}

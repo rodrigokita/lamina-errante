@@ -24,7 +24,7 @@ export class BarraEspacos {
       this.recargas[i] = null;
       if (espaco.arma) {
         const dados = ARMAS[espaco.arma];
-        b.style.background = RARIDADES[dados.raridade].cor;
+        b.style.backgroundColor = RARIDADES[dados.raridade].cor;
         const tipo = imagem(ICONE_TIPO[dados.tipo], 1);
         tipo.classList.add('tipo');
         const desenho = imagem(`arma_${espaco.arma}`, 1.5);

@@ -7,8 +7,8 @@ export interface Fala {
   texto: string;
 }
 
-const REN = { quem: 'Ren', retrato: 'heroi_parado_0' };
-const RUBRO = { quem: '???', retrato: 'rubro_parado_0' };
+const REN = { quem: 'Ren', retrato: 'retrato_heroi' };
+const RUBRO = { quem: '???', retrato: 'retrato_rubro' };
 
 export const TEXTOS = {
   heroi: 'Ren',
@@ -35,6 +35,6 @@ export const FALAS = {
     { ...REN, texto: 'A espada está puxando a força das plantas. E passando para mim!' },
   ],
   chefe: [
-    { quem: 'Capitão Renegado', retrato: 'capitao_parado_0', texto: 'O vale tem dono. Dê meia-volta ou caia aqui.' },
+    { quem: 'Capitão Renegado', retrato: 'retrato_capitao', texto: 'O vale tem dono. Dê meia-volta ou caia aqui.' },
   ],
 } satisfies Record<string, Fala[]>;
