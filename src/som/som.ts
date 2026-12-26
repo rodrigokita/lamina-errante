@@ -4,7 +4,7 @@ import { Musica, type Clima } from './musica';
 
 export type Efeito =
   | 'corte' | 'perfuracao' | 'impacto' | 'critico' | 'ferido' | 'absorver' | 'copia'
-  | 'chefe' | 'investida' | 'pancada' | 'raio' | 'teia' | 'flecha' | 'desvio' | 'evoluir' | 'vitoria' | 'queda' | 'toque' | 'passagem';
+  | 'fogo' | 'agua' | 'acender' | 'chefe' | 'investida' | 'pancada' | 'raio' | 'teia' | 'flecha' | 'desvio' | 'evoluir' | 'vitoria' | 'queda' | 'toque' | 'passagem';
 
 /** O mesmo som repetido em menos tempo que isto vira chiado. */
 const INTERVALO_MINIMO = 0.045;
@@ -136,6 +136,19 @@ const EFEITOS: Record<Efeito, () => void> = {
   raio: () => {
     sopro(7500, 300, 0.4, 0.8);
     nota('sine', 110, 30, 0.5, 0.8, 0.04);
+  },
+  fogo: () => {
+    sopro(300, 3200, 0.45, 0.9);
+    nota('sine', 70, 40, 0.4, 0.7);
+  },
+  agua: () => {
+    sopro(2400, 500, 0.4, 0.7);
+    nota('sine', 260, 90, 0.3, 0.35);
+  },
+  acender: () => {
+    sopro(900, 3600, 0.25, 0.3);
+    nota('triangle', 660, 660, 0.5, 0.14, 0.06);
+    nota('triangle', 990, 990, 0.7, 0.12, 0.16);
   },
   teia: () => {
     sopro(1800, 5200, 0.2, 0.5);

@@ -1,5 +1,7 @@
 import { INIMIGOS } from '../dados/inimigos';
-import { ORDEM_SALAS, type IdSala, type Passagem } from '../dados/regioes';
+import { ARENAS, ORDEM_SALAS, type IdSala, type Passagem } from '../dados/regioes';
+import { premioDaCacada } from './arena';
+import { ganharCopia } from './armas';
 import type { Ponto } from './espaco';
 import { acalmar, reviver, salaAtual, type Evento, type Inimigo, type Mundo, type Sorte } from './estado';
 
@@ -33,6 +35,7 @@ export function verPassagens(mundo: Mundo, sorte: Sorte, eventos: Evento[]): voi
 
 export function entrarNaSala(mundo: Mundo, sala: IdSala, sorte: Sorte, eventos: Evento[]): void {
   mundo.inimigos[mundo.sala].forEach(acalmar);
+  if (!ARENAS.includes(sala)) sairDaArena(mundo, eventos);
   mundo.sala = sala;
   mundo.naPortaTrancada = false;
   mundo.pertoDe = null;
@@ -41,14 +44,27 @@ export function entrarNaSala(mundo: Mundo, sala: IdSala, sorte: Sorte, eventos: 
   mundo.inimigos[sala].forEach((inimigo, i) => {
     if (inimigo.estado === 'morto' && mundo.agora >= inimigo.voltaEm) reviver(mundo, sala, i, sorte);
   });
-  const primeiraVez = !mundo.salasVisitadas.includes(sala);
+  const primeiraVez = !ARENAS.includes(sala) && !mundo.salasVisitadas.includes(sala);
   if (primeiraVez) mundo.salasVisitadas.push(sala);
   eventos.push({ tipo: 'mudouSala', sala, primeiraVez });
 }
 
+/** Por tempo, queda ou porta: todo jeito de sair da Caçada conta os pontos aqui. */
+function sairDaArena(mundo: Mundo, eventos: Evento[]): void {
+  const { arena } = mundo;
+  mundo.arena = null;
+  if (arena?.tipo !== 'cacada') return;
+  const { pontos, andar: dia } = arena;
+  const recorde = pontos > mundo.recordes[dia];
+  if (recorde) mundo.recordes[dia] = pontos;
+  const premio = premioDaCacada(mundo, pontos);
+  for (let i = 0; i < premio.copias; i++) ganharCopia(mundo.heroi, premio.arma);
+  eventos.push({ tipo: 'cacadaFim', pontos, recorde, ...premio });
+}
+
 /** Santuários para onde dá para viajar pelo mapa. Abre ao vencer o chefe da Região 2. */
 export function destinos(mundo: Mundo): IdSala[] {
-  if (!mundo.chefesVencidos.includes('brejeiro') || mundo.heroi.caido > 0) return [];
+  if (!mundo.chefesVencidos.includes('brejeiro') || mundo.heroi.caido > 0 || mundo.arena) return [];
   return ORDEM_SALAS.filter((id) => mundo.salas[id].santuario && mundo.salasVisitadas.includes(id));
 }
 
@@ -66,6 +82,7 @@ export interface Bandeira extends Ponto {
 
 /** Uma bandeira por grupo em que todos caíram. Plantas não contam. */
 export function bandeiras(mundo: Mundo, sala: IdSala): Bandeira[] {
+  if (ARENAS.includes(sala)) return [];
   const grupos = new Map<string, Inimigo[]>();
   for (const inimigo of mundo.inimigos[sala]) {
     if (INIMIGOS[inimigo.especie].comportamento === 'planta' || inimigo.especie === 'lobo') continue;

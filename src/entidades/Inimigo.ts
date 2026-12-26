@@ -29,8 +29,21 @@ const ARMA_NA_MAO: Partial<Record<IdInimigo, string>> = {
   maceiro: 'arma_maceiro',
   guardaLua: 'arma_guardaLua',
   tecela: 'arma_tecela',
+  foguistaArmado: 'arma_elite',
+  cinzento: 'arma_cinzento',
+  caldeireiro: 'arma_caldeireiro',
+  ogro: 'arma_ogro',
+  pescador: 'arma_arpao',
+  pescadorArmado: 'arma_arpao',
+  zarabatana: 'arma_zarabatana',
+  afogado: 'arma_afogado',
+  barqueiro: 'arma_barqueiro',
+  demonio: 'arma_demonio',
+  demonioVeloz: 'arma_vulto',
+  demonioBruto: 'arma_demonioBruto',
+  rubro: 'arma_rubro',
 };
-const USA_LANCA: IdInimigo[] = ['lanceiro', 'batedor', 'brejeiro', 'sentinela', 'sentinelaArmada'];
+const USA_LANCA: IdInimigo[] = ['lanceiro', 'batedor', 'brejeiro', 'sentinela', 'sentinelaArmada', 'pescador', 'pescadorArmado', 'barqueiro'];
 
 /** O aviso já foi a preparação: aqui a lâmina só desce. */
 function poseAoGolpear({ especie, tempo }: DadosInimigo): number {
@@ -88,8 +101,9 @@ export class Inimigo extends Boneco {
 
     // Em descanso a lâmina aponta para trás; a lança fica em pé.
     let giro = this.lanca ? -80 : 148;
-    let pega = this.lanca ? 0.42 : 0.13;
-    const comArco = dados.especie === 'arqueiro';
+    // O remo é segurado mais embaixo, para a pá não tapar o vazio do capuz.
+    let pega = dados.especie === 'barqueiro' ? 0.2 : this.lanca ? 0.42 : 0.13;
+    const comArco = INIMIGOS[dados.especie].comportamento === 'arqueiro';
     let { lado } = dados;
     const g = dados.golpeAvisado;
     const mira = g ? (Math.atan2(g.ate.y - g.de.y, Math.abs(g.ate.x - g.de.x)) * 180) / Math.PI : 0;
@@ -130,7 +144,7 @@ export class Inimigo extends Boneco {
     if (comArco) {
       // O arco fica sempre na frente do corpo e segue a mira.
       giro = dados.estado === 'preparar' || dados.estado === 'golpear' ? mira : 25;
-      pega = 0.6;
+      pega = dados.especie === 'zarabatana' ? 0.2 : 0.6;
     }
     this.arma.clearTint().setVisible(visivel && !morto).setAlpha(opacidade);
     this.segurar(this.arma, maoDaArma(quadro), giro, lado, pega);
@@ -154,7 +168,7 @@ export class Inimigo extends Boneco {
       const t = this.sumindo;
       return `${especie}_cair_${t < 0.1 ? 0 : t < 0.22 ? 1 : t < 0.4 ? 2 : t < 0.47 ? 3 : 4}`;
     }
-    if (especie === 'arqueiro' && (estado === 'preparar' || estado === 'golpear')) return 'arqueiro_atacar_2';
+    if (INIMIGOS[especie].comportamento === 'arqueiro' && (estado === 'preparar' || estado === 'golpear')) return `${especie}_atacar_2`;
     // A lança é puxada na altura da cintura, não por cima da cabeça.
     if (estado === 'preparar') return `${especie}_atacar_${this.lanca && golpeAvisado?.jeito !== 'giro' ? 4 : 0}`;
     if (estado === 'golpear' && golpeAvisado && golpeAvisado.jeito !== 'pancada') return `${especie}_atacar_2`;

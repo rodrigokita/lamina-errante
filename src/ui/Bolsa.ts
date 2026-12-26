@@ -1,5 +1,5 @@
-import { ARMAS, EVOLUCAO, HABILIDADES, RARIDADES, type IdArma } from '../dados/armas';
-import { PECAS, type IdPeca } from '../dados/pecas';
+import { ARMAS, EVOLUCAO, HABILIDADES, RARIDADES, type IdArma, type IdHabilidade } from '../dados/armas';
+import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
 import type { TipoDano } from '../dados/tipos';
 import {
   copiasDepoisDeEvoluir,
@@ -9,7 +9,8 @@ import {
   equipar,
   evoluir,
   golpeDaArma,
-  habilidadeAtiva,
+  habilidadeAberta,
+  lugarAberto,
   melhorCombinacao,
   podeEvoluir,
   recargaDaArma,
@@ -216,7 +217,8 @@ function detalhe(heroi: Heroi, id: IdArma, aoMudar: () => void): HTMLElement {
   linha('Cada cópia vale', formatar(porCopia));
   linha('Golpe (arma + absorvido)', formatar(golpeDaArma(heroi, id)));
   linha('Tempo entre golpes', `${formatar(recargaDaArma(heroi, id))} s`);
-  painel.append(tabela, habilidade(heroi, id));
+  painel.append(tabela, habilidade(heroi, id, dados.habilidade));
+  if (dados.segunda) painel.append(habilidade(heroi, id, dados.segunda));
 
   if (estrelas < EVOLUCAO.maximo) {
     const depois = ataqueDaArma(copiasDepoisDeEvoluir(heroi, id), porCopia * EVOLUCAO.multiplicador);
@@ -226,7 +228,7 @@ function detalhe(heroi: Heroi, id: IdArma, aoMudar: () => void): HTMLElement {
       () => {
         if (!evoluir(heroi, id)) return;
         tocar('evoluir');
-        avisar(estrelas === 0 ? `${dados.nome} evoluiu! Habilidade ${HABILIDADES[dados.habilidade].nome} liberada.` : `${dados.nome} evoluiu!`, 4);
+        avisar(estrelas === 0 ? `${dados.nome} evoluiu! Habilidade ${HABILIDADES[dados.segunda ?? dados.habilidade].nome} liberada.` : `${dados.nome} evoluiu!`, 4);
         aoMudar();
       },
       'evoluir',
@@ -248,7 +250,12 @@ function detalhe(heroi: Heroi, id: IdArma, aoMudar: () => void): HTMLElement {
   return painel;
 }
 
-/** Todos os elmos que já ganhou, com o botão de vestir. */
+const COMO_ABRE: Record<LugarPeca, string> = {
+  cabeca: 'O espaço da cabeça abre quando você vencer a chefe da Região 4. As cópias já ficam guardadas.',
+  corpo: 'O espaço do corpo abre quando você vencer o chefe da Região 5.',
+};
+
+/** Todas as peças que já ganhou, com o botão de vestir. */
 function armadura(heroi: Heroi, mudou: () => void): HTMLElement[] {
   const ids = (Object.keys(PECAS) as IdPeca[]).filter((id) => heroi.pecas[id]);
   if (!ids.length) {
@@ -267,21 +274,23 @@ function armadura(heroi: Heroi, mudou: () => void): HTMLElement[] {
       criar('p', '', `${RARIDADES[dados.raridade].nome} · ${copias} ${copias === 1 ? 'cópia' : 'cópias'}`),
       criar('p', 'defende', `+${formatar(dados.defesaPorCopia * copias)} de defesa contra ${NOME_TIPO[dados.tipo].toLowerCase()}`),
     );
-    const vestido = heroi.cabeca === id;
+    const vestido = heroi[dados.lugar] === id;
     const b = botao(vestido ? 'Vestido' : 'Vestir', () => {
       if (vestir(heroi, id)) mudou();
     });
-    b.disabled = vestido || !heroi.cabecaAberta;
+    b.disabled = vestido || !lugarAberto(heroi, dados.lugar);
     painel.append(quadro, texto, b);
     return painel;
   });
-  if (!heroi.cabecaAberta) paineis.push(criar('div', 'madeira', 'O espaço da cabeça abre quando você vencer a chefe da Região 4. As cópias já ficam guardadas.'));
+  for (const lugar of ['cabeca', 'corpo'] as const) {
+    if (!lugarAberto(heroi, lugar)) paineis.push(criar('div', 'madeira', COMO_ABRE[lugar]));
+  }
   return paineis;
 }
 
-function habilidade(heroi: Heroi, id: IdArma): HTMLElement {
-  const { nome, efeito } = HABILIDADES[ARMAS[id].habilidade];
-  const aberta = habilidadeAtiva(heroi, id) !== null;
+function habilidade(heroi: Heroi, id: IdArma, qual: IdHabilidade): HTMLElement {
+  const { nome, efeito } = HABILIDADES[qual];
+  const aberta = habilidadeAberta(heroi, id, qual);
   const caixa = criar('div', `habilidade${aberta ? '' : ' fechada'}`);
   if (!aberta) caixa.append(imagem('cadeado', 1), ' ');
   caixa.append(criar('strong', '', nome), `: ${efeito}`);

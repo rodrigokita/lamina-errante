@@ -5,6 +5,7 @@ import type { IdPeca } from '../dados/pecas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
 import { INIMIGOS, type IdInimigo, type Jeito } from '../dados/inimigos';
 import {
+  ARENAS,
   ORDEM_SALAS,
   REGIOES,
   SALA_INICIAL,
@@ -18,6 +19,7 @@ import {
 } from '../dados/regioes';
 import type { Atributos, Premio, Relacao, TipoDano } from '../dados/tipos';
 import { sortearPremio } from './absorcao';
+import type { Arena } from './arena';
 import { limitar, type Ponto } from './espaco';
 import type { Assunto } from './missoes';
 
@@ -99,6 +101,9 @@ export interface Heroi {
   cabeca: IdPeca | null;
   /** Abre ao vencer o chefe da Região 4. */
   cabecaAberta: boolean;
+  corpo: IdPeca | null;
+  /** Abre ao vencer o chefe da Região 5. */
+  corpoAberto: boolean;
   /** Quantas técnicas aprendeu em cada caminho do livro. */
   tecnicas: Record<IdCaminho, number>;
   tempoRegeneracao: number;
@@ -128,6 +133,16 @@ export interface Mundo {
   /** Com quem está conversando; evita repetir a conversa. */
   pertoDe: IdPessoa | null;
   lobos: { estado: 'nova' | 'ativa' | 'pronta' | 'feita'; vencidos: number; sala: IdSala | null };
+  /** Missão de Umi: quais lampiões já acendeu. */
+  luzes: { estado: 'nova' | 'ativa' | 'pronta' | 'feita'; acesos: number[] };
+  /** Dona Tomo já se apresentou e já contou da Caçada. */
+  tomo: 'nova' | 'ensinou' | 'cacada';
+  /** Andar mais alto já vencido, e se o Corujão já contou dela. */
+  torre: { andar: number; vista: boolean };
+  /** Melhor marca da Caçada em cada dia da semana. */
+  recordes: number[];
+  /** Só enquanto está dentro da Torre ou da Caçada. */
+  arena: Arena | null;
   tinta: number;
   /** Já achou a Tinta Rara, que conserta o livro. */
   tintaRara: boolean;
@@ -144,6 +159,9 @@ export type Evento =
   | { tipo: 'conversou'; assunto: Assunto }
   | { tipo: 'loboVencido'; vencidos: number }
   | { tipo: 'tintaRara' }
+  | { tipo: 'lampiaoAceso'; qual: number; acesos: number }
+  | { tipo: 'andarVencido'; andar: number }
+  | { tipo: 'cacadaFim'; pontos: number; recorde: boolean; arma: IdArma; copias: number }
   | { tipo: 'inimigoGolpeou'; jeito: Jeito; especie: IdInimigo; de: Ponto; lugares: Ponto[] }
   | { tipo: 'curou'; valor: number }
   | { tipo: 'heroiFerido'; dano: number }
@@ -165,6 +183,7 @@ export function criarMundo(
       criarInimigo(`${sala}#${i}`, lugar, REGIOES[salas[sala].regiao], sorte),
     );
   }
+  for (const sala of ARENAS) inimigos[sala] = [];
   return {
     salas,
     sala: SALA_INICIAL,
@@ -180,6 +199,8 @@ export function criarMundo(
       pecas: {},
       cabeca: null,
       cabecaAberta: false,
+      corpo: null,
+      corpoAberto: false,
       tecnicas: { lamina: 0, sangue: 0, vento: 0 },
       tempoRegeneracao: 0,
       caido: 0,
@@ -196,6 +217,11 @@ export function criarMundo(
     naPortaTrancada: false,
     pertoDe: null,
     lobos: { estado: 'nova', vencidos: 0, sala: null },
+    luzes: { estado: 'nova', acesos: [] },
+    tomo: 'nova',
+    torre: { andar: 0, vista: false },
+    recordes: [0, 0, 0, 0, 0, 0, 0],
+    arena: null,
     tinta: 0,
     tintaRara: false,
     livro: 'desconhecido',
@@ -240,6 +266,7 @@ export function salaAtual(mundo: Mundo): DadosSala {
 }
 
 export function regiaoDaSala(mundo: Mundo, sala: IdSala): DadosRegiao {
+  if (mundo.arena && sala === mundo.sala) return mundo.arena.regiao;
   return REGIOES[mundo.salas[sala].regiao];
 }
 

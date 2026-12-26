@@ -3,9 +3,10 @@ import type { IdInimigo } from './inimigos';
 import type { IdPeca } from './pecas';
 import type { TipoDano } from './tipos';
 
-export type IdRegiao = 1 | 2 | 3 | 4;
-export type IdSala = `${IdRegiao}-${1 | 2 | 3 | 4}`;
-export type IdPessoa = 'kiba' | 'corujao';
+/** 7 é a Torre e 8, a Caçada: só emprestam cenário e música. */
+export type IdRegiao = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type IdSala = `${1 | 2 | 3 | 4 | 5 | 6}-${1 | 2 | 3 | 4}` | 'torre' | 'cacada';
+export type IdPessoa = 'kiba' | 'corujao' | 'tomo' | 'umi';
 
 export interface DadosRegiao {
   nome: string;
@@ -99,7 +100,39 @@ export const REGIAO_4: DadosRegiao = {
   tipoDanoAbsorvido: 'corte',
 };
 
-export const REGIOES: Record<IdRegiao, DadosRegiao> = { 1: REGIAO_1, 2: REGIAO_2, 3: REGIAO_3, 4: REGIAO_4 };
+export const REGIAO_5: DadosRegiao = {
+  nome: 'Termas de Brasa',
+  inimigosUsam: 'corte',
+  fraqueza: 'perfuracao',
+  vida: 230_000,
+  ataque: 32_000,
+  danoAbsorvido: 1900,
+  vidaAbsorvida: 18_000,
+  tipoDanoAbsorvido: 'perfuracao',
+};
+
+export const REGIAO_6: DadosRegiao = {
+  nome: 'Mangue dos Lampiões',
+  inimigosUsam: 'perfuracao',
+  fraqueza: 'corte',
+  vida: 2_300_000,
+  ataque: 260_000,
+  danoAbsorvido: 13_000,
+  vidaAbsorvida: 125_000,
+  tipoDanoAbsorvido: 'corte',
+};
+
+/** A força de verdade das arenas é calculada ao entrar (arenas.ts). */
+export const REGIOES: Record<IdRegiao, DadosRegiao> = {
+  1: REGIAO_1,
+  2: REGIAO_2,
+  3: REGIAO_3,
+  4: REGIAO_4,
+  5: REGIAO_5,
+  6: REGIAO_6,
+  7: { ...REGIAO_6, nome: 'Torre' },
+  8: { ...REGIAO_1, nome: 'Caçada Sombria' },
+};
 
 const CHAO = { altura: 478, chaoTopo: 192, chaoBase: 405 };
 const MEIO = 300;
@@ -115,8 +148,9 @@ const L5 = 720;
 const L6 = 780;
 const L7 = 780;
 const L8 = 640;
-/** Larguras das salas das Regiões 3 e 4. */
-const LARGURAS = { '3-1': 740, '3-2': 800, '3-3': 800, '3-4': 660, '4-1': 740, '4-2': 800, '4-3': 820, '4-4': 660 };
+/** Larguras das salas da Região 3 em diante. */
+const LARGURAS = { '3-1': 740, '3-2': 800, '3-3': 800, '3-4': 660, '4-1': 740, '4-2': 800, '4-3': 820, '4-4': 660,
+  '5-1': 740, '5-2': 800, '5-3': 820, '5-4': 660, '6-1': 760, '6-2': 820, '6-3': 820, '6-4': 660 };
 
 /** Passagens de uma sala no meio do caminho: volta à esquerda, segue à direita. */
 function entre(sala: keyof typeof LARGURAS, antes: IdSala, larguraAntes: number, depois: IdSala): Passagem[] {
@@ -160,7 +194,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
       { x: L2 - BORDA, y: MEIO, para: { sala: '1-3', x: CHEGADA, y: MEIO } },
     ],
     inimigos: [
-      { especie: 'planta', x: 130, y: 210 },
+      { especie: 'planta', x: 170, y: 212 },
       { especie: 'planta', x: 175, y: 390 },
       { especie: 'planta', x: 470, y: 205 },
       { especie: 'planta', x: 500, y: 395 },
@@ -171,6 +205,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
       { especie: 'espadachim', x: 555, y: 340, grupo: 'b' },
       { especie: 'armado', x: 610, y: 215, arma: 'laminaCurvaComum' },
     ],
+    pessoas: [{ id: 'tomo', x: 100, y: 222 }],
   },
   '1-3': {
     ...CHAO,
@@ -422,24 +457,181 @@ export const SALAS: Record<IdSala, DadosSala> = {
     largura: LARGURAS['4-4'],
     passagens: [
       { x: BORDA, y: MEIO, para: { sala: '4-3', x: LARGURAS['4-3'] - CHEGADA, y: MEIO } },
-      { x: LARGURAS['4-4'] - BORDA, y: MEIO, para: null, exigeChefe: 'tecela', motivo: 'Vença o chefe da Região 4' },
+      { x: LARGURAS['4-4'] - BORDA, y: MEIO, para: { sala: '5-1', x: CHEGADA, y: MEIO }, exigeChefe: 'tecela', motivo: 'Vença o chefe da Região 4' },
     ],
     inimigos: [
       { especie: 'cogumelo', x: 100, y: 215 },
       { especie: 'cogumelo', x: 115, y: 390 },
-      { especie: 'tecela', x: 390, y: MEIO, arma: 'espadaRetaRara', peca: 'elmoSeda' },
+      { especie: 'tecela', x: 385, y: MEIO, arma: 'espadaRetaRara', peca: 'elmoSeda' },
     ],
   },
+  '5-1': {
+    ...CHAO,
+    regiao: 5,
+    largura: LARGURAS['5-1'],
+    santuario: SANTUARIO_2,
+    passagens: entre('5-1', '4-4', LARGURAS['4-4'], '5-2'),
+    inimigos: [
+      { especie: 'brasa', x: 190, y: 215 },
+      { especie: 'brasa', x: 160, y: 385 },
+      { especie: 'brasa', x: 255, y: 310 },
+      { especie: 'brasa', x: 430, y: 205 },
+      { especie: 'brasa', x: 600, y: 390 },
+      { especie: 'foguista', x: 370, y: 310, grupo: 'a' },
+      { especie: 'cinzento', x: 490, y: 250, grupo: 'b' },
+      { especie: 'foguista', x: 520, y: 350, grupo: 'b' },
+      { especie: 'foguistaArmado', x: 598, y: 222, arma: 'espadaRetaRara' },
+    ],
+  },
+  '5-2': {
+    ...CHAO,
+    regiao: 5,
+    largura: LARGURAS['5-2'],
+    passagens: entre('5-2', '5-1', LARGURAS['5-1'], '5-3'),
+    inimigos: [
+      { especie: 'brasa', x: 130, y: 210 },
+      { especie: 'brasa', x: 180, y: 390 },
+      { especie: 'brasa', x: 450, y: 395 },
+      { especie: 'brasa', x: 690, y: 390 },
+      { especie: 'foguista', x: 270, y: 240, grupo: 'a' },
+      { especie: 'foguista', x: 295, y: 345, grupo: 'a' },
+      { especie: 'foguistaArmado', x: 410, y: 285, arma: 'espadaRetaRara' },
+      { especie: 'cinzento', x: 530, y: 340, grupo: 'b' },
+      { especie: 'foguista', x: 565, y: 235, grupo: 'b' },
+      { especie: 'foguistaArmado', x: 640, y: 225, peca: 'elmoSeda' },
+    ],
+  },
+  '5-3': {
+    ...CHAO,
+    regiao: 5,
+    largura: LARGURAS['5-3'],
+    passagens: entre('5-3', '5-2', LARGURAS['5-2'], '5-4'),
+    inimigos: [
+      { especie: 'brasa', x: 150, y: 390 },
+      { especie: 'brasa', x: 380, y: 205 },
+      { especie: 'brasa', x: 710, y: 390 },
+      { especie: 'foguista', x: 255, y: 235, grupo: 'a' },
+      { especie: 'cinzento', x: 310, y: 310, grupo: 'a' },
+      { especie: 'foguista', x: 255, y: 385, grupo: 'a' },
+      { especie: 'foguistaArmado', x: 430, y: 350, arma: 'espadaRetaEpica' },
+      { especie: 'caldeireiro', x: 555, y: 275 },
+      { especie: 'foguistaArmado', x: 672, y: 235, arma: 'espadaRetaRara' },
+    ],
+  },
+  '5-4': {
+    ...CHAO,
+    regiao: 5,
+    largura: LARGURAS['5-4'],
+    passagens: [
+      { x: BORDA, y: MEIO, para: { sala: '5-3', x: LARGURAS['5-3'] - CHEGADA, y: MEIO } },
+      { x: LARGURAS['5-4'] - BORDA, y: MEIO, para: { sala: '6-1', x: CHEGADA, y: MEIO }, exigeChefe: 'ogro', motivo: 'Vença o chefe da Região 5' },
+    ],
+    inimigos: [
+      { especie: 'brasa', x: 100, y: 215 },
+      { especie: 'brasa', x: 115, y: 390 },
+      { especie: 'ogro', x: 385, y: MEIO, arma: 'laminaCurvaEpica', peca: 'couracaBrasa' },
+    ],
+  },
+  '6-1': {
+    ...CHAO,
+    regiao: 6,
+    largura: LARGURAS['6-1'],
+    santuario: SANTUARIO_2,
+    passagens: entre('6-1', '5-4', LARGURAS['5-4'], '6-2'),
+    pessoas: [{ id: 'umi', x: 205, y: 222 }],
+    inimigos: [
+      { especie: 'lotus', x: 150, y: 385 },
+      { especie: 'lotus', x: 240, y: 340 },
+      { especie: 'lotus', x: 300, y: 210 },
+      { especie: 'lotus', x: 430, y: 395 },
+      { especie: 'lotus', x: 660, y: 390 },
+      { especie: 'pescador', x: 390, y: 310, grupo: 'a' },
+      { especie: 'zarabatana', x: 530, y: 250, grupo: 'b' },
+      { especie: 'pescador', x: 500, y: 350, grupo: 'b' },
+      { especie: 'pescadorArmado', x: 612, y: 228, arma: 'laminaCurvaEpica' },
+    ],
+  },
+  '6-2': {
+    ...CHAO,
+    regiao: 6,
+    largura: LARGURAS['6-2'],
+    passagens: entre('6-2', '6-1', LARGURAS['6-1'], '6-3'),
+    inimigos: [
+      { especie: 'lotus', x: 130, y: 210 },
+      { especie: 'lotus', x: 175, y: 390 },
+      { especie: 'lotus', x: 420, y: 205 },
+      { especie: 'lotus', x: 690, y: 390 },
+      { especie: 'pescador', x: 270, y: 250, grupo: 'a' },
+      { especie: 'zarabatana', x: 330, y: 345, grupo: 'a' },
+      { especie: 'pescadorArmado', x: 400, y: 280, arma: 'laminaCurvaEpica' },
+      { especie: 'zarabatana', x: 570, y: 230, grupo: 'b' },
+      { especie: 'pescador', x: 530, y: 330, grupo: 'b' },
+      { especie: 'pescadorArmado', x: 675, y: 222, peca: 'elmoMare' },
+    ],
+  },
+  '6-3': {
+    ...CHAO,
+    regiao: 6,
+    largura: LARGURAS['6-3'],
+    passagens: entre('6-3', '6-2', LARGURAS['6-2'], '6-4'),
+    inimigos: [
+      { especie: 'lotus', x: 150, y: 385 },
+      { especie: 'lotus', x: 370, y: 205 },
+      { especie: 'lotus', x: 710, y: 395 },
+      { especie: 'pescador', x: 250, y: 240, grupo: 'a' },
+      { especie: 'pescador', x: 265, y: 360, grupo: 'a' },
+      { especie: 'zarabatana', x: 340, y: 300, grupo: 'a' },
+      { especie: 'pescadorArmado', x: 430, y: 370, arma: 'laminaCurvaEpica' },
+      { especie: 'afogado', x: 550, y: 275 },
+      { especie: 'pescadorArmado', x: 680, y: 235, peca: 'couracaBrasa' },
+    ],
+  },
+  '6-4': {
+    ...CHAO,
+    regiao: 6,
+    largura: LARGURAS['6-4'],
+    passagens: [
+      { x: BORDA, y: MEIO, para: { sala: '6-3', x: LARGURAS['6-3'] - CHEGADA, y: MEIO } },
+    ],
+    inimigos: [
+      { especie: 'lotus', x: 100, y: 215 },
+      { especie: 'lotus', x: 115, y: 390 },
+      { especie: 'barqueiro', x: 390, y: MEIO, arma: 'espadaLargaEpica', peca: 'couracaCasco' },
+    ],
+  },
+  /** Quem aparece aqui é escolhido na hora, em arena.ts. */
+  torre: {
+    ...CHAO,
+    regiao: 7,
+    largura: 520,
+    passagens: [{ x: BORDA, y: MEIO, para: { sala: '1-3', x: CHEGADA, y: MEIO } }],
+    inimigos: [],
+  },
+  cacada: { ...CHAO, regiao: 8, largura: 600, passagens: [], inimigos: [] },
 };
+
+/** Missão "Luzes do Mangue", de Umi. */
+export const LAMPIOES: { sala: IdSala; x: number; y: number }[] = [
+  { sala: '6-1', x: 455, y: 240 },
+  { sala: '6-2', x: 215, y: 330 },
+  { sala: '6-2', x: 610, y: 300 },
+  { sala: '6-3', x: 400, y: 260 },
+  { sala: '6-3', x: 630, y: 340 },
+];
 
 /** Missão "Rastro dos Lobos". */
 export const SALAS_DOS_LOBOS: IdSala[] = ['3-1', '3-2', '3-3'];
 export const TOTAL_DE_LOBOS = 4;
 
-export const ORDEM_SALAS = Object.keys(SALAS) as IdSala[];
+export const ARENAS: IdSala[] = ['torre', 'cacada'];
+/** As salas do mapa, da esquerda para a direita. */
+export const ORDEM_SALAS = (Object.keys(SALAS) as IdSala[]).filter((s) => !ARENAS.includes(s));
 
 /** Onde o herói renasce: o santuário da região em que caiu. */
 export function santuarioDe(sala: IdSala): { sala: IdSala; x: number; y: number } {
+  // Quem sai de uma arena volta para perto de quem abriu a porta.
+  if (sala === 'torre') return { sala: '1-3', x: CHEGADA, y: MEIO };
+  if (sala === 'cacada') return { sala: '1-2', x: CHEGADA, y: MEIO };
   const { regiao } = SALAS[sala];
   const id = ORDEM_SALAS.find((s) => SALAS[s].regiao === regiao && SALAS[s].santuario) ?? SALA_INICIAL;
   return { sala: id, ...SALAS[id].santuario! };

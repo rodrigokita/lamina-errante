@@ -1,5 +1,6 @@
+import { TORRE } from '../dados/arenas';
 import { INIMIGOS } from '../dados/inimigos';
-import { ORDEM_SALAS, REGIOES, SALAS, type IdRegiao, type IdSala } from '../dados/regioes';
+import { ARENAS, ORDEM_SALAS, REGIOES, SALAS, type IdRegiao, type IdSala } from '../dados/regioes';
 import { limitar } from '../sistemas/espaco';
 import type { Mundo } from '../sistemas/estado';
 import { bandeiras, destinos, passagemAberta } from '../sistemas/mapa';
@@ -12,7 +13,11 @@ const ALTURA_MINI = 58;
 const ESCALA_MINI = 0.1;
 const ALTURA_GRANDE = 104;
 const MARGEM_GRANDE = 26;
-const COR_DA_REGIAO: Record<IdRegiao, string> = { 1: '#8f7cc0', 2: '#ab8f45', 3: '#7180a4', 4: '#2f7f78' };
+const COR_DA_REGIAO: Record<IdRegiao, string> = { 1: '#8f7cc0', 2: '#ab8f45', 3: '#7180a4', 4: '#2f7f78', 5: '#a8503c', 6: '#2a6a5c', 7: '#8c5a48', 8: '#6a2c44' };
+function nomeDaSala({ sala, arena }: Mundo): string {
+  if (!arena) return sala;
+  return arena.tipo === 'torre' ? `Andar ${arena.andar} de ${TORRE.andares}` : 'Caçada';
+}
 
 /** Minimapa no canto e mapa grande ao tocar. As salas ficam lado a lado, como no mundo. */
 export class Mapa {
@@ -34,14 +39,18 @@ export class Mapa {
     if (tempo < this.proximo) return;
     this.proximo = tempo + 160;
     const mundo = this.mundo();
-    if (this.nome.textContent !== mundo.sala) this.nome.textContent = mundo.sala;
-    const texto = objetivos(mundo).map((o) => o.texto).join('\n');
+    const nome = nomeDaSala(mundo);
+    if (this.nome.textContent !== nome) this.nome.textContent = nome;
+    const texto = mundo.arena ? '' : objetivos(mundo).map((o) => o.texto).join('\n');
     if (this.objetivo.textContent !== texto) this.objetivo.textContent = texto;
     const { heroi } = mundo;
     const centro = (inicioDaSala(mundo, mundo.sala) + heroi.x) * ESCALA_MINI;
     const margem = 6;
     // Nas pontas do mapa, para de rolar em vez de mostrar vazio.
-    const inicio = limitar(centro - LARGURA_MINI / 2, -margem, tamanhoTotal(mundo) * ESCALA_MINI + margem - LARGURA_MINI);
+    const total = tamanhoTotal(mundo) * ESCALA_MINI;
+    const inicio = total < LARGURA_MINI
+      ? (total - LARGURA_MINI) / 2
+      : limitar(centro - LARGURA_MINI / 2, -margem, total + margem - LARGURA_MINI);
     desenhar(this.tela, mundo, ESCALA_MINI, -inicio, ALTURA_MINI);
   }
 
@@ -83,9 +92,9 @@ export class Mapa {
         });
       }
     }
-    if (!santuarios.length) rolavel.append(criar('p', 'legenda', 'Vença o chefe da Região 2 para viajar entre os santuários.'));
+    if (!mundo.chefesVencidos.includes('brejeiro')) rolavel.append(criar('p', 'legenda', 'Vença o chefe da Região 2 para viajar entre os santuários.'));
     rolavel.append(
-      criar('p', 'legenda', 'Azul é você. Vermelho é inimigo, dourado dá arma ou elmo e o ponto grande é chefe. Os números mostram quanto falta para um grupo voltar.'),
+      criar('p', 'legenda', 'Azul é você. Vermelho é inimigo, dourado dá arma ou armadura e o ponto grande é chefe. Os números mostram quanto falta para um grupo voltar.'),
     );
     caixa.append(rolavel);
     for (const fazer of centralizar) fazer();
@@ -93,6 +102,7 @@ export class Mapa {
 }
 
 function inicioDaSala(mundo: Mundo, sala: IdSala): number {
+  if (ARENAS.includes(sala)) return 0;
   let x = 0;
   for (const id of ORDEM_SALAS) {
     if (id === sala) return x;
@@ -102,6 +112,7 @@ function inicioDaSala(mundo: Mundo, sala: IdSala): number {
 }
 
 function tamanhoTotal(mundo: Mundo): number {
+  if (mundo.arena) return mundo.salas[mundo.sala].largura;
   const ultima = ORDEM_SALAS[ORDEM_SALAS.length - 1];
   return inicioDaSala(mundo, ultima) + mundo.salas[ultima].largura;
 }
@@ -131,14 +142,14 @@ function desenhar(
   c.textAlign = 'center';
   c.textBaseline = 'middle';
 
-  for (const id of salas ?? ORDEM_SALAS) {
+  for (const id of salas ?? (mundo.arena ? [mundo.sala] : ORDEM_SALAS)) {
     const sala = mundo.salas[id];
     const x0 = deslocamento + inicioDaSala(mundo, id) * escala;
     const w = sala.largura * escala;
     const h = (sala.chaoBase - sala.chaoTopo) * 1.4 * escala;
     const y0 = (altura - h) / 2;
     const atual = id === mundo.sala;
-    const visitada = mundo.salasVisitadas.includes(id);
+    const visitada = ARENAS.includes(id) || mundo.salasVisitadas.includes(id);
     const naTela = (p: { x: number; y: number }) => ({
       x: x0 + p.x * escala,
       y: y0 + ((p.y - sala.chaoTopo) / (sala.chaoBase - sala.chaoTopo)) * h,

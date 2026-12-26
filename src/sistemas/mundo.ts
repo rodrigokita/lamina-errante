@@ -4,13 +4,14 @@
  */
 import { HEROI, PESO_VERTICAL, INTERVALO_REGENERACAO } from '../dados/balanceamento';
 import { santuarioDe } from '../dados/regioes';
+import { atualizarArena } from './arena';
 import { atacarComHeroi } from './armas';
 import type { Ponto } from './espaco';
 import { prenderNoChao, salaAtual, type Evento, type Heroi, type Mundo, type Sorte } from './estado';
 import { atualizarInimigos } from './inimigos';
 import { bonus, vidaMaxima } from './livro';
 import { entrarNaSala, verPassagens } from './mapa';
-import { verPessoas } from './missoes';
+import { verLampioes, verPessoas } from './missoes';
 
 /** `direcao` tem tamanho de 0 a 1. */
 export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte): Evento[] {
@@ -31,8 +32,10 @@ export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte
     atacarComHeroi(mundo, dt, sorte, eventos);
     verPassagens(mundo, sorte, eventos);
     verPessoas(mundo, sorte, eventos);
+    verLampioes(mundo, eventos);
   }
-  atualizarInimigos(mundo, dt, sorte, eventos);
+  atualizarInimigos(mundo, dt * (mundo.arena?.regra?.pressa ?? 1), sorte, eventos);
+  atualizarArena(mundo, dt, sorte, eventos);
   return eventos;
 }
 

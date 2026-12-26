@@ -4,7 +4,8 @@
  */
 import { ARMAS, type IdArma } from '../src/dados/armas';
 import { INIMIGOS } from '../src/dados/inimigos';
-import { ORDEM_SALAS, SALAS, type IdRegiao, type IdSala } from '../src/dados/regioes';
+import { LAMPIOES, ORDEM_SALAS, SALAS, type IdRegiao, type IdSala } from '../src/dados/regioes';
+import { entrarNaCacada, entrarNaTorre, torreVencida } from '../src/sistemas/arena';
 import { evoluir, golpeDaArma, melhorCombinacao } from '../src/sistemas/armas';
 import { distancia, distanciaDoTrecho, type Ponto } from '../src/sistemas/espaco';
 import { criarMundo, inimigosAqui, salaAtual, type Inimigo, type Mundo } from '../src/sistemas/estado';
@@ -38,6 +39,7 @@ export interface Resultado {
   tinta: number;
   tecnicas: number;
   lobos: number;
+  luzes: number;
 }
 
 const PASSO = 1 / 30;
@@ -91,7 +93,7 @@ export function jogarAte(regiao: IdRegiao, jogador: Jogador, semente: number, li
   for (let r = 1; r < regiao; r++) {
     jogar(mundo, r as IdRegiao, { ...jogador, teimoso: false }, sorte, 120);
     Object.assign(mundo.heroi, { x: 62, y: 300, vida: mundo.heroi.atributos.vida, caido: 0 });
-    entrarNaSala(mundo, `${(r + 1) as IdRegiao}-1`, sorte, []);
+    entrarNaSala(mundo, `${r + 1}-1` as IdSala, sorte, []);
   }
   return jogar(mundo, regiao, jogador, sorte, limiteMinutos);
 }
@@ -117,6 +119,83 @@ function arrumarArmas(mundo: Mundo, jogador: Jogador): void {
     .filter((id) => ARMAS[id].tipo === 'corte')
     .sort((a, b) => golpeDaArma(heroi, b) - golpeDaArma(heroi, a));
   heroi.espacos.forEach((e, i) => (e.arma = cortes[i] ?? null));
+}
+
+/** Um passo de quem só pensa em lutar e desviar. */
+function lutar(mundo: Mundo, jogador: Jogador, sorte: () => number, desvia: Map<Inimigo, boolean>) {
+  const aqui = inimigosAqui(mundo);
+  for (const i of aqui) {
+    if (i.estado !== 'preparar') desvia.delete(i);
+    else if (!desvia.has(i)) desvia.set(i, sorte() < jogador.desvio);
+  }
+  const perigo = aqui.find((i) => desvia.get(i));
+  const { heroi } = mundo;
+  const alvo = aqui.filter((i) => i.estado !== 'morto').sort((a, b) => distancia(heroi, a) - distancia(heroi, b))[0];
+  return atualizar(mundo, perigo ? fugir(mundo, perigo) : alvo && distancia(heroi, alvo) > 30 ? ir(heroi, alvo) : PARADO, PASSO, sorte);
+}
+
+/** Joga o jogo inteiro e devolve o mundo com a Torre aberta. */
+export function jogarTudo(jogador: Jogador, semente: number): Mundo {
+  const sorte = sorteFixa(semente);
+  const mundo = criarMundo(0, sorte);
+  for (let r = 1; r <= 6; r++) {
+    jogar(mundo, r as IdRegiao, jogador, sorte, 120);
+    if (r < 6) {
+      Object.assign(mundo.heroi, { x: 62, y: 300, vida: mundo.heroi.atributos.vida, caido: 0 });
+      entrarNaSala(mundo, `${r + 1}-1` as IdSala, sorte, []);
+    }
+  }
+  return mundo;
+}
+
+export function cacar(mundo: Mundo, dia: number, jogador: Jogador, semente: number): { pontos: number; caiu: boolean } {
+  const sorte = sorteFixa(semente);
+  const desvia = new Map<Inimigo, boolean>();
+  entrarNaCacada(mundo, dia, sorte, []);
+  arrumarArmas(mundo, jogador);
+  let caiu = false;
+  for (;;) {
+    for (const e of lutar(mundo, jogador, sorte, desvia)) {
+      if (e.tipo === 'heroiCaiu') caiu = true;
+      if (e.tipo === 'cacadaFim') return { pontos: e.pontos, caiu };
+    }
+  }
+}
+
+/** Sobe até o topo; ao cair duas vezes seguidas no mesmo andar, faz uma caçada para ficar mais forte. */
+export function subirTorre(mundo: Mundo, jogador: Jogador, semente: number, limiteMinutos = 240): { minutos: number; quedas: number; cacadas: number; andar: number } {
+  const sorte = sorteFixa(semente);
+  const desvia = new Map<Inimigo, boolean>();
+  const inicio = mundo.jogado;
+  let quedas = 0;
+  let seguidas = 0;
+  let cacadas = 0;
+  while (!torreVencida(mundo) && mundo.jogado - inicio < limiteMinutos * 60) {
+    if (!mundo.arena) {
+      if (mundo.heroi.caido > 0) {
+        lutar(mundo, jogador, sorte, desvia);
+        continue;
+      }
+      if (seguidas >= 2) {
+        cacar(mundo, cacadas % 7, jogador, semente + cacadas);
+        cacadas++;
+        seguidas = 0;
+        continue;
+      }
+      entrarNaTorre(mundo, sorte, []);
+      arrumarArmas(mundo, jogador);
+    }
+    for (const e of lutar(mundo, jogador, sorte, desvia)) {
+      if (e.tipo === 'heroiCaiu') {
+        quedas++;
+        seguidas++;
+      }
+      if (e.tipo === 'andarVencido') seguidas = 0;
+      if (e.tipo === 'mudouSala') arrumarArmas(mundo, jogador);
+    }
+    usarLivro(mundo);
+  }
+  return { minutos: (mundo.jogado - inicio) / 60, quedas, cacadas, andar: mundo.torre.andar };
 }
 
 function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => number, limiteMinutos: number): Resultado {
@@ -162,8 +241,11 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
         else sentido = -1;
       }
       const { passagens, pessoas } = salaAtual(mundo);
-      const pessoa = pessoas?.find((p) => p.id === 'kiba' && temNovidade(mundo, p.id));
+      const pessoa = pessoas?.find((p) => p.id !== 'corujao' && p.id !== 'tomo' && temNovidade(mundo, p.id));
+      const { estado, acesos } = mundo.luzes;
+      const lampiao = estado === 'ativa' && LAMPIOES.find((l, i) => l.sala === sala && !acesos.includes(i));
       if (pessoa) direcao = ir(heroi, pessoa);
+      else if (lampiao) direcao = ir(heroi, lampiao);
       else direcao = ir(heroi, sentido === 1 ? passagens[passagens.length - 1] : passagens[0]);
     }
 
@@ -202,5 +284,6 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
     tinta: mundo.tinta,
     tecnicas: Object.values(heroi.tecnicas).reduce((soma, n) => soma + n, 0),
     lobos: mundo.lobos.vencidos,
+    luzes: mundo.luzes.acesos.length,
   };
 }

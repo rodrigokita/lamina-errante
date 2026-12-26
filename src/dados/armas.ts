@@ -50,8 +50,10 @@ export interface DadosArma {
     | { jeito: 'arco'; meioArco: number }
     | { jeito: 'linha'; meiaLargura: number }
     | { jeito: 'queda'; raio: number };
-  /** Abre na primeira estrela. */
+  /** Abre na primeira estrela; de Épico para cima, já vem aberta. */
   habilidade: IdHabilidade;
+  /** Só de Épico para cima: abre na primeira estrela. */
+  segunda?: IdHabilidade;
 }
 
 const CURVA = { tipo: 'corte', recarga: 1, alcance: 38, forma: { jeito: 'arco', meioArco: 80 } } as const;
@@ -65,7 +67,14 @@ export type IdArma =
   | 'espadaRetaIncomum'
   | 'espadaLargaIncomum'
   | 'laminaCurvaRara'
-  | 'espadaRetaRara';
+  | 'espadaRetaRara'
+  | 'laminaCurvaEpica'
+  | 'espadaRetaEpica'
+  | 'espadaLargaEpica'
+  | 'laminaCurvaLendaria'
+  | 'espadaRetaLendaria'
+  | 'espadaLargaLendaria'
+  | 'laminaCurvaMitica';
 
 export const ARMAS: Record<IdArma, DadosArma> = {
   laminaCurvaComum: { ...CURVA, nome: 'Lâmina Curva', raridade: 'comum', danoPorCopia: 10, habilidade: 'ritmo' },
@@ -75,6 +84,14 @@ export const ARMAS: Record<IdArma, DadosArma> = {
   espadaLargaIncomum: { ...LARGA, nome: 'Espada Larga', raridade: 'incomum', danoPorCopia: 72, habilidade: 'tremor' },
   laminaCurvaRara: { ...CURVA, nome: 'Garra da Tempestade', raridade: 'raro', danoPorCopia: 130, habilidade: 'ritmo' },
   espadaRetaRara: { ...RETA, nome: 'Agulha da Lua', raridade: 'raro', danoPorCopia: 170, habilidade: 'olhoClinico' },
+  // O plano dava 450 ao Épico: na Região 5 isso sumia perto da força absorvida.
+  laminaCurvaEpica: { ...CURVA, nome: 'Barbatana Negra', raridade: 'epico', danoPorCopia: 9000, habilidade: 'sede', segunda: 'olhoClinico' },
+  espadaRetaEpica: { ...RETA, nome: 'Atiçador', raridade: 'epico', danoPorCopia: 11_700, habilidade: 'eco', segunda: 'ritmo' },
+  espadaLargaEpica: { ...LARGA, nome: 'Remo do Silêncio', raridade: 'epico', danoPorCopia: 16_200, habilidade: 'tremor', segunda: 'eco' },
+  laminaCurvaLendaria: { ...CURVA, nome: 'Maré Dourada', raridade: 'lendario', danoPorCopia: 80_000, habilidade: 'ritmo', segunda: 'sede' },
+  espadaRetaLendaria: { ...RETA, nome: 'Fio do Amanhecer', raridade: 'lendario', danoPorCopia: 104_000, habilidade: 'olhoClinico', segunda: 'eco' },
+  espadaLargaLendaria: { ...LARGA, nome: 'Queda do Sino', raridade: 'lendario', danoPorCopia: 144_000, habilidade: 'tremor', segunda: 'ritmo' },
+  laminaCurvaMitica: { ...CURVA, nome: 'Lâmina de Rubro', raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'sede', segunda: 'ritmo' },
 };
 
 /** Espaços da barra de baixo e como cada um abre. */
@@ -82,10 +99,10 @@ export const ESPACOS_DE_ARMA = [
   'Aberto desde o começo.',
   'Vença o chefe da Região 1.',
   'Complete a missão de Kiba, na Região 3.',
-  'Complete a missão da Região 6.',
+  'Complete a missão de Umi, na Região 6.',
   'Chegue ao topo da Torre.',
 ];
 export const ESPACOS_DE_PECA = [
-  { nome: 'Cabeça', comoAbre: 'Vença o chefe da Região 4.' },
-  { nome: 'Corpo', comoAbre: 'Vença o chefe da Região 5.' },
-];
+  { lugar: 'cabeca', nome: 'Cabeça', comoAbre: 'Vença o chefe da Região 4.' },
+  { lugar: 'corpo', nome: 'Corpo', comoAbre: 'Vença o chefe da Região 5.' },
+] as const;

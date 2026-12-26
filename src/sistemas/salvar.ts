@@ -2,16 +2,17 @@
 import { ARMAS, ESPACOS_DE_ARMA, EVOLUCAO, type IdArma } from '../dados/armas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
 import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
-import { ORDEM_SALAS, SALAS_DOS_LOBOS, santuarioDe, TOTAL_DE_LOBOS, type IdSala } from '../dados/regioes';
+import { TORRE } from '../dados/arenas';
+import { ARENAS, LAMPIOES, ORDEM_SALAS, SALAS_DOS_LOBOS, santuarioDe, TOTAL_DE_LOBOS, type IdSala } from '../dados/regioes';
 import { CAMINHOS, type IdCaminho } from '../dados/livro';
-import { PECAS, type IdPeca } from '../dados/pecas';
+import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
 import type { Atributos, PorTipo } from '../dados/tipos';
 import { vidaMaxima } from './livro';
 import { porLobo } from './missoes';
 import { criarMundo, espacoCom, prenderNoChao, salaAtual, type Mundo, type Sorte } from './estado';
 
-/** A versão 1 não tinha estrelas nem espaços presos; a 2, missões, livro e elmos. */
-export const VERSAO = 3;
+/** A versão 1 não tinha estrelas nem espaços presos; a 2, missões, livro e elmos; a 3, Torre, Caçada e couraças. */
+export const VERSAO = 4;
 const PREFIXO = 'LAMINA';
 
 export interface Salvamento {
@@ -42,14 +43,21 @@ export interface Salvamento {
   pecas: Partial<Record<IdPeca, number>>;
   cabeca: IdPeca | null;
   cabecaAberta: boolean;
+  corpo: IdPeca | null;
+  corpoAberto: boolean;
+  luzes: Mundo['luzes'];
+  tomo: Mundo['tomo'];
+  torre: Mundo['torre'];
+  recordes: number[];
 }
 
 export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
   const { heroi } = mundo;
-  const caido = heroi.caido > 0;
+  // Fechar o jogo dentro da Torre ou da Caçada abre de novo na porta.
+  const caido = heroi.caido > 0 || ARENAS.includes(mundo.sala);
   const santuario = santuarioDe(mundo.sala);
   const mortos: Record<string, number> = {};
-  for (const inimigo of Object.values(mundo.inimigos).flat()) {
+  for (const inimigo of ORDEM_SALAS.flatMap((s) => mundo.inimigos[s])) {
     if (inimigo.estado === 'morto' && inimigo.especie !== 'lobo') mortos[inimigo.id] = inimigo.voltaEm;
   }
   return {
@@ -78,6 +86,12 @@ export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
     pecas: { ...heroi.pecas },
     cabeca: heroi.cabeca,
     cabecaAberta: heroi.cabecaAberta,
+    corpo: heroi.corpo,
+    corpoAberto: heroi.corpoAberto,
+    luzes: structuredClone(mundo.luzes),
+    tomo: mundo.tomo,
+    torre: { ...mundo.torre },
+    recordes: [...mundo.recordes],
   };
 }
 
@@ -97,6 +111,12 @@ export function restaurar(salvo: Salvamento, agora: number, sorte: Sorte): Mundo
   heroi.pecas = { ...salvo.pecas };
   heroi.cabeca = salvo.cabeca;
   heroi.cabecaAberta = salvo.cabecaAberta;
+  heroi.corpo = salvo.corpo;
+  heroi.corpoAberto = salvo.corpoAberto;
+  mundo.luzes = structuredClone(salvo.luzes);
+  mundo.tomo = salvo.tomo;
+  mundo.torre = { ...salvo.torre };
+  mundo.recordes = [...salvo.recordes];
   mundo.lobos = { ...salvo.lobos };
   mundo.tinta = salvo.tinta;
   mundo.tintaRara = salvo.tintaRara;
@@ -118,7 +138,7 @@ export function restaurar(salvo: Salvamento, agora: number, sorte: Sorte): Mundo
 /** Confere tudo antes de aceitar. Devolve nulo se o progresso não servir. */
 export function conferir(bruto: unknown): Salvamento | null {
   if (!objeto(bruto)) return null;
-  if (bruto.versao !== 1 && bruto.versao !== 2 && bruto.versao !== VERSAO) return null;
+  if (!Number.isInteger(bruto.versao) || (bruto.versao as number) < 1 || (bruto.versao as number) > VERSAO) return null;
 
   const atributos = lerAtributos(bruto.atributos);
   const { armas, espacos, sala, mortos } = bruto;
@@ -150,6 +170,10 @@ export function conferir(bruto: unknown): Salvamento | null {
     for (const [id, n] of Object.entries(bruto.pecas)) if (ehPeca(id) && positivo(n) && n >= 1) pecas[id] = Math.floor(n);
   }
   const cabecaAberta = chefesVencidos.includes('tecela');
+  const corpoAberto = chefesVencidos.includes('ogro');
+  const vestida = (v: unknown, lugar: LugarPeca) => (ehPeca(v) && pecas[v] && PECAS[v].lugar === lugar ? v : null);
+  const torre = objeto(bruto.torre) ? bruto.torre : {};
+  const recordes = lista(bruto.recordes);
   const tecnicas = { lamina: 0, sangue: 0, vento: 0 };
   if (objeto(bruto.tecnicas)) {
     for (const id of Object.keys(tecnicas) as IdCaminho[]) {
@@ -183,8 +207,14 @@ export function conferir(bruto: unknown): Salvamento | null {
     livro: bruto.livro === 'restaurado' || bruto.livro === 'apagado' ? bruto.livro : 'desconhecido',
     tecnicas,
     pecas,
-    cabeca: cabecaAberta && ehPeca(bruto.cabeca) && pecas[bruto.cabeca] ? bruto.cabeca : null,
+    cabeca: cabecaAberta ? vestida(bruto.cabeca, 'cabeca') : null,
     cabecaAberta,
+    corpo: corpoAberto ? vestida(bruto.corpo, 'corpo') : null,
+    corpoAberto,
+    luzes: lerLuzes(bruto.luzes),
+    tomo: bruto.tomo === 'ensinou' || bruto.tomo === 'cacada' ? bruto.tomo : 'nova',
+    torre: { andar: positivo(torre.andar) ? Math.min(TORRE.andares, Math.floor(torre.andar)) : 0, vista: torre.vista === true },
+    recordes: Array.from({ length: 7 }, (_, dia) => (positivo(recordes[dia]) ? recordes[dia] : 0)),
   };
 }
 
@@ -196,6 +226,15 @@ function lerLobos(bruto: unknown): Mundo['lobos'] {
   if (estado === 'pronta' || estado === 'feita') return { estado, vencidos: TOTAL_DE_LOBOS, sala: null };
   if (estado !== 'ativa' || !ehSala(sala) || !SALAS_DOS_LOBOS.includes(sala) || vencidos >= TOTAL_DE_LOBOS) return nova;
   return { estado, vencidos: Math.floor(vencidos), sala };
+}
+
+function lerLuzes(bruto: unknown): Mundo['luzes'] {
+  if (!objeto(bruto)) return { estado: 'nova', acesos: [] };
+  const acesos = LAMPIOES.map((_, i) => i).filter((i) => lista(bruto.acesos).includes(i));
+  const { estado } = bruto;
+  if (estado === 'pronta' || estado === 'feita') return { estado, acesos: LAMPIOES.map((_, i) => i) };
+  if (estado !== 'ativa') return { estado: 'nova', acesos: [] };
+  return { estado: acesos.length === LAMPIOES.length ? 'pronta' : 'ativa', acesos };
 }
 
 /** Texto para copiar e colar em outro aparelho. */
