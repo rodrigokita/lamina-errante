@@ -3,7 +3,7 @@ import { apagar, gravar } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { INICIO_DO_CORTE } from '../arte/personagens';
 import { ARMAS } from '../dados/armas';
-import { LENTO, PARADA_CRITICO } from '../dados/balanceamento';
+import { BALANCO, LENTO } from '../dados/balanceamento';
 import { CHEFE, INIMIGOS } from '../dados/inimigos';
 import { FALAS, TEXTOS } from '../dados/textos';
 import { ArmaFlutuante } from '../entidades/ArmaFlutuante';
@@ -45,7 +45,8 @@ export class Jogo extends Phaser.Scene {
   private perigo!: Phaser.GameObjects.Graphics;
   /** Riscos do golpe na tela: acompanham o herói enquanto ele corre. */
   private readonly arcos: Phaser.GameObjects.Image[] = [];
-  private congelado = 0;
+  /** Segundos que faltam do balanço da tela. */
+  private balanco = 0;
   /** Segundos que faltam da cena em silhueta. */
   private silhueta = 0;
   private papel!: Phaser.GameObjects.Container;
@@ -107,8 +108,6 @@ export class Jogo extends Phaser.Scene {
     if (pausado) {
       this.controle.soltarDedo();
       dt = 0;
-    } else if (this.congelado > 0) {
-      this.congelado -= dt;
     } else {
       if (this.lento > 0) {
         this.lento -= dt;
@@ -130,6 +129,7 @@ export class Jogo extends Phaser.Scene {
     for (const arma of this.flutuantes) arma?.atualizar(this.mundo.heroi, dt);
     inimigosAqui(this.mundo).forEach((dados, i) => this.inimigos[i].atualizar(dados, dt));
     this.desenharPerigo();
+    this.balanco = Math.max(0, this.balanco - delta / 1000);
     this.seguirHeroi();
     this.petalas.atualizar(this.cameras.main, this.tela, pausado ? 0 : Math.min(delta / 1000, PASSO_MAXIMO));
     this.levantarPoeira(dt);
@@ -188,10 +188,6 @@ export class Jogo extends Phaser.Scene {
       duration: 320,
       onComplete: () => nuvem.destroy(),
     });
-  }
-
-  private tremer(forca: number, duracao: number): void {
-    if (preferencias.tremor) this.cameras.main.shake(duracao, forca / this.tela.largura);
   }
 
   /** Posição do mundo em pixels reais da tela. */
@@ -263,7 +259,10 @@ export class Jogo extends Phaser.Scene {
     const largura = this.tela.largura / escala;
     const altura = this.tela.altura / escala;
     // Metade da tela fica encaixada à parte, para o herói não tremer em relação à câmera.
-    const x = limitar(encaixar(heroi.x, escala) - encaixar(largura / 2, escala), 0, Math.max(0, Math.floor(sala.largura - largura)));
+    // Vai e volta uma vez, cada vez mais fraco: saltos ao acaso pareceriam travadas.
+    const falta = this.balanco / BALANCO.duracao;
+    const desvio = encaixar(Math.sin((1 - falta) * Math.PI * 2) * falta * BALANCO.forca, escala);
+    const x = limitar(encaixar(heroi.x, escala) - encaixar(largura / 2, escala) + desvio, 0, Math.max(0, Math.floor(sala.largura - largura)));
     const sobra = Math.floor(sala.altura - altura);
     const y = limitar(encaixar(heroi.y, escala) - encaixar(altura / 2, escala), Math.min(0, sobra), Math.max(0, sobra));
     this.cameras.main.setScroll(x, sobra < 0 ? sobra : y);
@@ -345,12 +344,7 @@ export class Jogo extends Phaser.Scene {
       case 'golpe':
         this.inimigos[evento.inimigo].piscar();
         this.soltarFaiscas(evento.x, evento.y - 18, evento.critico ? 10 : 5);
-        if (evento.critico) {
-          tocar('critico');
-          this.tremer(1.5, 90);
-        }
-        // Correndo, a pausa pareceria uma travada.
-        if (evento.critico && !this.mundo.heroi.andando) this.congelado = PARADA_CRITICO;
+        if (evento.critico) tocar('critico');
         break;
       case 'morte':
         this.soltarLuzes(evento.x, evento.y - 18, evento.premio ? 0xffffff : 0xffcf5c);
@@ -371,7 +365,6 @@ export class Jogo extends Phaser.Scene {
         if (evento.dano > 0) {
           this.heroi.piscar();
           tocar('ferido');
-          this.tremer(2, 110);
         }
         break;
       case 'heroiCaiu':
@@ -380,7 +373,7 @@ export class Jogo extends Phaser.Scene {
         break;
       case 'chefeGolpeou':
         tocar(evento.jeito === 'giro' ? 'chefe' : 'investida');
-        if (evento.jeito === 'giro') this.tremer(3, 180);
+        if (evento.jeito === 'giro' && preferencias.tremor) this.balanco = BALANCO.duracao;
         break;
       case 'mudouSala':
         this.montarSala();

@@ -34,8 +34,8 @@ export const DISTANCIA_SEGURA_RETORNO = 60;
 /** O chão é visto de cima e de lado: a distância na vertical conta mais. */
 export const PESO_VERTICAL = 1.5;
 
-/** Parada rápida no golpe crítico, em segundos. */
-export const PARADA_CRITICO = 0.05;
-
 /** Vitória contra o chefe: câmera lenta com a cena em silhueta. */
 export const LENTO = { duracao: 1.6, ritmo: 0.25 };
+
+/** Balanço da tela no golpe giratório do chefe, em segundos e pixels do mundo. */
+export const BALANCO = { duracao: 0.28, forca: 3 };

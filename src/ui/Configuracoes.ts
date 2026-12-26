@@ -28,7 +28,6 @@ export function abrirConfiguracoes(acoes: Acoes): void {
       acoes.destravar();
     }),
     botao('Recomeçar do zero', irPara(() => recomecar(acoes)), 'perigo'),
-    botao('Voltar ao jogo', fechar, 'fraco'),
   );
 }
 
@@ -48,7 +47,7 @@ function chave(nome: string, qual: keyof Preferencias): HTMLButtonElement {
 }
 
 function exportar(acoes: Acoes): void {
-  const { caixa, fechar } = abrirModal('Exportar progresso');
+  const { caixa } = abrirModal('Exportar progresso');
   const campo = criar('textarea');
   campo.readOnly = true;
   campo.value = paraCodigo(acoes.progresso());
@@ -65,12 +64,11 @@ function exportar(acoes: Acoes): void {
         avisar('Segure o dedo no texto e toque em Copiar.');
       }
     }),
-    botao('Voltar ao jogo', fechar, 'fraco'),
   );
 }
 
 function importar(acoes: Acoes): void {
-  const { caixa, fechar } = abrirModal('Importar progresso');
+  const { caixa } = abrirModal('Importar progresso');
   const campo = criar('textarea');
   campo.placeholder = 'Cole o código aqui';
   const erro = criar('p', 'erro');
@@ -86,18 +84,16 @@ function importar(acoes: Acoes): void {
       }
       await executar(() => acoes.trocar(salvo), erro);
     }, 'perigo'),
-    botao('Cancelar', fechar, 'fraco'),
   );
 }
 
 function recomecar(acoes: Acoes): void {
-  const { caixa, fechar } = abrirModal('Recomeçar do zero?');
+  const { caixa } = abrirModal('Recomeçar do zero?');
   const erro = criar('p', 'erro');
   caixa.append(
     criar('p', '', 'Todo o progresso será apagado e não dá para desfazer.'),
     erro,
     botao('Apagar e recomeçar', () => executar(acoes.recomecar, erro), 'perigo'),
-    botao('Cancelar', fechar),
   );
 }
 

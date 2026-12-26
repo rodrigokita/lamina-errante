@@ -40,7 +40,7 @@ export class Mapa {
 
   private ampliar(): void {
     const mundo = this.mundo();
-    const { caixa, fechar } = abrirModal(REGIAO_1.nome);
+    const { caixa } = abrirModal(REGIAO_1.nome);
     const area = criar('div', 'mapaGrande');
     const tela = criar('canvas');
     const total = tamanhoTotal(mundo);
@@ -53,7 +53,6 @@ export class Mapa {
     caixa.append(
       area,
       criar('p', 'legenda', 'Azul é você. Vermelho é inimigo, dourado dá arma e o ponto grande é chefe. Os números mostram quanto falta para um grupo voltar.'),
-      botao('Voltar ao jogo', fechar),
     );
     const { heroi } = mundo;
     area.scrollLeft = (inicioDaSala(mundo, mundo.sala) + heroi.x) * escala - area.clientWidth / 2;

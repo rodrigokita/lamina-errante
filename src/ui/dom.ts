@@ -30,7 +30,8 @@ let abertos = 0;
 /** Enquanto houver janela aberta, o jogo fica parado. */
 export const temModal = (): boolean => abertos > 0;
 
-export function abrirModal(titulo: string, aoFechar?: () => void): { caixa: HTMLElement; fechar: () => void } {
+/** Fecha ao tocar fora da caixa. Com `obrigatoria`, só os botões dela fecham. */
+export function abrirModal(titulo: string, obrigatoria = false): { caixa: HTMLElement; fechar: () => void } {
   const fundo = criar('div', 'modal');
   const caixa = criar('div', 'caixa');
   caixa.append(criar('h2', '', titulo));
@@ -43,8 +44,18 @@ export function abrirModal(titulo: string, aoFechar?: () => void): { caixa: HTML
     aberto = false;
     abertos--;
     fundo.remove();
-    aoFechar?.();
   };
+  if (!obrigatoria) {
+    fundo.append(criar('small', 'fora', 'Toque fora para fechar'));
+    // O toque precisa começar e terminar fora: selecionar um texto e soltar fora não fecha.
+    let comecouFora = false;
+    fundo.addEventListener('pointerdown', (e) => (comecouFora = !caixa.contains(e.target as Node)));
+    fundo.addEventListener('click', (e) => {
+      if (!comecouFora || caixa.contains(e.target as Node)) return;
+      tocar('toque');
+      fechar();
+    });
+  }
   return { caixa, fechar };
 }
 
