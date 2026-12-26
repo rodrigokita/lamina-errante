@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { ARMAS, type IdArma } from '../dados/armas';
 import { INIMIGOS } from '../dados/inimigos';
+import { LENTO } from '../dados/balanceamento';
 import { DICAS, TEXTOS } from '../dados/textos';
 import type { Relacao, TipoDano } from '../dados/tipos';
-import { inimigosAqui, type Evento, type Heroi, type Inimigo } from '../sistemas/estado';
+import { inimigosAqui, type Evento, type Inimigo } from '../sistemas/estado';
 import { bandeiras } from '../sistemas/mapa';
 import { formatar } from '../sistemas/numeros';
 import { Barra, criarTexto, escrever } from '../ui/Barra';
@@ -16,6 +17,7 @@ import { Flutuantes } from '../ui/Flutuantes';
 import { iconeDoPremio, ICONE_TIPO } from '../ui/icones';
 import { imagem } from '../ui/imagens';
 import { Mapa } from '../ui/Mapa';
+import { Painel } from '../ui/Painel';
 import type { Jogo } from './Jogo';
 
 const COR_RELACAO: Record<Relacao, string> = { fraco: '#7dff8a', normal: '#ffffff', resisteLeve: '#ff9a6b', resiste: '#ff6b61' };
@@ -33,7 +35,7 @@ export class Interface extends Phaser.Scene {
   private flutuantes!: Flutuantes;
   private controle!: Phaser.GameObjects.Graphics;
   private borda!: Phaser.GameObjects.Graphics;
-  private painel!: { ler: (heroi: Heroi) => number; texto: Phaser.GameObjects.Text }[];
+  private painel!: Painel;
   private chefe: {
     indice: number;
     grupo: Phaser.GameObjects.Container;
@@ -110,7 +112,7 @@ export class Interface extends Phaser.Scene {
     if (caido) this.barraHeroi.esconder();
     else this.barraHeroi.mostrar(p.x, p.y - 9 * d, heroi.vida, heroi.atributos.vida);
 
-    for (const linha of this.painel) escrever(linha.texto, formatar(linha.ler(heroi)));
+    this.painel.atualizar(heroi);
     this.queda.setVisible(caido);
 
     if (heroi.andando && !this.jaAndou) {
@@ -155,8 +157,8 @@ export class Interface extends Phaser.Scene {
         this.dica.setText(DICAS[evento.dica]);
         break;
       case 'chefeVencido':
-        // Espera a câmera lenta acabar.
-        setTimeout(() => this.mostrarVitoria(evento.primeiraVez), 1500);
+        // Espera a cena em silhueta acabar.
+        setTimeout(() => this.mostrarVitoria(evento.primeiraVez), LENTO.duracao * 1000 + 350);
         break;
       case 'portaTrancada':
         avisar(evento.motivo ?? TEXTOS.caminhoFechado);
@@ -174,6 +176,7 @@ export class Interface extends Phaser.Scene {
 
   private mostrarVitoria(primeiraVez: boolean): void {
     const { caixa, fechar } = abrirModal('Vitória!');
+    caixa.classList.add('vitoria');
     const premios = criar('div', 'premios');
     const linha = (icone: string, texto: string) => {
       const l = criar('div');
@@ -224,13 +227,16 @@ export class Interface extends Phaser.Scene {
         jogo.salvar();
       });
     };
-    this.bolsa = botao('Bolsa', abrir, 'bolsa');
-    const configurar = botao('⚙', () => abrirConfiguracoes({
+    this.painel = new Painel();
+    this.bolsa = botao('', abrir, 'bolsa');
+    this.bolsa.append(imagem('icone_bolsa', 1.7), criar('span', 'rotulo', 'Bolsa'));
+    const configurar = botao('', () => abrirConfiguracoes({
       progresso: () => jogo.progresso(),
       trocar: (salvo) => jogo.trocarProgresso(salvo),
       recomecar: () => jogo.recomecar(),
       destravar: () => jogo.destravar(),
     }), 'configurar');
+    configurar.append(imagem('icone_engrenagem', 1.4));
     configurar.setAttribute('aria-label', 'Configurações');
     telas().append(this.bolsa, configurar);
     this.espacos = new BarraEspacos(abrir);
@@ -247,7 +253,6 @@ export class Interface extends Phaser.Scene {
     this.borda = this.add.graphics().setDepth(30).setAlpha(0);
     this.desenharBorda();
     this.controle = this.add.graphics().setDepth(31);
-    this.montarPainel();
     this.montarBarraChefe();
     this.bandeiras = Array.from({ length: MAXIMO_BANDEIRAS }, () => ({
       mastro: this.add.image(0, 0, 'bandeira').setOrigin(0.5, 1).setVisible(false).setDepth(-2),
@@ -258,42 +263,26 @@ export class Interface extends Phaser.Scene {
       .setText(TEXTOS.ajudaInicial)
       .setAlign('center')
       .setOrigin(0.5)
-      .setPosition(tela.largura / 2, tela.altura * 0.26)
+      .setPosition(tela.largura / 2, tela.altura * 0.62)
       .setDepth(32)
       .setAlpha(this.jaAndou ? 0 : 1);
 
-    const veu = this.add.rectangle(0, 0, tela.largura, tela.altura, 0x55525c, 0.72).setOrigin(0);
-    const caiu = criarTexto(this, 64 * d, '#d2232a')
+    const veu = this.add.rectangle(0, 0, tela.largura, tela.altura, 0x2a2633, 0.72).setOrigin(0);
+    const traco = this.add
+      .image(tela.largura / 2, tela.altura * 0.385, 'ui_pincelada')
+      .setScale(Math.max(1, Math.round((tela.largura * 0.86) / 180)));
+    const caiu = criarTexto(this, 84 * d, '#e8353c')
       .setText(TEXTOS.caiu)
+      .setFontFamily('"Kaushan Script", cursive')
+      .setPadding(20 * d)
+      .setStroke('#17121f', 0)
       .setOrigin(0.5)
       .setPosition(tela.largura / 2, tela.altura * 0.38);
     this.dica = criarTexto(this, 16 * d)
       .setAlign('center')
       .setOrigin(0.5)
       .setPosition(tela.largura / 2, tela.altura * 0.52);
-    this.queda = this.add.container(0, 0, [veu, caiu, this.dica]).setDepth(40).setVisible(false);
-  }
-
-  private montarPainel(): void {
-    const { tela } = this.jogo;
-    const d = tela.densidade;
-    const x = 10 * d;
-    const y = tela.margemTopo + 10 * d;
-    this.add.rectangle(x, y, 92 * d, 106 * d, 0x3b2a2a, 0.88).setOrigin(0).setStrokeStyle(2 * d, 0x261a30).setDepth(10);
-    criarTexto(this, 14 * d, '#f3ead7').setText(TEXTOS.heroi).setPosition(x + 9 * d, y + 5 * d).setDepth(11);
-
-    const linhas: [string, (heroi: Heroi) => number][] = [
-      ['icone_vida', (h) => h.atributos.vida],
-      ['icone_regeneracao', (h) => h.atributos.regeneracao],
-      ['icone_corte', (h) => h.atributos.dano.corte],
-      ['icone_defesa', (h) => h.atributos.defesa.corte],
-    ];
-    this.painel = linhas.map(([icone, ler], i) => {
-      const meio = y + (34 + i * 19) * d;
-      this.add.image(x + 16 * d, meio, icone).setScale(Math.max(1, Math.round(d * 1.3))).setDepth(11);
-      const texto = criarTexto(this, 13 * d).setOrigin(0, 0.5).setPosition(x + 30 * d, meio).setDepth(11);
-      return { ler, texto };
-    });
+    this.queda = this.add.container(0, 0, [veu, traco, caiu, this.dica]).setDepth(40).setVisible(false);
   }
 
   /** Barra grande no topo, com nome e ícones de resistência. */

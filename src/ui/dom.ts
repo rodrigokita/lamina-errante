@@ -1,4 +1,5 @@
 /** Peças básicas das telas feitas em HTML: botões, janelas e avisos. */
+import { tocar } from '../som/som';
 
 export function telas(): HTMLElement {
   return document.getElementById('telas')!;
@@ -18,7 +19,10 @@ export function criar<T extends keyof HTMLElementTagNameMap>(
 export function botao(texto: string, aoTocar: () => void, classe = ''): HTMLButtonElement {
   const b = criar('button', classe, texto);
   b.type = 'button';
-  b.addEventListener('click', aoTocar);
+  b.addEventListener('click', () => {
+    tocar('toque');
+    aoTocar();
+  });
   return b;
 }
 

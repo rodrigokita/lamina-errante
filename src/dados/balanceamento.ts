@@ -36,3 +36,6 @@ export const PESO_VERTICAL = 1.5;
 
 /** Parada rápida no golpe crítico, em segundos. */
 export const PARADA_CRITICO = 0.05;
+
+/** Vitória contra o chefe: câmera lenta com a cena em silhueta. */
+export const LENTO = { duracao: 1.6, ritmo: 0.25 };

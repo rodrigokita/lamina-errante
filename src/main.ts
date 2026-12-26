@@ -1,3 +1,4 @@
+import '@fontsource/kaushan-script/latin-400.css';
 import Phaser from 'phaser';
 import { Carregar } from './cenas/Carregar';
 import { Introducao } from './cenas/Introducao';
@@ -18,7 +19,7 @@ const jogo = new Phaser.Game({
     height: tela.altura,
     zoom: 1 / tela.densidade,
   },
-  // O toque é tratado em ui/controle.ts; o som chega na Fase 3.
+  // O toque é tratado em ui/controle.ts e o som em som/som.ts.
   input: { mouse: false, touch: false, keyboard: false },
   audio: { noAudio: true },
   scene: [Carregar, Introducao, Jogo, Interface],

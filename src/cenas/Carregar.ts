@@ -1,16 +1,19 @@
 import Phaser from 'phaser';
 import { ler } from '../armazem';
 import { criarCenario } from '../arte/cenario';
+import { criarEfeitos, criarIcones } from '../arte/icones';
 import { criarObjetos } from '../arte/objetos';
+import { criarPaineis } from '../arte/paineis';
 import { criarPersonagens } from '../arte/personagens';
 import { ORDEM_SALAS, SALAS } from '../dados/regioes';
 import type { Salvamento } from '../sistemas/salvar';
+import { prepararSom } from '../som/som';
 import { abrirModal, botao, criar } from '../ui/dom';
-import { usarTexturas } from '../ui/imagens';
-import { criarIcones, criarProvisorios } from './arteProvisoria';
+import { usarTexturas, vestirTelas } from '../ui/imagens';
 
 /** No iPhone, o banco às vezes não responde logo que o navegador abre. */
 const ESPERA_MAXIMA = 4000;
+const ESPERA_DA_LETRA = 1500;
 
 /** O que a cena Jogo recebe ao começar. */
 export interface Partida {
@@ -29,13 +32,19 @@ export class Carregar extends Phaser.Scene {
     usarTexturas(this.textures);
     criarPersonagens(this);
     criarObjetos(this);
-    criarProvisorios(this);
+    criarEfeitos(this);
     criarIcones(this);
+    criarPaineis(this);
+    vestirTelas();
+    prepararSom();
     ORDEM_SALAS.forEach((id, i) => criarCenario(this, id, SALAS[id], i + 1));
     void this.comecar();
   }
 
   private async comecar(): Promise<void> {
+    // O texto da queda é desenhado com esta letra: sem ela pronta, sairia na letra comum.
+    const letra = document.fonts.load('64px "Kaushan Script"', 'Caiu').catch(() => []);
+    await Promise.race([letra, new Promise((pronto) => setTimeout(pronto, ESPERA_DA_LETRA))]);
     let salvo: Salvamento | null;
     try {
       salvo = await Promise.race([

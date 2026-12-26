@@ -12,6 +12,15 @@ export function criarObjetos(cena: Phaser.Scene): void {
   lampiao(false).registrar(cena, 'lampiao_apagado');
   laminaCurva().registrar(cena, 'arma_laminaCurvaComum');
   laminaInimiga().registrar(cena, 'arma_inimigo');
+  espadaReta().registrar(cena, 'arma_espadaRetaComum');
+  laminaGrande(44, 6, ['#f4eef8', '#b9b2c8', '#857d98', '#58506c'], '#c79a52', '#4b7566').registrar(cena, 'arma_elite');
+  laminaGrande(66, 10, ['#ffffff', '#cbd3e6', '#8e97b5', '#5c6286'], '#f5c65a', '#6a43a2').registrar(cena, 'arma_capitao');
+  laminaGrande(50, 5, ['#ffd0c8', '#ff6a5e', '#d8323c', '#8c1c2c'], '#e8b95c', '#3a3450').registrar(cena, 'arma_rubro');
+  cadeado().registrar(cena, 'cadeado');
+  bandeira().registrar(cena, 'bandeira');
+  bolsa().registrar(cena, 'icone_bolsa');
+  engrenagem().registrar(cena, 'icone_engrenagem');
+  luzDaPassagem(cena);
 }
 
 /** Broto de glicínia: um arbusto pequeno com cachos pendurados. */
@@ -121,4 +130,116 @@ function laminaInimiga(): Folha {
   for (let i = 0; i < 5; i++) f.caixa(2 + i, 5, 1, 2, i % 2 ? '#8f2f35' : '#5b2229');
   f.contornar();
   return f;
+}
+
+/** Espada reta de dois fios, com um sulco escuro no meio. */
+function espadaReta(): Folha {
+  const f = new Folha(38, 13);
+  for (let i = 0; i < 25; i++) {
+    const meia = i > 21 ? 24 - i : 2;
+    for (let g = -meia; g <= meia; g++) {
+      f.ponto(12 + i, 6 + g, g === 0 && i < 18 ? '#8fa6c8' : g < 0 ? '#ffffff' : g === meia ? '#9fb0cc' : '#d7e2f2');
+    }
+  }
+  f.caixa(10, 2, 2, 9, '#e8b95c');
+  f.caixa(10, 8, 2, 3, '#93652f');
+  for (let i = 0; i < 7; i++) f.caixa(3 + i, 5, 1, 3, i % 2 ? '#3a9a7a' : '#22665a');
+  f.caixa(1, 5, 2, 3, '#e8b95c');
+  f.contornar();
+  return f;
+}
+
+/** Lâminas pesadas dos guerreiros: engrossam perto da ponta e têm o fio claro. */
+function laminaGrande(comprimento: number, grossura: number, aco: Tons, guarda: string, cabo: string): Folha {
+  const f = new Folha(comprimento + 4, grossura * 2 + 6);
+  const meio = Math.round(f.altura / 2);
+  const inicio = Math.round(comprimento * 0.24);
+  const lamina = comprimento - inicio;
+  for (let i = 0; i < lamina; i++) {
+    const t = i / lamina;
+    const sobe = Math.round(t * t * grossura * 0.8);
+    const ponta = t > 0.8 ? 1 - ((t - 0.8) / 0.2) ** 1.6 : 1;
+    const alto = Math.max(1, Math.round(grossura * (0.72 + t * 0.4) * ponta));
+    for (let g = 0; g < alto; g++) {
+      const p = g / alto;
+      const cor = p > 0.8 ? 0 : p > 0.45 ? 1 : p > 0.18 ? 2 : 3;
+      f.ponto(inicio + i, meio - Math.round(grossura / 2) - sobe + g + Math.round((1 - ponta) * grossura * 0.2), aco[cor]);
+    }
+  }
+  f.caixa(inicio - 2, meio - Math.round(grossura * 0.8), 2, Math.round(grossura * 1.6), guarda);
+  for (let i = 2; i < inicio - 2; i++) f.caixa(i, meio - 1, 1, 3, i % 3 ? cabo : guarda);
+  f.contornar();
+  return f;
+}
+
+function cadeado(): Folha {
+  const f = new Folha(16, 18);
+  for (let a = Math.PI; a <= Math.PI * 2; a += 0.1) {
+    f.caixa(8 + Math.cos(a) * 4 - 1, 7 + Math.sin(a) * 4 - 1, 2, 2, Math.cos(a) < 0 ? '#dfe3ee' : '#858ca6');
+  }
+  f.caixa(3, 6, 2, 3, '#dfe3ee');
+  f.caixa(11, 6, 2, 3, '#858ca6');
+  f.caixa(2, 8, 12, 8, '#e8b95c');
+  f.caixa(2, 8, 12, 2, '#ffe7a0');
+  f.caixa(2, 14, 12, 2, '#a87434');
+  f.caixa(7, 10, 2, 4, '#3b2a2a');
+  f.contornar();
+  return f;
+}
+
+/** Estandarte rasgado que marca onde um grupo vai voltar. */
+function bandeira(): Folha {
+  const f = new Folha(24, 40);
+  f.membro(12, 38, 12, 3, 1.2, 1, MADEIRA);
+  f.caixa(4, 4, 17, 2, MADEIRA[1]);
+  f.caixa(4, 4, 17, 1, MADEIRA[0]);
+  for (let x = 5; x < 20; x++) {
+    const fim = 27 + Math.round(Math.sin(x * 1.9) * 2 + Math.sin(x * 0.7) * 2);
+    for (let y = 6; y < fim; y++) {
+      f.ponto(x, y, y < 8 ? '#2d2640' : x < 8 ? '#6d6390' : x < 16 ? '#524a72' : '#3d3658');
+    }
+  }
+  for (const y of [9, 23]) f.caixa(6, y, 13, 1, '#8a7fb0');
+  f.contornar();
+  return f;
+}
+
+function bolsa(): Folha {
+  const f = new Folha(28, 28);
+  f.membro(14, 18, 14, 18, 9.4, 9.4, ['#ffd873', '#f5a83c', '#d97f2c', '#a85724']);
+  f.membro(10, 21, 18, 21, 5.5, 5.5, ['#f5a83c', '#e8902f', '#c56c28', '#a85724']);
+  f.membro(9, 6, 14, 10, 3, 2, ['#ffe7a0', '#f5b84c', '#d98a30']);
+  f.membro(19, 6, 14, 10, 3, 2, ['#f5b84c', '#d98a30', '#b56a28']);
+  f.caixa(9, 10, 10, 2, '#b8323a');
+  f.caixa(9, 10, 10, 1, '#f0705a');
+  f.contornar();
+  return f;
+}
+
+function engrenagem(): Folha {
+  const f = new Folha(22, 22);
+  const aco: Tons = ['#e6e8f2', '#b3b9cc', '#858ca6', '#5d6280'];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    f.membro(11, 11, 11 + Math.cos(a) * 8, 11 + Math.sin(a) * 8, 1.6, 1.6, aco);
+  }
+  f.membro(11, 11, 11, 11, 6.6, 6.6, aco);
+  f.membro(11, 11, 11, 11, 2.8, 2.8, ['#2b2438']);
+  f.contornar();
+  return f;
+}
+
+/** Coluna de luz entre os lampiões: clara no chão, some para cima. */
+function luzDaPassagem(cena: Phaser.Scene): void {
+  const textura = cena.textures.createCanvas('luz_passagem', 30, 74)!;
+  const ctx = textura.getContext();
+  for (let y = 0; y < 74; y++) {
+    for (let x = 0; x < 30; x++) {
+      const lado = 1 - Math.abs(x - 14.5) / 15;
+      const faixa = Math.floor(lado * 4) / 4;
+      ctx.fillStyle = `rgba(255, 246, 200, ${(0.12 + faixa * 0.62) * (0.45 + (y / 74) * 0.55)})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  textura.refresh();
 }

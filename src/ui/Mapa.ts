@@ -124,7 +124,7 @@ function desenhar(
 
     c.fillStyle = visitada ? '#8f7cc0' : '#453d5c';
     c.fillRect(x0, y0, w, h);
-    c.strokeStyle = atual ? '#ffffff' : '#261a30';
+    c.strokeStyle = atual ? '#ffe14d' : '#261a30';
     c.lineWidth = atual ? 2 : 1;
     c.strokeRect(x0, y0, w, h);
     if (completo) {

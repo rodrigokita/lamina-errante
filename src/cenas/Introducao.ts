@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { SALAS } from '../dados/regioes';
 import { FALAS } from '../dados/textos';
+import { preferencias } from '../preferencias';
+import { tocar } from '../som/som';
 import { medirTela } from '../tela';
 import { mostrarFalas } from '../ui/Dialogo';
 import { botao, telas } from '../ui/dom';
@@ -51,10 +53,12 @@ export class Introducao extends Phaser.Scene {
     await mostrarFalas(FALAS.dueloAntes, false);
     if (!this.aqui()) return;
 
+    tocar('investida');
     await this.mover(ren, { x: ren.x + 45 }, 260);
     await this.mover(lamina, { angle: 70 }, 90);
     this.cameras.main.flash(260, 255, 60, 60);
-    this.cameras.main.shake(180, 0.006);
+    if (preferencias.tremor) this.cameras.main.shake(180, 0.006);
+    tocar('critico');
     await this.mover(rubro, { x: rubro.x - 6 }, 80);
     lamina.setX(lamina.x - 6);
     this.tweens.add({ targets: ren, x: ren.x - 45, angle: -90, duration: 420, ease: 'Quad.out' });
