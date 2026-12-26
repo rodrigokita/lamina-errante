@@ -8,7 +8,30 @@ const A = 48;
 const CHAO = A - 2;
 const MEIO = 24;
 
-export const QUADROS = { parado: 6, andar: 8, atacar: 5, dano: 2 } as const;
+export const QUADROS = { parado: 4, andar: 6, atacar: 5, dano: 2 } as const;
+
+/**
+ * Golpe em cinco poses com tempos desiguais: arma e corta rápido, segura o fim.
+ * `giro` é o ângulo da lâmina: 0 aponta para a frente, 90 para o chão.
+ */
+export const GOLPE = [
+  { tempo: 0.02, giro: -150 },
+  { tempo: 0.035, giro: -60 },
+  { tempo: 0.065, giro: 15 },
+  { tempo: 0.14, giro: 62 },
+  { tempo: 0.075, giro: 105 },
+];
+export const DURACAO_GOLPE = GOLPE.reduce((soma, g) => soma + g.tempo, 0);
+
+/** Momento em que a lâmina passa na frente do corpo. */
+export const INICIO_DO_CORTE = GOLPE[0].tempo + GOLPE[1].tempo;
+
+/** Pose do golpe depois de `passou` segundos. */
+export function poseDoGolpe(passou: number): number {
+  let fim = 0;
+  const i = GOLPE.findIndex((g) => (fim += g.tempo) > passou);
+  return i < 0 ? GOLPE.length - 1 : i;
+}
 type Movimento = keyof typeof QUADROS;
 
 interface Pose {
@@ -40,58 +63,87 @@ interface Figurino {
   /** Pano comprido no pescoço ou na testa. */
   pano: { tons: Tons; tamanho: number; altura: number } | null;
   gordo: number;
+  folego: number;
 }
 
-function pose(movimento: Movimento, i: number): Pose {
+/** Meia passada: salto, queda e empurrão. A outra metade troca as pernas. */
+const PASSADA = [
+  { frente: [10, 3], tras: [-10, 5], sobe: 3, mao: [-7, -18] },
+  { frente: [4, 0], tras: [-7, 8], sobe: -1, mao: [-5, -16] },
+  { frente: [-7, 0], tras: [5, 6], sobe: 1, mao: [-6, -17] },
+] as const;
+
+/** `folego` é o tamanho da passada: 1 corre, menos que isso anda. */
+function pose(movimento: Movimento, i: number, folego: number): Pose {
   const base: Pose = {
-    quadril: { x: MEIO, y: CHAO - 16 },
-    inclina: 1,
-    peTras: { x: MEIO - 5, y: CHAO },
+    quadril: { x: MEIO, y: CHAO - 17 },
+    inclina: 0,
+    peTras: { x: MEIO - 3, y: CHAO },
     peFrente: { x: MEIO + 4, y: CHAO },
-    maoTras: { x: MEIO - 6, y: CHAO - 17 },
-    maoFrente: { x: MEIO + 7, y: CHAO - 17 },
-    vento: 0.3,
+    maoTras: { x: MEIO + 5, y: CHAO - 16 },
+    maoFrente: { x: MEIO - 4, y: CHAO - 15 },
+    vento: 0.15,
     onda: (i / QUADROS[movimento]) * Math.PI * 2,
   };
   switch (movimento) {
     case 'parado': {
-      const respira = [0, 0, 1, 1, 1, 0][i];
-      base.quadril.y += respira > 0 ? 0.4 : 0;
+      // Só o peito e os braços respiram; os pés não saem do lugar.
+      const respira = i === 1 || i === 2 ? 1 : 0;
       base.maoTras.y += respira;
       base.maoFrente.y += respira;
       return base;
     }
     case 'andar': {
-      const fase = (i / 8) * Math.PI * 2;
-      const pe = (f: number): Ponto => ({ x: MEIO + 1 + Math.cos(f) * 9, y: CHAO - Math.max(0, -Math.sin(f)) * 7 });
-      base.peFrente = pe(fase);
-      base.peTras = pe(fase + Math.PI);
-      base.quadril.y -= Math.abs(Math.sin(fase)) * 2 - 1;
-      base.inclina = 4;
-      base.maoTras = { x: MEIO - 3 + Math.cos(fase) * 6, y: CHAO - 19 };
-      base.maoFrente = { x: MEIO + 7, y: CHAO - 18 - Math.round(Math.abs(Math.sin(fase))) };
-      base.vento = 1;
+      const p = PASSADA[i % 3];
+      const pe = ([x, sobe]: readonly [number, number]): Ponto => ({ x: MEIO + 1 + x * folego, y: CHAO - sobe * folego });
+      const troca = i >= 3;
+      base.peFrente = pe(troca ? p.tras : p.frente);
+      base.peTras = pe(troca ? p.frente : p.tras);
+      base.quadril.y -= p.sobe * folego;
+      base.inclina = 2 * folego;
+      base.maoFrente = { x: MEIO + p.mao[0], y: CHAO + p.mao[1] - p.sobe * folego };
+      base.maoTras = { x: MEIO + (troca ? 8 : 4), y: CHAO - 20 - p.sobe * folego };
+      base.vento = 0.5 + folego * 0.4;
       return base;
     }
     case 'atacar': {
-      const maos = [[-5, -34], [5, -35], [12, -27], [12, -20], [9, -16]];
-      base.maoFrente = { x: MEIO + maos[i][0], y: CHAO + maos[i][1] };
-      base.maoTras = { x: MEIO + maos[i][0] * 0.4 - 4, y: CHAO + maos[i][1] * 0.6 - 6 };
-      base.inclina = [-2, 1, 5, 5, 3][i];
-      base.peFrente.x += [0, 2, 6, 6, 4][i];
-      base.peTras.x -= [2, 2, 4, 4, 2][i];
-      base.quadril.y += [0, 0, 2, 2, 1][i];
-      base.vento = 0.8;
+      const maos = [[-6, -31], [8, -32], [14, -21], [11, -12], [2, -14]];
+      const [x, y] = maos[i];
+      base.maoFrente = { x: MEIO + x, y: CHAO + y };
+      // A outra mão equilibra para o lado contrário do corte.
+      base.maoTras = { x: MEIO + [7, 4, -7, -8, 4][i], y: CHAO + [-24, -20, -21, -19, -17][i] };
+      base.inclina = [-2, 1, 3, 3, 0][i];
+      base.quadril.x += [-2, 1, 3, 3, 0][i];
+      base.quadril.y += [0, 0, 3, 3, 0][i];
+      base.peFrente.x += [0, 3, 8, 8, 2][i];
+      base.peTras.x -= [2, 3, 6, 6, 1][i];
+      base.vento = [0.3, 0.9, 1, 0.7, 0.3][i];
       return base;
     }
     case 'dano':
-      base.inclina = -4 + i;
+      base.inclina = -3 + i;
+      base.quadril.x -= 1;
       base.peFrente.x += 3;
-      base.maoFrente = { x: MEIO + 9, y: CHAO - 24 };
-      base.maoTras = { x: MEIO + 1, y: CHAO - 25 };
-      base.vento = 0.6;
+      base.maoFrente = { x: MEIO - 6, y: CHAO - 21 };
+      base.maoTras = { x: MEIO + 8, y: CHAO - 23 };
+      base.vento = 0.5;
       return base;
   }
+}
+
+/** Corta com o tronco enquanto as pernas continuam correndo. */
+function golpeCorrendo(golpe: number, passo: number): Pose {
+  const corte = pose('atacar', golpe, 1);
+  const corrida = pose('andar', passo, 1);
+  const dx = corrida.quadril.x - corte.quadril.x;
+  const dy = corrida.quadril.y - corte.quadril.y;
+  const mover = (m: Ponto): Ponto => ({ x: m.x + dx, y: m.y + dy });
+  return {
+    ...corrida,
+    inclina: corte.inclina,
+    maoFrente: mover(corte.maoFrente),
+    maoTras: mover(corte.maoTras),
+  };
 }
 
 /** Joelho entre o quadril e o pé, dobrando para a frente. */
@@ -106,7 +158,7 @@ function dobra(de: Ponto, ate: Ponto, parte: number, sentido: number): Ponto {
 function perna(f: Folha, quadril: Ponto, pe: Ponto, r: Figurino, escura: boolean): void {
   const calca = escura ? r.calca.slice(1) : r.calca;
   const tornozelo = { x: pe.x - 1, y: pe.y - 2 };
-  const joelho = dobra(quadril, tornozelo, 7.8, 1);
+  const joelho = dobra(quadril, tornozelo, 7.7, 1);
   f.membro(joelho.x, joelho.y, tornozelo.x, tornozelo.y, 2.1, 1.7, escura ? r.canela.slice(1) : r.canela);
   f.membro(quadril.x, quadril.y, joelho.x, joelho.y, 3.7, 3.1, calca);
   f.caixa(pe.x - 3, pe.y - 1, 6, 1, r.sapato[0]);
@@ -143,7 +195,7 @@ function pano(f: Folha, x: number, y: number, p: Pose, tons: Tons, tamanho: numb
 function boneco(p: Pose, r: Figurino): Folha {
   const f = new Folha(L, A);
   const { quadril } = p;
-  const pescoco = { x: quadril.x + p.inclina, y: quadril.y - 12 };
+  const pescoco = { x: quadril.x + p.inclina, y: quadril.y - 11 };
   const ombro = { x: pescoco.x, y: pescoco.y + 3 };
 
   if (r.pano) pano(f, pescoco.x - 4, pescoco.y + r.pano.altura, p, r.pano.tons, r.pano.tamanho);
@@ -191,7 +243,7 @@ const REN: Figurino = {
     k: '#1c1a2c', K: '#312f4b', h: '#56577f', s: '#f6cda5', S: '#d59a77', B: '#2a2338', e: '#2a2338',
     w: '#fbf5ec', W: '#c9bccb', P: '#e88a8f', r: '#d2323c',
   },
-  cabecaEm: { x: -7, y: -12 },
+  cabecaEm: { x: -8, y: -12 },
   casaco: ['#7b86a8', '#5b6488', '#434a6c', '#323654'],
   manga: ['#8c97b8', '#69739a', '#4c5478', '#383d5e'],
   gola: '#f0e6d2',
@@ -202,6 +254,7 @@ const REN: Figurino = {
   pele: ['#f6cda5', '#d59a77', '#a86d59'],
   pano: { tons: ['#7cc2ff', '#3f8df0', '#2a66c8', '#1e4a98'], tamanho: 24, altura: 1 },
   gordo: 0,
+  folego: 1,
 };
 
 /** Renegado do vale: coque alto, faixa na testa e pano no rosto. */
@@ -227,7 +280,7 @@ function renegado(casaco: Tons, faixa: Tons): Figurino {
       k: '#2a1c1e', K: '#4a3230', h: '#6f4c42', s: '#dba57e', S: '#b07a5e', B: '#2a1c1e', e: '#2a1c1e',
       f: faixa[0], F: faixa[1], m: '#5b5468', M: '#413b4e',
     },
-    cabecaEm: { x: -7, y: -13 },
+    cabecaEm: { x: -8, y: -13 },
     casaco,
     manga: casaco,
     gola: '#d8c6a4',
@@ -238,6 +291,7 @@ function renegado(casaco: Tons, faixa: Tons): Figurino {
     pele: ['#dba57e', '#b07a5e', '#865846'],
     pano: { tons: faixa, tamanho: 11, altura: -6 },
     gordo: 0.6,
+    folego: 0.7,
   };
 }
 
@@ -255,15 +309,21 @@ export function maoDaArma(quadro: string): Ponto {
 }
 
 export function criarPersonagens(cena: Phaser.Scene): void {
+  const registrar = (quadro: string, p: Pose, figurino: Figurino) => {
+    boneco(p, figurino).registrar(cena, quadro);
+    // O sprite é centrado na própria largura, não no corpo.
+    maos.set(quadro, { x: Math.round(p.maoFrente.x - L / 2), y: Math.round(p.maoFrente.y - CHAO) });
+  };
   for (const [nome, figurino] of Object.entries(FIGURINOS)) {
     for (const movimento of Object.keys(QUADROS) as Movimento[]) {
       for (let i = 0; i < QUADROS[movimento]; i++) {
-        const quadro = `${nome}_${movimento}_${i}`;
-        const p = pose(movimento, i);
-        boneco(p, figurino).registrar(cena, quadro);
-        // O sprite é centrado na própria largura, não no corpo.
-        maos.set(quadro, { x: Math.round(p.maoFrente.x - L / 2), y: Math.round(p.maoFrente.y - CHAO) });
+        registrar(`${nome}_${movimento}_${i}`, pose(movimento, i, figurino.folego), figurino);
       }
+    }
+  }
+  for (let golpe = 0; golpe < QUADROS.atacar; golpe++) {
+    for (let passo = 0; passo < QUADROS.andar; passo++) {
+      registrar(`heroi_correrAtacar_${golpe}_${passo}`, golpeCorrendo(golpe, passo), REN);
     }
   }
 }
