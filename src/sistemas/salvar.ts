@@ -3,7 +3,7 @@ import { ARMAS, ESPACOS_DE_ARMA, EVOLUCAO, type IdArma } from '../dados/armas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
 import { ehLobo, INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import { TORRE } from '../dados/arenas';
-import { ARENAS, LAMPIOES, ORDEM_SALAS, santuarioDe, type IdSala } from '../dados/regioes';
+import { ARENAS, LAMPIOES, ORDEM_SALAS, SALAS, santuarioDe, type IdSala } from '../dados/regioes';
 import { MATERIAIS, RASTROS, type IdRastro } from '../dados/missoes';
 import { CAMINHOS, type IdCaminho } from '../dados/livro';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
@@ -14,8 +14,8 @@ import { porLobo } from './missoes';
 import { criarMundo, espacoCom, prenderNoChao, salaAtual, type Mundo, type Rastro, type Sorte } from './estado';
 
 /** A versão 1 não tinha estrelas nem espaços presos; a 2, missões, livro e elmos; a 3, Torre, Caçada e couraças;
- * a 4, a segunda caçada de Kiba e a forja. */
-export const VERSAO = 5;
+ * a 4, a segunda caçada de Kiba e a forja; a 5, os baús. */
+export const VERSAO = 6;
 const PREFIXO = 'LAMINA';
 
 export interface Salvamento {
@@ -36,6 +36,7 @@ export interface Salvamento {
   fixos: boolean[];
   chefesVencidos: IdInimigo[];
   salasVisitadas: IdSala[];
+  baus: IdSala[];
   /** Quem está morto e quando volta. */
   mortos: Record<string, number>;
   lobos: Mundo['lobos'];
@@ -82,6 +83,7 @@ export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
     fixos: heroi.espacos.map((e) => e.fixo),
     chefesVencidos: [...mundo.chefesVencidos],
     salasVisitadas: [...mundo.salasVisitadas],
+    baus: [...mundo.baus],
     mortos,
     lobos: { ...mundo.lobos },
     sombras: { ...mundo.sombras },
@@ -109,6 +111,7 @@ export function restaurar(salvo: Salvamento, agora: number, sorte: Sorte): Mundo
   mundo.jogado = salvo.jogado;
   mundo.chefesVencidos = [...salvo.chefesVencidos];
   mundo.salasVisitadas = [...salvo.salasVisitadas];
+  mundo.baus = [...salvo.baus];
   heroi.x = salvo.x;
   heroi.y = salvo.y;
   prenderNoChao(heroi, salaAtual(mundo));
@@ -214,6 +217,7 @@ export function conferir(bruto: unknown): Salvamento | null {
     fixos: espacosCertos.map((arma, i) => arma !== null && fixos[i] === true),
     chefesVencidos,
     salasVisitadas: lista(bruto.salasVisitadas).filter(ehSala),
+    baus: [...new Set(lista(bruto.baus).filter(ehSala))].filter((s) => SALAS[s].bau),
     mortos: Object.fromEntries(
       Object.entries(mortos).filter((par): par is [string, number] => positivo(par[1])),
     ),

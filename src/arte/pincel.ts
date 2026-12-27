@@ -167,6 +167,12 @@ export class Folha {
     return nova;
   }
 
+  /** Troca o desenho de uma textura que já existe, do mesmo tamanho. */
+  pintarEm(textura: Phaser.Textures.CanvasTexture): void {
+    textura.getContext().putImageData(new ImageData(this.dados, this.largura, this.altura), 0, 0);
+    textura.refresh();
+  }
+
   registrar(cena: Phaser.Scene, nome: string): void {
     const textura = cena.textures.createCanvas(nome, this.largura, this.altura)!;
     textura.getContext().putImageData(new ImageData(this.dados, this.largura, this.altura), 0, 0);

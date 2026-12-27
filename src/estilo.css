@@ -514,7 +514,7 @@ body {
   --ciclo: 1.8s;
   opacity: 0;
   animation: quadroDoEfeito var(--ciclo) step-end infinite;
-  animation-delay: calc(var(--i) * 0.1s);
+  animation-delay: calc(var(--i) * 0.05s);
 }
 
 /* Os raios não descansam entre uma volta e outra. */
@@ -536,7 +536,7 @@ body {
   0% {
     opacity: 1;
   }
-  5.6% {
+  2.8% {
     opacity: 0;
   }
 }
@@ -545,7 +545,7 @@ body {
   0% {
     opacity: 1;
   }
-  16.7% {
+  8.4% {
     opacity: 0;
   }
 }

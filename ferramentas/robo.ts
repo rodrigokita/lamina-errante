@@ -251,7 +251,13 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
       const lampiao = estado === 'ativa' && LAMPIOES.find((l, i) => l.sala === sala && !acesos.includes(i));
       if (pessoa) direcao = ir(heroi, pessoa);
       else if (lampiao) direcao = ir(heroi, lampiao);
-      else direcao = ir(heroi, sentido === 1 ? passagens[passagens.length - 1] : passagens[0]);
+      else {
+        // Só o caminho principal, que vai pelos lados.
+        const lados = passagens.filter((p) => !p.vertical);
+        // Se um desvio o jogou num ramal, volta para o caminho.
+        const volta = SALAS[sala].noMapa && (passagens.find((p) => p.para && !SALAS[p.para.sala].noMapa) ?? passagens[0]);
+        direcao = ir(heroi, volta || (sentido === 1 ? lados[lados.length - 1] : lados[0]));
+      }
     }
 
     for (const e of atualizar(mundo, direcao, PASSO, sorte)) {

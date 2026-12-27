@@ -3,7 +3,7 @@ import { medidasDaArma, QUADROS_DO_EFEITO, VISUAL } from '../arte/espadas';
 import type { IdArma } from '../dados/armas';
 
 /** Quadros do efeito por segundo. */
-const RITMO = 9;
+const RITMO = 18;
 
 /** Uma espada de Ren com o que brilha nela: halo por trás, raios e reflexos por cima. */
 export class Espada {
@@ -57,8 +57,8 @@ export class Espada {
   }
 
   private copiar(copia: Phaser.GameObjects.Image, textura: string, frente: number): void {
-    const { x, y, originX, originY, flipX, flipY, rotation, depth } = this.imagem;
-    copia.setTexture(textura).setPosition(x, y).setOrigin(originX, originY).setFlip(flipX, flipY).setRotation(rotation).setDepth(depth + frente);
+    const { x, y, originX, originY, flipX, rotation, scaleY, depth } = this.imagem;
+    copia.setTexture(textura).setPosition(x, y).setOrigin(originX, originY).setFlipX(flipX).setScale(1, scaleY).setRotation(rotation).setDepth(depth + frente);
   }
 
   /** Gota, brasa, pétala ou faísca que se desprende da lâmina. */

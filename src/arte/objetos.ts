@@ -13,6 +13,9 @@ export function criarObjetos(cena: Phaser.Scene): void {
   santuario().registrar(cena, 'santuario');
   lampiao(true).registrar(cena, 'lampiao');
   lampiao(false).registrar(cena, 'lampiao_apagado');
+  for (const estado of ['guardado', 'pronto', 'aberto'] as const) bau(estado).registrar(cena, `bau_${estado}`);
+  escada(true).registrar(cena, 'escada_sobe');
+  escada(false).registrar(cena, 'escada_desce');
   tufoDeJunco().registrar(cena, 'junco');
   laminaInimiga().registrar(cena, 'arma_inimigo');
   lanca(60, ['#ffffff', '#cbd3e6', '#8e97b5'], '#d2323c', 5).registrar(cena, 'arma_lanca');
@@ -264,6 +267,63 @@ function forja(): Folha {
 function monte(): Folha {
   const f = new Folha(16, 7);
   f.membro(5, 5, 11, 5, 2.6, 2.6, ['#c89c70', '#946c50', '#684838']);
+  f.contornar();
+  return f;
+}
+
+/** Baú de madeira com cantos de metal: acorrentado, brilhando ou já vazio. */
+function bau(estado: 'guardado' | 'pronto' | 'aberto'): Folha {
+  const f = new Folha(38, 36);
+  const ouro: Tons = ['#fff0a8', '#e8b95c', '#a87434'];
+  const aberto = estado === 'aberto';
+  const topo = aberto ? 3 : 10;
+  for (let j = 0; j < 10; j++) {
+    const curva = Math.round(3 * (1 - Math.sqrt(1 - ((9 - j) / 10) ** 2)));
+    for (let i = 4 + curva; i < 34 - curva; i++) f.ponto(i, topo + j, aberto ? (j > 6 ? MADEIRA[2] : MADEIRA[3]) : VERMELHO[j < 3 ? 0 : j < 7 ? 1 : 2]);
+  }
+  if (aberto) f.caixa(5, 13, 28, 7, '#2a1626');
+  for (let j = 20; j < 33; j++) for (let i = 4; i < 34; i++) f.ponto(i, j, VERMELHO[j % 5 === 4 ? 3 : i < 12 ? 1 : 2]);
+  for (const x of [4, 30]) {
+    f.caixa(x, aberto ? 20 : 13, 4, aberto ? 13 : 20, ouro[1]);
+    f.caixa(x, aberto ? 20 : 13, 1, aberto ? 13 : 20, ouro[0]);
+  }
+  f.caixa(4, 19, 30, 2, ouro[1]);
+  f.caixa(4, 31, 30, 2, ouro[2]);
+  if (!aberto) {
+    f.caixa(16, 17, 7, 8, ouro[1]);
+    f.caixa(16, 17, 7, 1, ouro[0]);
+    f.caixa(19, 20, 1, 3, '#3b2a2a');
+  }
+  if (estado === 'guardado') {
+    // Corrente cruzada.
+    for (let i = 0; i < 28; i++) for (const y of [13 + i * 0.6, 30 - i * 0.6]) f.caixa(5 + i, y, 1, 2, PEDRA[i % 4 < 2 ? 0 : 2]);
+  }
+  f.contornar();
+  if (estado === 'pronto') for (const [x, y] of [[7, 5], [19, 2], [31, 6]]) {
+    f.caixa(x - 2, y, 5, 1, '#fff6c8');
+    f.caixa(x, y - 2, 1, 5, '#ffffff');
+  }
+  return f;
+}
+
+/** Degraus de pedra que entram no mato do fundo ou descem pela beira. */
+function escada(sobe: boolean): Folha {
+  const f = new Folha(48, 46);
+  const degraus = 6;
+  for (let d = 0; d < degraus; d++) {
+    // O degrau mais longe é mais estreito e mais escuro.
+    const longe = sobe ? degraus - 1 - d : d;
+    const largo = Math.round(40 - (sobe ? longe * 2.6 : d * 1.2));
+    const x = 24 - largo / 2;
+    const y = 3 + d * 7;
+    const escuro = Math.min(2, Math.floor(longe / 2.2));
+    for (let i = 0; i < largo; i++) {
+      const falha = Math.sin(i * 1.9 + d * 2.3) > 0.86 ? 1 : 0;
+      f.caixa(x + i, y, 1, 4, PEDRA[Math.min(3, escuro + falha)]);
+      f.caixa(x + i, y + 4, 1, 3, PEDRA[Math.min(3, escuro + 1 + falha)]);
+    }
+    f.caixa(x, y + 6, largo, 1, '#3c4058');
+  }
   f.contornar();
   return f;
 }

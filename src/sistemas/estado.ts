@@ -136,6 +136,8 @@ export interface Mundo {
   jogado: number;
   chefesVencidos: IdInimigo[];
   salasVisitadas: IdSala[];
+  /** Salas em que o baú já foi aberto. */
+  baus: IdSala[];
   /** Evita repetir o aviso enquanto o herói fica na porta trancada. */
   naPortaTrancada: boolean;
   /** Com quem está conversando; evita repetir a conversa. */
@@ -171,6 +173,7 @@ export type Evento =
   | { tipo: 'conversou'; assunto: Assunto }
   | { tipo: 'loboVencido'; rastro: IdRastro; vencidos: number; premio: Premio }
   | { tipo: 'tintaRara' }
+  | { tipo: 'bauAberto'; arma: IdArma; copias: number; tinta: number }
   | { tipo: 'lampiaoAceso'; qual: number; acesos: number }
   | { tipo: 'andarVencido'; andar: number }
   | { tipo: 'topoTrancado' }
@@ -227,6 +230,7 @@ export function criarMundo(
     jogado: 0,
     chefesVencidos: [],
     salasVisitadas: [SALA_INICIAL],
+    baus: [],
     naPortaTrancada: false,
     pertoDe: null,
     lobos: { estado: 'nova', vencidos: 0, sala: null },

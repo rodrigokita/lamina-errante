@@ -10,7 +10,7 @@ import type { Ponto } from './espaco';
 import { prenderNoChao, salaAtual, type Evento, type Heroi, type Mundo, type Sorte } from './estado';
 import { atualizarInimigos } from './inimigos';
 import { bonus, vidaMaxima } from './livro';
-import { entrarNaSala, verPassagens } from './mapa';
+import { entrarNaSala, verBau, verPassagens } from './mapa';
 import { verLampioes, verPessoas } from './missoes';
 
 /** `direcao` tem tamanho de 0 a 1. */
@@ -30,7 +30,8 @@ export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte
     moverHeroi(mundo, direcao, dt);
     regenerar(heroi, dt);
     atacarComHeroi(mundo, dt, sorte, eventos);
-    verPassagens(mundo, sorte, eventos);
+    verBau(mundo, eventos);
+    verPassagens(mundo, direcao, sorte, eventos);
     verPessoas(mundo, sorte, eventos);
     verLampioes(mundo, eventos);
   }

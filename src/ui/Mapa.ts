@@ -11,15 +11,18 @@ const VAO = 90;
 const LARGURA_MINI = 116;
 const ALTURA_MINI = 58;
 const ESCALA_MINI = 0.1;
-const ALTURA_GRANDE = 104;
+const ESCALA_GRANDE = 0.22;
 const MARGEM_GRANDE = 26;
+/** Altura de uma sala no mapa e distância entre as fileiras, em pixels do mundo. */
+const ALTO = 298;
+const FILEIRA = 430;
 const COR_DA_REGIAO: Record<IdRegiao, string> = { 1: '#8f7cc0', 2: '#ab8f45', 3: '#7180a4', 4: '#2f7f78', 5: '#a8503c', 6: '#2a6a5c', 7: '#8c5a48', 8: '#6a2c44' };
 function nomeDaSala({ sala, arena }: Mundo): string {
   if (!arena) return sala;
   return arena.tipo === 'torre' ? `Andar ${arena.andar} de ${TORRE.andares}` : 'Caçada';
 }
 
-/** Minimapa no canto e mapa grande ao tocar. As salas ficam lado a lado, como no mundo. */
+/** Minimapa no canto e mapa grande ao tocar. O caminho principal fica no meio, e os ramais em cima e embaixo. */
 export class Mapa {
   private readonly tela = criar('canvas');
   private readonly nome = criar('span');
@@ -44,14 +47,15 @@ export class Mapa {
     const texto = mundo.arena ? '' : objetivos(mundo).map((o) => o.texto).join('\n');
     if (this.objetivo.textContent !== texto) this.objetivo.textContent = texto;
     const { heroi } = mundo;
-    const centro = (inicioDaSala(mundo, mundo.sala) + heroi.x) * ESCALA_MINI;
+    const aqui = lugarNoMapa(mundo, mundo.sala);
+    const centro = (aqui.x + heroi.x) * ESCALA_MINI;
     const margem = 6;
     // Nas pontas do mapa, para de rolar em vez de mostrar vazio.
     const total = tamanhoTotal(mundo) * ESCALA_MINI;
     const inicio = total < LARGURA_MINI
       ? (total - LARGURA_MINI) / 2
       : limitar(centro - LARGURA_MINI / 2, -margem, total + margem - LARGURA_MINI);
-    desenhar(this.tela, mundo, ESCALA_MINI, -inicio, ALTURA_MINI);
+    desenhar(this.tela, mundo, ESCALA_MINI, -inicio, ALTURA_MINI / 2 - (aqui.y + ALTO / 2) * ESCALA_MINI);
   }
 
   /** Uma faixa por região já visitada, a atual primeiro. Com `sala`, começa por ela. */
@@ -78,43 +82,50 @@ export class Mapa {
       }
       const area = criar('div', 'mapaGrande');
       const tela = criar('canvas');
-      const escala = 0.22;
-      const inicio = inicioDaSala(mundo, salas[0]);
-      const ultima = salas[salas.length - 1];
-      const largura = (inicioDaSala(mundo, ultima) + mundo.salas[ultima].largura - inicio) * escala + MARGEM_GRANDE * 2;
-      preparar(tela, largura, ALTURA_GRANDE);
-      desenhar(tela, mundo, escala, MARGEM_GRANDE - inicio * escala, ALTURA_GRANDE, salas);
+      const escala = ESCALA_GRANDE;
+      const lugares = salas.map((id) => ({ id, ...lugarNoMapa(mundo, id) }));
+      const inicio = Math.min(...lugares.map((l) => l.x));
+      const topoDoMapa = Math.min(...lugares.map((l) => l.y));
+      const largura = (Math.max(...lugares.map((l) => l.x + mundo.salas[l.id].largura)) - inicio) * escala + MARGEM_GRANDE * 2;
+      const altura = (Math.max(...lugares.map((l) => l.y)) + ALTO - topoDoMapa) * escala + MARGEM_GRANDE + 14;
+      preparar(tela, largura, altura);
+      desenhar(tela, mundo, escala, MARGEM_GRANDE - inicio * escala, MARGEM_GRANDE - topoDoMapa * escala, salas);
       area.append(tela);
       rolavel.append(topo, area);
       if (regiao === atual) {
         centralizar.push(() => {
-          area.scrollLeft = MARGEM_GRANDE + (inicioDaSala(mundo, sala) - inicio + (sala === mundo.sala ? mundo.heroi.x : mundo.salas[sala].largura / 2)) * escala - area.clientWidth / 2;
+          area.scrollLeft = MARGEM_GRANDE + (lugarNoMapa(mundo, sala).x - inicio + (sala === mundo.sala ? mundo.heroi.x : mundo.salas[sala].largura / 2)) * escala - area.clientWidth / 2;
         });
       }
     }
     if (!mundo.chefesVencidos.includes('brejeiro')) rolavel.append(criar('p', 'legenda', 'Vença o chefe da Região 2 para viajar entre os santuários.'));
     rolavel.append(
-      criar('p', 'legenda', 'Azul é você. Vermelho é inimigo, dourado dá arma ou armadura e o ponto grande é chefe. Os números mostram quanto falta para um grupo voltar.'),
+      criar('p', 'legenda', 'Azul é você. Vermelho é inimigo, dourado dá arma ou armadura e o ponto grande é chefe. O quadradinho dourado é um baú. Os números mostram quanto falta para um grupo voltar.'),
     );
     caixa.append(rolavel);
     for (const fazer of centralizar) fazer();
   }
 }
 
-function inicioDaSala(mundo: Mundo, sala: IdSala): number {
-  if (ARENAS.includes(sala)) return 0;
+/** Canto de cada sala no mapa, em pixels do mundo. */
+function lugarNoMapa(mundo: Mundo, sala: IdSala): { x: number; y: number } {
+  if (ARENAS.includes(sala)) return { x: 0, y: 0 };
+  const { noMapa, largura } = mundo.salas[sala];
+  if (noMapa) {
+    const junto = lugarNoMapa(mundo, noMapa.junto);
+    return { x: junto.x + (mundo.salas[noMapa.junto].largura - largura) / 2, y: junto.y + noMapa.linha * FILEIRA };
+  }
   let x = 0;
   for (const id of ORDEM_SALAS) {
-    if (id === sala) return x;
-    x += mundo.salas[id].largura + VAO;
+    if (id === sala) break;
+    if (!mundo.salas[id].noMapa) x += mundo.salas[id].largura + VAO;
   }
-  return x;
+  return { x, y: 0 };
 }
 
 function tamanhoTotal(mundo: Mundo): number {
   if (mundo.arena) return mundo.salas[mundo.sala].largura;
-  const ultima = ORDEM_SALAS[ORDEM_SALAS.length - 1];
-  return inicioDaSala(mundo, ultima) + mundo.salas[ultima].largura;
+  return Math.max(...ORDEM_SALAS.map((id) => lugarNoMapa(mundo, id).x + mundo.salas[id].largura));
 }
 
 function preparar(tela: HTMLCanvasElement, largura: number, altura: number): void {
@@ -131,7 +142,7 @@ function desenhar(
   mundo: Mundo,
   escala: number,
   deslocamento: number,
-  altura: number,
+  descida: number,
   /** Salas do mapa grande; sem isto desenha todas, sem textos. */
   salas?: IdSala[],
 ): void {
@@ -142,32 +153,61 @@ function desenhar(
   c.textAlign = 'center';
   c.textBaseline = 'middle';
 
-  for (const id of salas ?? (mundo.arena ? [mundo.sala] : ORDEM_SALAS)) {
+  const mostradas = salas ?? (mundo.arena ? [mundo.sala] : ORDEM_SALAS);
+  const quadro = (id: IdSala) => {
     const sala = mundo.salas[id];
-    const x0 = deslocamento + inicioDaSala(mundo, id) * escala;
-    const w = sala.largura * escala;
-    const h = (sala.chaoBase - sala.chaoTopo) * 1.4 * escala;
-    const y0 = (altura - h) / 2;
-    const atual = id === mundo.sala;
-    const visitada = ARENAS.includes(id) || mundo.salasVisitadas.includes(id);
+    const lugar = lugarNoMapa(mundo, id);
+    const x0 = deslocamento + lugar.x * escala;
+    const y0 = descida + lugar.y * escala;
+    const h = ALTO * escala;
     const naTela = (p: { x: number; y: number }) => ({
       x: x0 + p.x * escala,
       y: y0 + ((p.y - sala.chaoTopo) / (sala.chaoBase - sala.chaoTopo)) * h,
     });
+    return { sala, x0, y0, w: sala.largura * escala, h, naTela };
+  };
 
+  // Os caminhos vão por baixo das salas. Cada um é traçado uma vez, da porta de um lado à do outro.
+  if (!mundo.arena) for (const id of mostradas) {
+    const { sala, x0, w, naTela } = quadro(id);
     for (const passagem of sala.passagens) {
-      const p = naTela(passagem);
+      if (!passagem.para) continue;
+      const outra = passagem.para.sala;
+      const fora = !mostradas.includes(outra);
+      if (!fora && ORDEM_SALAS.indexOf(outra) < ORDEM_SALAS.indexOf(id)) continue;
       const aberta = passagemAberta(mundo, passagem);
-      if (passagem.x > sala.largura / 2) {
-        c.fillStyle = aberta ? '#ffd98a' : '#4f4a63';
-        c.fillRect(x0 + w, p.y - 2, VAO * escala * (passagem.para ? 1 : 0.6), 4);
-        if (!aberta && completo) {
-          c.font = '13px system-ui';
-          c.fillText('🔒', x0 + w + 6, p.y - 12);
-        }
+      const a = naTela(passagem);
+      const volta = mundo.salas[outra].passagens.find((p) => p.para?.sala === id)!;
+      const b = quadro(outra).naTela(volta);
+      c.strokeStyle = aberta ? '#ffd98a' : '#4f4a63';
+      c.lineWidth = completo ? 4 : 3;
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(a.x, a.y);
+      if (fora) c.lineTo(passagem.x > sala.largura / 2 ? x0 + w + VAO * escala : x0 - VAO * escala, a.y);
+      else if (passagem.vertical && volta.vertical) {
+        const meio = (a.y + b.y) / 2;
+        c.lineTo(a.x, meio);
+        c.lineTo(b.x, meio);
+        c.lineTo(b.x, b.y);
+      } else {
+        // Uma porta de lado com uma do fundo ou da frente: faz uma curva só.
+        if (passagem.vertical) c.lineTo(a.x, b.y);
+        else if (volta.vertical) c.lineTo(b.x, a.y);
+        c.lineTo(b.x, b.y);
+      }
+      c.stroke();
+      if (!aberta && completo) {
+        c.font = '13px system-ui';
+        c.fillText('🔒', x0 + w + 6, a.y - 12);
       }
     }
+  }
 
+  for (const id of mostradas) {
+    const { sala, x0, y0, w, h, naTela } = quadro(id);
+    const atual = id === mundo.sala;
+    const visitada = ARENAS.includes(id) || mundo.salasVisitadas.includes(id);
     c.fillStyle = visitada ? COR_DA_REGIAO[sala.regiao] : '#453d5c';
     c.fillRect(x0, y0, w, h);
     c.strokeStyle = atual ? '#ffe14d' : '#261a30';
@@ -189,6 +229,14 @@ function desenhar(
     }
     if (!visitada) continue;
 
+    if (sala.bau && !mundo.baus.includes(id)) {
+      const p = naTela(sala.bau);
+      const l = completo ? 9 : 5;
+      c.fillStyle = '#ffcf5c';
+      c.fillRect(p.x - l / 2, p.y - l / 2, l, l * 0.8);
+      c.fillStyle = '#7a4a2c';
+      c.fillRect(p.x - l / 2, p.y - l * 0.1, l, 1);
+    }
     if (sala.santuario) {
       const p = naTela(sala.santuario);
       c.fillStyle = '#e0bd6d';

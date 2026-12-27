@@ -204,6 +204,12 @@ export class Interface extends Phaser.Scene {
       case 'topoTrancado':
         avisar('A última escada está trancada. Dona Tomo forja a lâmina que abre: sala 1-2.', 8);
         break;
+      case 'bauAberto': {
+        const { arma, copias, tinta } = evento;
+        avisar(`Baú: +${copias} ${ARMAS[arma].nome} e +${tinta} de Tinta`, 6);
+        this.espacos.redesenhar(heroi);
+        break;
+      }
       case 'tintaRara':
         avisar('Tinta Rara! Leve ao Corujão, na sala 1-3.', 6);
         this.jogo.salvar();
