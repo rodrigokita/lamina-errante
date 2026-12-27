@@ -35,7 +35,7 @@ export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte
     verPessoas(mundo, sorte, eventos);
     verLampioes(mundo, eventos);
   }
-  atualizarInimigos(mundo, dt * (mundo.arena?.regra?.pressa ?? 1), sorte, eventos);
+  atualizarInimigos(mundo, dt * (mundo.arena?.noite?.pressa ?? 1), sorte, eventos);
   atualizarArena(mundo, dt, sorte, eventos);
   return eventos;
 }

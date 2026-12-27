@@ -100,10 +100,10 @@ describe('Torre e Caçada', () => {
     mundo.heroi.armas = { laminaCurvaComum: 20, espadaRetaComum: 8 };
     mundo.heroi.espacos = [espacoCom('laminaCurvaComum'), espacoCom('espadaRetaComum')];
     Object.assign(mundo.heroi.atributos, { vida: 500, dano: { corte: 60, perfuracao: 49, impacto: 0 } });
-    const { pontos } = cacar(mundo, 1, jogador, 2);
+    const { etapas } = cacar(mundo, 1, jogador, 2);
     const ganho = mundo.heroi.atributos.dano.perfuracao - 49;
-    console.log(`Caçada na Região 2: ${pontos} pontos, +${ganho.toFixed(0)} de perfuração`);
-    expect(pontos).toBeGreaterThan(10);
+    console.log(`Caçada na Região 2: ${etapas} etapas, +${ganho.toFixed(0)} de perfuração`);
+    expect(etapas).toBeGreaterThanOrEqual(2);
     expect(ganho).toBeGreaterThan(5);
     expect(ganho).toBeLessThan(150);
   });

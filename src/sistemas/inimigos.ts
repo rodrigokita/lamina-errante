@@ -1,6 +1,7 @@
 import { EFEITO_HABILIDADE } from '../dados/armas';
 import { DISTANCIA_SEGURA_RETORNO, HEROI } from '../dados/balanceamento';
 import { CHEFE, ESPECIAL, INIMIGOS, PRESSA, type Jeito } from '../dados/inimigos';
+import { aoFerirNaCacada } from './arena';
 import { danoRecebido } from './combate';
 import { distancia, distanciaDoTrecho, type Ponto } from './espaco';
 import { bonus, defesaDoHeroi } from './livro';
@@ -133,6 +134,8 @@ function avancar(chefe: Inimigo, { de, ate }: GolpeAvisado): void {
 }
 
 export function emFuria(inimigo: Inimigo): boolean {
+  // Três Brasas já nasce furioso.
+  if (inimigo.especie === 'tresBrasas') return true;
   return INIMIGOS[inimigo.especie].classe === 'chefe' && inimigo.vida <= inimigo.vidaMaxima * CHEFE.furia;
 }
 
@@ -185,6 +188,7 @@ function ferirHeroi(mundo: Mundo, inimigo: Inimigo, ataque: number, sorte: Sorte
   const dano = danoRecebido(ataque, defesa);
   heroi.vida = Math.max(0, heroi.vida - dano);
   eventos.push({ tipo: 'heroiFerido', dano });
+  aoFerirNaCacada(mundo, inimigo, dano, eventos);
   if (heroi.vida > 0) return;
 
   heroi.caido = HEROI.tempoCaido;

@@ -1,7 +1,7 @@
 import { ehLobo, INIMIGOS, porteDe } from '../dados/inimigos';
 import { ARENAS, ORDEM_SALAS, type IdSala, type Passagem } from '../dados/regioes';
 import { TINTA_DO_BAU } from '../dados/ramais';
-import { premioDaCacada } from './arena';
+import { pagarMetas, premioDaCacada } from './arena';
 import { ganharCopia } from './armas';
 import { distancia, type Ponto } from './espaco';
 import { acalmar, reviver, salaAtual, type Evento, type Inimigo, type Mundo, type Sorte } from './estado';
@@ -81,17 +81,22 @@ export function entrarNaSala(mundo: Mundo, sala: IdSala, sorte: Sorte, eventos: 
   eventos.push({ tipo: 'mudouSala', sala, primeiraVez });
 }
 
-/** Por tempo, queda ou porta: todo jeito de sair da Caçada conta os pontos aqui. */
+/** Por tempo, queda ou porta: todo jeito de sair da Caçada conta as etapas aqui. */
 function sairDaArena(mundo: Mundo, eventos: Evento[]): void {
   const { arena } = mundo;
   mundo.arena = null;
   if (arena?.tipo !== 'cacada') return;
-  const { pontos, andar: dia } = arena;
-  const recorde = pontos > mundo.recordes[dia];
-  if (recorde) mundo.recordes[dia] = pontos;
-  const premio = premioDaCacada(mundo, pontos);
-  for (let i = 0; i < premio.copias; i++) ganharCopia(mundo.heroi, premio.arma);
-  eventos.push({ tipo: 'cacadaFim', pontos, recorde, ...premio });
+  const { etapas, andar: dia } = arena;
+  const caiu = arena.resta > 0;
+  const recorde = etapas > mundo.recordes[dia];
+  if (recorde) mundo.recordes[dia] = etapas;
+  const premio = premioDaCacada(mundo, dia, etapas);
+  const metas = pagarMetas(mundo, dia, etapas);
+  for (const p of [premio, ...metas]) {
+    if ('tinta' in p) mundo.tinta += p.tinta;
+    else for (let i = 0; i < p.copias; i++) ganharCopia(mundo.heroi, p.arma);
+  }
+  eventos.push({ tipo: 'cacadaFim', dia, etapas, recorde, caiu, ...premio, metas });
 }
 
 /** Santuários para onde dá para viajar pelo mapa. Abre ao vencer o chefe da Região 2. */

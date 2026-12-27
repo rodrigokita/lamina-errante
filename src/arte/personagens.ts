@@ -63,6 +63,9 @@ interface Figurino {
   tamanho?: number;
   capa?: Tons;
   placas?: { tons: Tons; friso: string };
+  /** O que só ele leva nas costas ou na frente do corpo. */
+  costas?: (f: Folha, x: number, y: number, k: number) => void;
+  frente?: (f: Folha, x: number, y: number, k: number) => void;
 }
 
 /** Meia passada: salto, queda e empurrão. A outra metade troca as pernas. */
@@ -270,6 +273,7 @@ function boneco(original: Pose, r: Figurino): Folha {
   const pescoco = { x: quadril.x + p.inclina, y: quadril.y - 11 * k };
   const ombro = { x: pescoco.x, y: pescoco.y + 3 * k };
 
+  r.costas?.(f, pescoco.x, pescoco.y, k);
   if (r.capa) capa(f, pescoco.x, pescoco.y, p, r.capa, k);
   if (r.pano) pano(f, pescoco.x - 4 * k, pescoco.y + r.pano.altura, p, r.pano.tons, r.pano.tamanho);
   braco(f, { x: ombro.x + 2 * k, y: ombro.y }, p.maoTras, r, k, true);
@@ -294,6 +298,7 @@ function boneco(original: Pose, r: Figurino): Folha {
   }
   f.caixa(quadril.x - 6 * k, quadril.y - 2 * k, Math.round(2 * k), Math.round(5 * k), r.faixa[1]);
 
+  r.frente?.(f, quadril.x, quadril.y, k);
   if (typeof r.cabeca === 'function') r.cabeca(f, Math.round(pescoco.x), Math.round(pescoco.y + 1));
   else f.mapa(Math.round(pescoco.x + r.cabecaEm.x), Math.round(pescoco.y + r.cabecaEm.y), r.cabeca, r.cores);
   if (r.pano && r.pano.altura >= 0) {
@@ -970,6 +975,230 @@ function demonio(pele: Tons, roupa: Tons, k: number, chifre: number, gordo: numb
   };
 }
 
+/** Base dos chefes da Caçada: cada um troca cabeça, cores e o que carrega. */
+function chefeDaNoite(pele: Tons, roupa: Tons, faixa: Tons, tamanho: number, gordo: number): Figurino {
+  return {
+    ...demonio(pele, roupa, tamanho, 0, gordo),
+    gola: faixa[0],
+    faixa,
+    calca: roupa.slice(1),
+    folego: gordo > 1 ? 0.6 : 0.85,
+  };
+}
+
+const PELE_DE_CASCO: Tons = ['#b8c890', '#84986c', '#586c50', '#384838'];
+
+/** Demônio-cágado: anda curvado sob uma casca com musgo e pedras. */
+const CASCO_VELHO: Figurino = {
+  ...chefeDaNoite(PELE_DE_CASCO, ['#8c7454', '#645040', '#443630', '#2c2424'], ['#f0e0b0', '#c0a468', '#806440'], 1.6, 2),
+  cabeca: (f, x, y) => {
+    f.membro(x - 1, y + 1, x + 6, y - 6, 5, 5, PELE_DE_CASCO);
+    f.membro(x + 5, y - 8, x + 8, y - 7, 7, 6, PELE_DE_CASCO);
+    // Bico em gancho e olho pesado.
+    f.membro(x + 13, y - 7, x + 17, y - 3, 2.6, 0.8, ['#fff0c8', '#d8bc84', '#987850']);
+    f.caixa(x + 7, y - 2, 8, 1, '#28322c');
+    f.membro(x + 9, y - 10, x + 9, y - 10, 2, 1.6, ['#fff8c0', '#ffc848']);
+    f.caixa(x + 9, y - 11, 1, 3, '#281c1c');
+    f.caixa(x + 6, y - 13, 7, 2, PELE_DE_CASCO[3]);
+    f.tufo(x + 1, y - 13, 6, 3, ['#c8f090', '#78b458', '#44803c', '#2c5434'], 4);
+  },
+  costas: (f, x, y, k) => {
+    const casco: Tons = ['#d8b068', '#9c7440', '#684c34', '#402c28'];
+    f.membro(x - 7 * k, y + 1 * k, x - 6 * k, y + 13 * k, 9 * k, 7.6 * k, ['#f0dca0', '#b89860', '#786040']);
+    f.membro(x - 8 * k, y + 1 * k, x - 7 * k, y + 12 * k, 8.4 * k, 7 * k, casco);
+    // Placas do casco.
+    for (const [dx, dy] of [[-12, -2], [-6, -4], [-14, 5], [-8, 4], [-12, 12], [-7, 12]]) {
+      f.membro(x + dx * k, y + dy * k, x + dx * k, y + (dy + 1) * k, 2.7 * k, 2.5 * k, ['#402c28']);
+      f.membro(x + dx * k, y + dy * k, x + dx * k, y + (dy + 0.6) * k, 2.2 * k, 2 * k, casco);
+    }
+    f.tufo(x - 8 * k, y - 7 * k, 6 * k, 2.4 * k, ['#c8f090', '#78b458', '#44803c', '#2c5434'], 8);
+    for (const dx of [-13, -4]) f.membro(x + dx * k, y - 6 * k, x + (dx - 0.6) * k, y - 10 * k, 1.8 * k, 0.6 * k, ['#e0e4ec', '#a0a8b8', '#687080']);
+  },
+};
+
+const CASCA_DE_ARVORE: Tons = ['#c49468', '#8c6448', '#5c4038', '#38282c'];
+const FOLHA: Tons = ['#d0f088', '#7cbc50', '#447c3c', '#2a5030'];
+
+/** Demônio-árvore: rosto de madeira clara, galhada florida e saia de raízes. */
+const MAE_RAIZ: Figurino = {
+  ...chefeDaNoite(CASCA_DE_ARVORE, ['#6c9450', '#4c7040', '#345034', '#203428'], ['#ffd0e0', '#f088b0', '#a84c7c'], 1.6, -0.2),
+  cabeca: (f, x, y) => {
+    // Galhada.
+    for (const s of [-1, 1]) {
+      const px = x + 1 + s * 4;
+      f.membro(px, y - 16, px + s * 6, y - 25, 1.7, 1.2, CASCA_DE_ARVORE);
+      f.membro(px + s * 6, y - 25, px + s * 5, y - 31, 1.2, 0.5, CASCA_DE_ARVORE);
+      f.membro(px + s * 4, y - 22, px + s * 11, y - 26, 1.1, 0.5, CASCA_DE_ARVORE);
+      for (const [dx, dy] of [[5, -31], [11, -26], [7, -25]]) f.tufo(px + s * dx, y + dy, 3.4, 2.6, ['#fff0f8', '#ffb0d0', '#e070a0', '#984870'], dx + s);
+    }
+    // Cabelo de folhas, rosto liso de madeira e olhos ocos acesos.
+    f.tufo(x - 3, y - 6, 7, 11, FOLHA, 3);
+    f.membro(x + 1, y - 9, x + 2, y - 5, 7, 5.6, ['#f8dcb0', '#d8a878', '#a07454', '#6c4c40']);
+    f.tufo(x, y - 15, 9, 4, FOLHA, 7);
+    for (const dx of [1, 6]) {
+      f.caixa(x + dx, y - 10, 3, 3, '#3c2028');
+      f.caixa(x + dx + 1, y - 9, 1, 2, '#c8ff70');
+    }
+    f.caixa(x + 3, y - 4, 4, 1, '#6c3c38');
+    f.caixa(x, y - 13, 1, 3, '#a07454');
+  },
+  frente: (f, x, y, k) => {
+    // Saia de raízes que tocam o chão.
+    for (const [dx, fim, r] of [[-7, -10, 1.6], [-4, -5, 2], [-1, 0, 2.2], [2, 4, 2], [5, 9, 1.6]]) {
+      f.membro(x + dx * 0.7 * k, y - 1 * k, x + dx * k, y + 8 * k, r * k, r * 0.8 * k, CASCA_DE_ARVORE);
+      f.membro(x + dx * k, y + 8 * k, x + fim * k, y + 15 * k, r * 0.8 * k, 0.5 * k, CASCA_DE_ARVORE);
+    }
+    f.tufo(x, y - k, 7 * k, 2.4 * k, FOLHA, 5);
+  },
+};
+
+const CARVAO: Tons = ['#6c5458', '#443238', '#2c2028', '#1a121c'];
+
+/** Demônio de carvão rachado, com três brasas acesas no lugar dos chifres. */
+const TRES_BRASAS: Figurino = {
+  ...chefeDaNoite(CARVAO, ['#c84c38', '#94303a', '#641f34', '#40142a'], ['#fff0a0', '#ffb040', '#d86028'], 1.5, 0.1),
+  cabeca: (f, x, y) => {
+    f.membro(x + 1, y - 9, x + 2, y - 6, 7.4, 6, CARVAO);
+    // Rachaduras acesas.
+    for (const [x0, y0, x1, y1] of [[-4, -13, -1, -8], [-1, -8, -4, -4], [6, -15, 5, -12]]) f.membro(x + x0, y + y0, x + x1, y + y1, 0.7, 0.5, ['#ff9030']);
+    for (const dx of [1, 6]) f.membro(x + dx, y - 9, x + dx + 2, y - 8, 1.4, 1.1, ['#fffbd0', '#ffd050']);
+    f.caixa(x + 1, y - 4, 7, 2, '#ff8c30');
+    for (const dx of [2, 4, 6]) f.caixa(x + dx, y - 4, 1, 2, '#1a121c');
+    // As três brasas, com a chama subindo.
+    for (const [dx, dy, r] of [[-8, -17, 2.8], [1, -22, 3.4], [10, -17, 2.8]]) {
+      f.membro(x + dx, y + dy, x + dx - 1.5, y + dy - r * 2.6, r, 0.5, ['#ffd860', '#ff8030', '#c83c30']);
+      f.membro(x + dx, y + dy + 0.5, x + dx - 0.6, y + dy - r * 1.2, r * 0.6, 0.4, ['#fffbe0', '#ffe890']);
+    }
+  },
+  frente: (f, x, y, k) => {
+    for (const [x0, y0, x1, y1] of [[-2, -9, 1, -6], [1, -6, -1, -4], [3, -10, 4, -7]]) f.membro(x + x0 * k, y + y0 * k, x + x1 * k, y + y1 * k, 0.5 * k, 0.4 * k, ['#ff9030', '#ffd060']);
+  },
+  capa: ['#a83838', '#702434', '#48182c'],
+};
+
+/** Dama pálida de vestido escuro, com a boca redonda cheia de dentes. */
+const SANGUESSUGA: Figurino = {
+  ...chefeDaNoite(['#f8e4ec', '#d8b0c8', '#a07898', '#6c4c70'], ['#84304c', '#5c1f3c', '#3c142e', '#260c20'], ['#ffe8b0', '#e0a850', '#985c38'], 1.55, 0),
+  cabeca: (f, x, y) => {
+    const cabelo: Tons = ['#6c3850', '#401c34', '#2a1024', '#1a0a18'];
+    f.membro(x - 4, y - 10, x - 9, y + 16, 5.4, 2, cabelo);
+    f.membro(x, y - 11, x + 1, y - 9, 8.2, 7.4, cabelo);
+    f.membro(x + 2.6, y - 8, x + 3, y - 4.6, 5.6, 4.6, ['#fff4f4', '#f0ccd8', '#bc90a8']);
+    f.membro(x - 2, y - 14, x + 7, y - 12.6, 2.6, 1.6, cabelo);
+    // Coques e pente dourado.
+    for (const dx of [-7, 6]) f.membro(x + dx, y - 18, x + dx, y - 18, 4, 4, cabelo);
+    f.membro(x - 7, y - 21, x + 6, y - 21, 0.9, 0.9, ['#ffe890', '#d8a040']);
+    for (const dx of [1, 6]) f.caixa(x + dx, y - 9, 2, 2, '#e0203c');
+    f.membro(x + 4, y - 3.4, x + 4, y - 3.4, 2.4, 2.4, ['#7c1430', '#3c0818']);
+    for (const [dx, dy] of [[2, -5], [5, -5], [2, -2], [5, -2]]) f.ponto(x + dx, y + dy, '#fffbf0');
+  },
+  capa: ['#b83c54', '#7c2440', '#4c1830'],
+};
+
+/** Um rosto de máscara, virado para a frente. */
+function mascara(f: Folha, x: number, y: number, r: number, tons: Tons, olho: string, triste: boolean): void {
+  f.membro(x, y - r * 0.25, x, y + r * 0.4, r, r * 0.75, tons);
+  for (const s of [-1, 1]) {
+    f.caixa(x + s * r * 0.45 - 1, y - r * 0.2, 2, Math.max(1, Math.round(r * 0.28)), olho);
+    f.ponto(x + s * r * 0.45 + (triste ? s : -s), y - r * 0.2 - 1, olho);
+  }
+  f.caixa(x - r * 0.35, y + r * 0.5, Math.round(r * 0.8), 1, olho);
+  for (const s of [-1, 1]) f.ponto(x + s * r * 0.45, y + r * 0.5 + (triste ? 1 : -1), olho);
+}
+
+/** Ninguém viu o rosto dele: três máscaras na cabeça e outras penduradas no manto. */
+const MIL_CARAS: Figurino = {
+  ...chefeDaNoite(['#c8b8e8', '#9480c0', '#645490', '#403460'], ['#5c50a0', '#403878', '#2c2658', '#1c183c'], ['#ffe890', '#d8a840', '#906030'], 1.55, 0.5),
+  cabeca: (f, x, y) => {
+    const capuz: Tons = ['#54488c', '#383064', '#262048', '#181430'];
+    f.membro(x, y - 11, x, y - 3, 10, 8, capuz);
+    mascara(f, x - 7, y - 11, 5.4, ['#a8d8ff', '#6098d8', '#3c649c'], '#182440', true);
+    mascara(f, x + 11, y - 12, 5, ['#ff9c88', '#d84c48', '#94303c'], '#3c1018', false);
+    mascara(f, x + 3, y - 8, 7, ['#fffbf0', '#f0e4d8', '#bcacb4'], '#38203c', false);
+    f.caixa(x + 2, y - 15, 3, 3, '#d8a840');
+    // Fitas que prendem as máscaras.
+    for (const s of [-1, 1]) f.membro(x + 2 + s * 8, y - 18, x + 2 + s * 11, y - 25, 0.8, 0.6, ['#ff8098', '#c84868']);
+  },
+  frente: (f, x, y, k) => {
+    mascara(f, x - 4 * k, y + 5 * k, 3 * k, ['#d0f0a0', '#80b858', '#4c7c44'], '#20341c', false);
+    mascara(f, x + 4 * k, y + 3 * k, 2.6 * k, ['#ffe890', '#e0b040', '#987030'], '#402c10', true);
+  },
+  capa: ['#6c60b0', '#484080', '#302a5c'],
+};
+
+const CASCO_DE_LACRAIA: Tons = ['#ffb060', '#dc6034', '#90302c', '#581c28'];
+
+/** Rainha de carapaça laranja, com a cauda de lacraia erguida atrás dela. */
+const LACRAIA: Figurino = {
+  ...chefeDaNoite(['#e8b0a0', '#b87468', '#804c50', '#54323c'], ['#6c2c3c', '#4c1c30', '#341226', '#200a1a'], ['#d8f070', '#94b838', '#5c7828'], 1.55, 0),
+  cabeca: (f, x, y) => {
+    // Antenas, elmo de carapaça e presas.
+    for (const [dx, ex, ey] of [[-2, -14, -26], [4, 15, -28]]) {
+      f.membro(x + dx, y - 15, x + (dx + ex) / 2, y - 25, 1, 0.8, CASCO_DE_LACRAIA);
+      f.membro(x + (dx + ex) / 2, y - 25, x + ex, y + ey, 0.8, 0.5, CASCO_DE_LACRAIA);
+    }
+    f.membro(x + 1, y - 7, x + 2, y - 4.6, 6, 5, ['#f0c0a8', '#c08074', '#885054']);
+    f.membro(x - 1, y - 12, x + 3, y - 12, 7, 6, CASCO_DE_LACRAIA);
+    f.membro(x - 6, y - 9, x - 7, y - 1, 3.4, 2, CASCO_DE_LACRAIA);
+    for (const dx of [-5, 0, 5]) f.membro(x + dx + 1, y - 17, x + dx + 1, y - 22 + Math.abs(dx) * 0.4, 1.4, 0.4, ['#fff0a0', '#f0b848', '#a87030']);
+    for (const dx of [1, 6]) f.membro(x + dx, y - 7, x + dx + 1.6, y - 7, 1.2, 1.2, ['#f0ff90', '#b8e038']);
+    for (const dx of [0, 7]) f.membro(x + dx, y - 3, x + 3.6 + (dx ? 1 : -1), y + 2, 1.6, 0.5, ['#fff4d0', '#e0b878', '#a07048']);
+  },
+  costas: (f, x, y, k) => {
+    // A cauda sai de baixo, sobe atrás das costas e curva por cima.
+    const gomos = 11;
+    for (let i = 0; i < gomos; i++) {
+      const t = i / (gomos - 1);
+      const a = 2.0 + t * 2.4;
+      const px = x + (-4 + Math.cos(a) * 14 + t * 4) * k;
+      const py = y + (6 - Math.sin(a - 0.4) * 0 - t * 22 + Math.sin(t * Math.PI) * 2) * k;
+      const r = (3.2 - t * 1.4) * k;
+      for (const s of [-1, 1]) f.membro(px, py, px + s * (r + 3 * k), py + 2 * k, 0.8 * k, 0.3 * k, ['#ffe088', '#d09038']);
+      f.membro(px, py, px, py, r, r, CASCO_DE_LACRAIA);
+      f.membro(px - r * 0.4, py - r * 0.5, px + r * 0.4, py - r * 0.5, 0.4 * k, 0.4 * k, ['#ffe0a0']);
+      if (i === gomos - 1) for (const s of [0, 1]) f.membro(px, py, px + (3 + s * 2) * k, py - (4 - s * 3) * k, 1.1 * k, 0.3 * k, ['#d8f070', '#94b838']);
+    }
+  },
+  placas: { tons: CASCO_DE_LACRAIA, friso: '#ffe088' },
+};
+
+const PELE_DE_TAMBOR: Tons = ['#90a8f0', '#5c70c4', '#3c4c90', '#283064'];
+
+/** Demônio barrigudo de um olho só: a barriga é o tambor. */
+const TAMBOR: Figurino = {
+  ...chefeDaNoite(PELE_DE_TAMBOR, PELE_DE_TAMBOR, ['#ffd860', '#d89030', '#905428'], 1.65, 2.8),
+  cabeca: (f, x, y) => {
+    const juba: Tons = ['#fff0f8', '#d8c4e0', '#9c88b0', '#6c5c84'];
+    f.tufo(x - 3, y - 9, 11, 9, juba, 6);
+    f.membro(x + 2, y - 7, x + 3, y - 5, 7.6, 6.6, PELE_DE_TAMBOR);
+    f.tufo(x, y - 16, 9, 4.4, juba, 11);
+    f.membro(x + 3, y - 16, x + 4, y - 25, 2.4, 0.5, ['#fff4d8', '#e0c49c', '#a88464']);
+    // O olho único, bem grande.
+    f.membro(x + 5, y - 9, x + 5, y - 9, 3.8, 3.8, ['#ffffff', '#f0e8d0']);
+    f.membro(x + 6, y - 9, x + 6, y - 9, 1.9, 1.9, ['#f04848', '#a82034']);
+    f.caixa(x + 6, y - 10, 1, 2, '#200c18');
+    f.caixa(x, y - 3, 10, 2, '#201838');
+    for (const dx of [1, 8]) f.membro(x + dx, y - 1, x + dx, y - 5, 1.2, 0.4, ['#fff4d8', '#e0c49c']);
+  },
+  frente: (f, x, y, k) => {
+    // Tambor de laca vermelha, com o couro virado para quem apanha.
+    const [cx, cy] = [x + 3 * k, y - 4 * k];
+    f.membro(cx - 5 * k, cy, cx, cy, 7.6 * k, 8 * k, ['#ff7860', '#c83c44', '#842438', '#501828']);
+    f.membro(cx + 1.4 * k, cy, cx + 1.4 * k, cy, 6.8 * k, 6.8 * k, ['#fff8e0', '#f0dcb4', '#c8a880']);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      f.caixa(cx + 1.4 * k + Math.cos(a) * 6.8 * k, cy + Math.sin(a) * 6.8 * k, 2, 2, i % 2 ? '#ffe070' : '#a86c30');
+    }
+    // Três gotas em volta de um ponto.
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.4;
+      const [px, py] = [cx + 1.4 * k + Math.cos(a) * 2.6 * k, cy + Math.sin(a) * 2.6 * k];
+      f.membro(px, py, px + Math.cos(a + 1.7) * 1.9 * k, py + Math.sin(a + 1.7) * 1.9 * k, 1.3 * k, 0.4 * k, ['#5c3c94', '#40286c']);
+    }
+  },
+  calca: ['#f0b850', '#c08434', '#80502c', '#543428'],
+};
+
 /** Ferreira de braços fortes, coque alto e avental de couro queimado. */
 const TOMO: Figurino = {
   ...renegado(['#c86a4c', '#a04c40', '#743438', '#50242e'], ['#ffe7a0', '#e8b95c', '#a87434']),
@@ -1041,6 +1270,13 @@ const FIGURINOS: Record<string, Figurino> = {
   afogado: AFOGADO,
   barqueiro: BARQUEIRO,
   demonio: demonio(['#e06a7c', '#ac4060', '#742a4a', '#4c1c36'], ['#5c4a78', '#44345c', '#302444', '#20182e'], 1, 4, 0.3),
+  cascoVelho: CASCO_VELHO,
+  maeRaiz: MAE_RAIZ,
+  tresBrasas: TRES_BRASAS,
+  sanguessuga: SANGUESSUGA,
+  milCaras: MIL_CARAS,
+  lacraia: LACRAIA,
+  tambor: TAMBOR,
   demonioVeloz: demonio(['#8c9cdc', '#5f6cb0', '#424a80', '#2c3058'], ['#4c4468', '#383250', '#28233a', '#1a1626'], 0.9, 6, -0.4),
   demonioBruto: demonio(['#d8945c', '#a4603c', '#6e3e30', '#482826'], ['#6c3040', '#4c2030', '#341622', '#220e18'], 1.3, 3, 2.2),
   tomo: TOMO,

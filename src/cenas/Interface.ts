@@ -3,7 +3,7 @@ import { ARMAS, type IdArma } from '../dados/armas';
 import { COR_DA_CLASSE, INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import { LENTO } from '../dados/balanceamento';
 import { PECAS, type IdPeca } from '../dados/pecas';
-import { TORRE } from '../dados/arenas';
+import { PODER, TORRE, type Poder } from '../dados/arenas';
 import { ARMA_DA_FORJA, LUGAR_DAS_ARMAS, RASTROS, type IdRastro } from '../dados/missoes';
 import { LAMPIOES, type IdSala } from '../dados/regioes';
 import { CONVERSAS, DICA_DO_CHEFE, DICAS, TEXTOS, VITORIA } from '../dados/textos';
@@ -40,6 +40,17 @@ const MAXIMO_BANDEIRAS = 8;
 const ehChefe = (inimigo: Inimigo) => INIMIGOS[inimigo.especie].comportamento === 'chefe';
 
 /** Tudo que fica por cima do mundo, na resolução cheia da tela para os textos ficarem nítidos. */
+/** O que aparece em cima do chefe da Caçada quando ele usa o poder. */
+const AVISO_DO_PODER: Record<Poder, [string, string]> = {
+  casca: ['Fechou a casca!', '#c8d4e8'],
+  cura: ['+ vida', '#8af08f'],
+  fogo: ['', '#ff9a50'],
+  roubo: ['Roubou vida', '#ff8c94'],
+  caras: ['Trocou de cara!', '#d8a8ff'],
+  veneno: ['', '#c8f060'],
+  bando: ['Chamou ajuda!', '#ffd860'],
+};
+
 export class Interface extends Phaser.Scene {
   pronta = false;
   private jogo!: Jogo;
@@ -232,8 +243,29 @@ export class Interface extends Phaser.Scene {
         break;
       case 'cacadaFim':
         this.espacos.redesenhar(heroi);
-        mostrarFimDaCacada(evento, () => abrirCacada(this.jogo.mundo, (dia) => this.jogo.cacar(dia)));
+        if (evento.metas.length) this.bolsa.classList.add('novidade');
+        mostrarFimDaCacada(evento, () => this.abrirCacada(evento.dia));
         break;
+      case 'chefeDaNoite':
+        avisar(`${INIMIGOS[evento.especie].nome} chegou!`, 2);
+        break;
+      case 'etapaVencida': {
+        const p = this.jogo.naTela(evento.x, evento.y - 60);
+        this.flutuantes.soltar(p.x, p.y, `Etapa ${evento.etapa}!`, '#ffe48a', null, 24);
+        break;
+      }
+      case 'poder': {
+        const p = this.jogo.naTela(evento.x, evento.y - 74);
+        const [texto, cor] = evento.quebrou ? ['Quebrou!', '#ffe48a'] : AVISO_DO_PODER[evento.poder];
+        this.flutuantes.soltar(p.x, p.y, texto, cor, null, 17);
+        if (evento.poder === 'caras') this.refazerFraquezas();
+        break;
+      }
+      case 'veneno': {
+        const p = this.jogo.naTela(heroi.x, heroi.y - 30);
+        this.flutuantes.soltar(p.x, p.y, `-${formatar(evento.dano)}`, '#c8f060', null, 15);
+        break;
+      }
       case 'curou': {
         const p = this.jogo.naTela(heroi.x, heroi.y - 40);
         this.flutuantes.soltar(p.x, p.y, `+${formatar(evento.valor)}`, '#7dff8a', 'icone_vida', 18);
@@ -282,13 +314,34 @@ export class Interface extends Phaser.Scene {
     if (assunto === 'forjaNova' || assunto === 'forjaEntrega' || assunto === 'forjaPronta' || assunto === 'tomoEscolha') this.abrirForja();
     if (assunto === 'torreTrancada') this.abrirForja();
     if (assunto === 'torreNova' || assunto === 'torre') abrirTorre(this.jogo.mundo, () => this.jogo.subirTorre());
-    if (assunto === 'cacadaNova' || assunto === 'cacada') abrirCacada(this.jogo.mundo, (dia) => this.jogo.cacar(dia));
+    if (assunto === 'cacadaNova' || assunto === 'cacada') this.abrirCacada();
     if (assunto === 'livroRestaurado' || assunto === 'livroAberto') this.abrirBolsa('livro');
   }
 
   private abrirForja(): void {
     const { mundo } = this.jogo;
-    abrirForja(mundo, (sala: IdSala) => this.mapa.abrir(sala), () => abrirCacada(mundo, (dia) => this.jogo.cacar(dia)));
+    abrirForja(mundo, (sala: IdSala) => this.mapa.abrir(sala), () => this.abrirCacada());
+  }
+
+  private abrirCacada(dia?: number): void {
+    const { jogo } = this;
+    abrirCacada(jogo.mundo, { cacar: (d) => jogo.cacar(d), retratar: (quem) => jogo.retratar(quem) }, dia);
+  }
+
+  /** A fraqueza mudou no meio da luta: troca os selos das barras. */
+  private refazerFraquezas(): void {
+    for (const barra of this.barras) barra.destruir();
+    this.montarBarras();
+    this.chefe?.grupo.destroy();
+    this.montarBarraChefe();
+  }
+
+  private montarBarras(): void {
+    const { mundo, tela } = this.jogo;
+    const regiao = regiaoAtual(mundo);
+    this.barras = inimigosAqui(mundo).map((i) => new Barra(this, tela.densidade, i.classe === 'elite' ? 56 : 44, 0xd9484d, true, relacoesDe(i.especie, regiao)));
+    // A barra nasce fora do lugar: só aparece quando alguém a posiciona.
+    for (const barra of this.barras) barra.esconder();
   }
 
   private anunciarPeca(peca: IdPeca): void {
@@ -346,8 +399,10 @@ export class Interface extends Phaser.Scene {
     const lutando = chefe.estado !== 'morto' && chefe.estado !== 'parado';
     this.chefe.grupo.setVisible(lutando);
     if (!lutando) return;
-    this.chefe.cheio.setScale(chefe.vida / chefe.vidaMaxima, 1);
-    escrever(this.chefe.numero, formatar(Math.ceil(chefe.vida)));
+    // Com a casca fechada, a barra fica cinza e mostra a dela.
+    const comCasca = chefe.casca > 0;
+    this.chefe.cheio.setFillStyle(comCasca ? 0x9aa6b8 : 0xd9484d).setScale(comCasca ? Math.min(1, chefe.casca / (chefe.vidaMaxima * PODER.casca.vida)) : chefe.vida / chefe.vidaMaxima, 1);
+    escrever(this.chefe.numero, (comCasca ? 'Casca ' : '') + formatar(Math.ceil(comCasca ? chefe.casca : chefe.vida)));
   }
 
   /** Quantas armas de chefe já estão com o Corujão. */
@@ -411,8 +466,7 @@ export class Interface extends Phaser.Scene {
   private montar(): void {
     const { mundo, tela } = this.jogo;
     const d = tela.densidade;
-    const regiao = regiaoAtual(mundo);
-    this.barras = inimigosAqui(mundo).map((i) => new Barra(this, d, i.classe === 'elite' ? 56 : 44, 0xd9484d, true, relacoesDe(i.especie, regiao)));
+    this.montarBarras();
     this.barraHeroi = new Barra(this, d, 54, 0x4fbf67, false);
     this.flutuantes = new Flutuantes(this, d);
     this.borda = this.add.graphics().setDepth(30).setAlpha(0);
@@ -460,7 +514,7 @@ export class Interface extends Phaser.Scene {
     const d = tela.densidade;
     const largura = Math.min(tela.largura - 130 * d, 300 * d);
     const x = tela.largura / 2 + 22 * d;
-    const y = tela.margemTopo + 152 * d;
+    const y = tela.margemTopo + (mundo.arena?.tipo === 'cacada' ? 192 : 152) * d;
     const dados = INIMIGOS[inimigosAqui(mundo)[indice].especie];
     const fundo = this.add.rectangle(x, y, largura + 6 * d, 20 * d, 0x261a30);
     const cheio = this.add.rectangle(x - largura / 2, y, largura, 14 * d, 0xd9484d).setOrigin(0, 0.5);

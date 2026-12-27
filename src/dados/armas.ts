@@ -100,7 +100,10 @@ export type IdArma =
   | 'espadaRetaLendaria'
   | 'espadaLargaLendaria'
   | 'laminaCurvaMitica'
-  | 'espadaRetaMitica';
+  | 'espadaRetaMitica'
+  | 'laminaCurvaLunar'
+  | 'espadaRetaLunar'
+  | 'espadaLargaMitica';
 
 export const ARMAS: Record<IdArma, DadosArma> = {
   laminaCurvaComum: { ...CURVA, nome: 'Lâmina Curva', raridade: 'comum', danoPorCopia: 10, habilidade: 'ritmo' },
@@ -119,6 +122,10 @@ export const ARMAS: Record<IdArma, DadosArma> = {
   espadaLargaLendaria: { ...LARGA, nome: 'Queda do Sino', recarga: 1.05, raridade: 'lendario', danoPorCopia: 160_000, habilidade: 'tremor', segunda: 'ritmo' },
   laminaCurvaMitica: { ...CURVA, nome: 'Lâmina de Rubro', recarga: 0.46, raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'sede', segunda: 'ritmo' },
   espadaRetaMitica: { ...RETA, nome: 'Alvorada', recarga: 0.68, raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'olhoClinico', segunda: 'ritmo' },
+  // As três da Caçada Sombria.
+  laminaCurvaLunar: { ...CURVA, nome: 'Meia-Noite', recarga: 0.52, raridade: 'mitico', danoPorCopia: 1_300_000, habilidade: 'olhoClinico', segunda: 'eco' },
+  espadaRetaLunar: { ...RETA, nome: 'Espinho Lunar', recarga: 0.61, raridade: 'mitico', danoPorCopia: 1_400_000, habilidade: 'ritmo', segunda: 'sede' },
+  espadaLargaMitica: { ...LARGA, nome: 'Lua Cheia', recarga: 0.98, raridade: 'mitico', danoPorCopia: 2_300_000, habilidade: 'tremor', segunda: 'olhoClinico' },
 };
 
 /** Espaços da barra de baixo e como cada um abre. */

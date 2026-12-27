@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { apagar, comecarTeste, gravar, terminarTeste } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { QUADROS_DA_MARCA, VISUAL } from '../arte/espadas';
+import { movimentosDe } from '../arte/personagens';
 import { desenharSala, faltaDesenhar } from '../arte/preparar';
 import { andarDaTorre, TORRE } from '../dados/arenas';
 import { ARMAS, type IdArma } from '../dados/armas';
@@ -53,6 +54,9 @@ const COLUNA: Partial<Record<IdInimigo, { imagem: string; som: 'fogo' | 'agua' }
   ogro: { imagem: 'coluna_fogo', som: 'fogo' },
   barqueiro: { imagem: 'coluna_agua', som: 'agua' },
   rubro: { imagem: 'coluna_sangue', som: 'fogo' },
+  maeRaiz: { imagem: 'coluna_raiz', som: 'agua' },
+  tresBrasas: { imagem: 'coluna_fogo', som: 'fogo' },
+  milCaras: { imagem: 'coluna_lua', som: 'fogo' },
 };
 
 export class Jogo extends Phaser.Scene {
@@ -203,6 +207,11 @@ export class Jogo extends Phaser.Scene {
   cacar(dia: number): void {
     const eventos: Evento[] = [];
     if (entrarNaCacada(this.mundo, dia, Math.random, eventos)) this.contar(eventos);
+  }
+
+  /** Retratos dos chefes da Caçada: saem do primeiro desenho de cada um. */
+  retratar(especies: IdInimigo[]): void {
+    for (const especie of especies) if (!this.textures.exists(`retrato_${especie}`)) movimentosDe(this, especie)[0]();
   }
 
   /** Mostra eventos que nasceram fora do passo normal do jogo. */
@@ -508,6 +517,22 @@ export class Jogo extends Phaser.Scene {
         this.soltarFaiscas(this.mundo.heroi.x, this.mundo.heroi.y - 30, 16);
         this.montarArmas();
         this.montarPassagens();
+        this.salvar();
+        break;
+      case 'chefeDaNoite':
+        tocar('chefe');
+        break;
+      case 'etapaVencida':
+        tocar('copia');
+        this.soltarFaiscas(evento.x, evento.y - 24, 14);
+        break;
+      case 'poder':
+        if (evento.quebrou) this.soltarFaiscas(evento.x, evento.y - 24, 12);
+        else if (evento.poder === 'bando' || evento.poder === 'casca') this.mostrarOnda(evento.x, evento.y, 46);
+        break;
+      case 'cacadaFim':
+        if (evento.copias || evento.metas.length) tocar('evoluir');
+        this.montarArmas();
         this.salvar();
         break;
       case 'lampiaoAceso': {

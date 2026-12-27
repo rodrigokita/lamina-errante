@@ -15,7 +15,7 @@ import { guardar, type Salvamento } from './salvar';
 
 export type PontoDeTeste =
   | { onde: 'regiao' | 'chefe'; regiao: 1 | 2 | 3 | 4 | 5 | 6 }
-  | { onde: 'espadas' | 'forja' | 'torre' | 'escada' | 'rubro' };
+  | { onde: 'espadas' | 'forja' | 'torre' | 'escada' | 'rubro' | 'cacada' };
 
 const NUMEROS = [1, 2, 3, 4, 5, 6] as const;
 
@@ -28,6 +28,7 @@ export const PONTOS_DE_TESTE: Record<string, [string, PontoDeTeste][]> = {
     ['Rubro, no topo', { onde: 'rubro' }],
   ],
   Caçadas: [
+    ['Caçada Sombria: todos os chefes', { onde: 'cacada' }],
     [`Kiba: ${RASTROS.lobos.titulo}`, { onde: 'regiao', regiao: 3 }],
     [`Kiba: ${RASTROS.sombras.titulo}`, { onde: 'regiao', regiao: 4 }],
   ],
@@ -133,7 +134,8 @@ export function criarTeste(ponto: PontoDeTeste, agora: number): Salvamento {
   // Na forja, os dois últimos ainda estão na mochila; na escada trancada, só o último.
   if (ponto.onde === 'forja') mundo.forja.entregues = conseguidos.slice(0, 3);
   if (ponto.onde === 'escada') mundo.forja.entregues = conseguidos.slice(0, 4);
-  if (ponto.onde === 'rubro' || ponto.onde === 'torre') {
+  if (ponto.onde === 'cacada') mundo.recordes.fill(1);
+  if (ponto.onde === 'rubro' || ponto.onde === 'torre' || ponto.onde === 'cacada') {
     mundo.forja.estado = 'feita';
   }
   if (noTopo) {
@@ -158,5 +160,5 @@ function lugarDe(ponto: PontoDeTeste): [IdSala, number, number] {
     const sala: IdSala = `${ponto.regiao}-3`;
     return [sala, SALAS[sala].largura - 80, 300];
   }
-  return ponto.onde === 'forja' ? ['1-2', 190, 300] : ['1-3', 190, 300];
+  return ponto.onde === 'forja' || ponto.onde === 'cacada' ? ['1-2', 190, 300] : ['1-3', 190, 300];
 }

@@ -45,8 +45,15 @@ const ARMA_NA_MAO: Partial<Record<IdInimigo, string>> = {
   demonioVeloz: 'arma_vulto',
   demonioBruto: 'arma_demonioBruto',
   rubro: 'arma_rubro',
+  cascoVelho: 'arma_cascoVelho',
+  maeRaiz: 'arma_maeRaiz',
+  tresBrasas: 'arma_tresBrasas',
+  sanguessuga: 'arma_sanguessuga',
+  milCaras: 'arma_milCaras',
+  lacraia: 'arma_lacraia',
+  tambor: 'arma_tambor',
 };
-const USA_LANCA: IdInimigo[] = ['lanceiro', 'batedor', 'brejeiro', 'sentinela', 'sentinelaArmada', 'pescador', 'pescadorArmado', 'barqueiro'];
+const USA_LANCA: IdInimigo[] = ['lanceiro', 'batedor', 'brejeiro', 'sentinela', 'sentinelaArmada', 'pescador', 'pescadorArmado', 'barqueiro', 'sanguessuga'];
 
 /** Raros são os mesmos inimigos com outra roupa. */
 const desenhoDe = ({ especie, classe }: DadosInimigo): string => (classe === 'raro' ? nomeDoRaro(especie) : especie);

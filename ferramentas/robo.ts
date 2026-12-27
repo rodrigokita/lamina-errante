@@ -149,7 +149,9 @@ export function jogarTudo(jogador: Jogador, semente: number, aoVencer?: (regiao:
   return mundo;
 }
 
-export function cacar(mundo: Mundo, dia: number, jogador: Jogador, semente: number): { pontos: number; caiu: boolean } {
+export function cacar(mundo: Mundo, dia: number, jogador: Jogador, semente: number): { etapas: number; caiu: boolean } {
+  // O robô não espera o dia certo da semana.
+  mundo.recordes[dia] ||= 1;
   const sorte = sorteFixa(semente);
   const desvia = new Map<Inimigo, boolean>();
   entrarNaCacada(mundo, dia, sorte, []);
@@ -158,7 +160,7 @@ export function cacar(mundo: Mundo, dia: number, jogador: Jogador, semente: numb
   for (;;) {
     for (const e of lutar(mundo, jogador, sorte, desvia)) {
       if (e.tipo === 'heroiCaiu') caiu = true;
-      if (e.tipo === 'cacadaFim') return { pontos: e.pontos, caiu };
+      if (e.tipo === 'cacadaFim') return { etapas: e.etapas, caiu };
     }
   }
 }
