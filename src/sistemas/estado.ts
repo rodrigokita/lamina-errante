@@ -132,12 +132,16 @@ export interface Luta {
   aberta: boolean;
   /** Segundos sem ninguém ao alcance. */
   vazia: number;
+  /** Segundos com alguém ao alcance sem a da mão ter aberto. */
+  espera: number;
   /** Espaço que bateu por último, e há quantos segundos. */
   ultimo: number | null;
   desde: number;
+  /** Lâminas a caminho do inimigo. */
+  golpes: { arma: IdArma; alvo: Inimigo; falta: number }[];
 }
 
-export const semLuta = (): Luta => ({ aberta: false, vazia: 0, ultimo: null, desde: 0 });
+export const semLuta = (): Luta => ({ aberta: false, vazia: 0, espera: 0, ultimo: null, desde: 0, golpes: [] });
 
 export interface Mundo {
   salas: Record<IdSala, DadosSala>;
@@ -179,7 +183,7 @@ export interface Mundo {
 }
 
 export type Evento =
-  | { tipo: 'ataque'; espaco: number; arma: IdArma; x: number; y: number; angulo: number; alvo: Ponto }
+  | { tipo: 'ataque'; espaco: number; arma: IdArma; x: number; y: number; angulo: number; alvo: Inimigo; batida: number }
   | { tipo: 'golpe'; arma: IdArma; inimigo: number; x: number; y: number; dano: number; critico: boolean; relacao: Relacao; tipoDano: TipoDano }
   | { tipo: 'morte'; inimigo: number; x: number; y: number; premio: Premio | null; arma: IdArma | null; peca: IdPeca | null }
   | { tipo: 'chefeVencido'; especie: IdInimigo; primeiraVez: boolean }

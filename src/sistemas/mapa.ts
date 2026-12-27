@@ -68,6 +68,7 @@ export function entrarNaSala(mundo: Mundo, sala: IdSala, sorte: Sorte, eventos: 
   mundo.inimigos[mundo.sala].forEach(acalmar);
   if (!ARENAS.includes(sala)) sairDaArena(mundo, eventos);
   mundo.sala = sala;
+  mundo.luta.golpes = [];
   mundo.naPortaTrancada = false;
   mundo.pertoDe = null;
   // Lobo vencido não volta: sai da lista enquanto ninguém está olhando.

@@ -8,9 +8,15 @@ interface Numero {
   y: number;
   idade: number;
   duracao: number;
+  /** Quem levou os golpes: os números dele formam uma coluna só. */
+  pilha: string | null;
+  /** Linhas acima da base, e quanto disso já subiu. */
+  degrau: number;
+  subiu: number;
 }
 
 const LIMITE = 40;
+const LINHAS_DA_PILHA = 4;
 
 /** Números que sobem e somem. As peças são reaproveitadas para não travar. */
 export class Flutuantes {
@@ -22,14 +28,17 @@ export class Flutuantes {
     private readonly densidade: number,
   ) {}
 
-  soltar(x: number, y: number, conteudo: string, cor: string, icone: string | null, tamanho = 16): void {
+  soltar(x: number, y: number, conteudo: string, cor: string, icone: string | null, tamanho = 16, pilha: string | null = null): void {
     if (this.ativos.length >= LIMITE) this.guardar(0);
+    if (pilha !== null) this.empurrar(pilha, x, y);
     const n = this.livres.pop() ?? this.novo();
     const d = this.densidade;
-    n.x = x + (Math.random() - 0.5) * 18 * d;
+    n.x = pilha === null ? x + (Math.random() - 0.5) * 18 * d : x;
     n.y = y;
     n.idade = 0;
-    n.duracao = 0.9;
+    n.duracao = pilha === null ? 0.9 : 0.75;
+    n.pilha = pilha;
+    n.degrau = n.subiu = 0;
     n.texto.setFontSize(Math.round(tamanho * d)).setColor(cor).setText(conteudo).setVisible(true);
     n.icone.setVisible(icone !== null);
     if (icone) n.icone.setTexture(icone).setScale(Math.max(1, Math.round(d * 1.2)));
@@ -45,7 +54,8 @@ export class Flutuantes {
         this.guardar(i);
         continue;
       }
-      const y = n.y - (1 - (1 - t) ** 2) * 38 * this.densidade;
+      n.subiu += (n.degrau - n.subiu) * Math.min(1, dt * 18);
+      const y = n.y - (n.pilha === null ? (1 - (1 - t) ** 2) * 38 : n.subiu * 19) * this.densidade;
       const opacidade = t < 0.6 ? 1 : (1 - t) / 0.4;
       n.texto.setPosition(n.x, y).setAlpha(opacidade);
       n.icone.setPosition(n.x - 8 * this.densidade, y).setAlpha(opacidade);
@@ -56,6 +66,17 @@ export class Flutuantes {
     for (const n of [...this.ativos, ...this.livres]) {
       n.texto.destroy();
       n.icone.destroy();
+    }
+  }
+
+  /** O número novo entra embaixo e os outros do mesmo inimigo sobem uma linha. */
+  private empurrar(pilha: string, x: number, y: number): void {
+    for (let i = this.ativos.length - 1; i >= 0; i--) {
+      const n = this.ativos[i];
+      if (n.pilha !== pilha) continue;
+      n.degrau++;
+      Object.assign(n, { x, y });
+      if (n.degrau >= LINHAS_DA_PILHA) this.guardar(i);
     }
   }
 
@@ -74,6 +95,9 @@ export class Flutuantes {
       y: 0,
       idade: 0,
       duracao: 1,
+      pilha: null,
+      degrau: 0,
+      subiu: 0,
     };
   }
 }

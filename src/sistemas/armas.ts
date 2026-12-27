@@ -1,4 +1,4 @@
-import { ARMAS, EFEITO_HABILIDADE, EVOLUCAO, RARIDADES, REVEZAMENTO, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
+import { ALCANCE_FLUTUANTE, ARMAS, BATIDA, EFEITO_HABILIDADE, EVOLUCAO, RARIDADES, REVEZAMENTO, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
 import { CHANCE_CRITICO, MULT_CRITICO } from '../dados/balanceamento';
 import { ehLobo, INIMIGOS, tintaDe } from '../dados/inimigos';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
@@ -159,20 +159,25 @@ export function ganharCopia(heroi: Heroi, arma: IdArma): void {
 export function atacarComHeroi(mundo: Mundo, dt: number, sorte: Sorte, eventos: Evento[]): void {
   const { heroi } = mundo;
   const pressa = mundo.arena?.regra?.armas ?? 1;
-  const alvos = heroi.espacos.map((espaco) => {
+  const alvos = heroi.espacos.map((espaco, i) => {
     espaco.recarga = Math.max(0, espaco.recarga - dt * pressa);
     contarRitmo(espaco, dt);
-    return espaco.arma ? maisPerto(mundo, ARMAS[espaco.arma].alcance) : undefined;
+    return espaco.arma ? maisPerto(mundo, i === 0 ? ARMAS[espaco.arma].alcance : Math.max(ALCANCE_FLUTUANTE, ARMAS[espaco.arma].alcance)) : undefined;
   });
   const { luta } = mundo;
+  for (const g of luta.golpes) g.falta -= dt;
+  const chegaram = luta.golpes.filter((g) => g.falta <= 0);
+  luta.golpes = luta.golpes.filter((g) => g.falta > 0);
+  for (const { arma, alvo } of chegaram) bater(mundo, arma, alvo, sorte, eventos);
   luta.desde += dt;
   luta.vazia = alvos.some(Boolean) ? 0 : luta.vazia + dt;
   if (luta.vazia >= REVEZAMENTO.descanso) luta.aberta = false;
 
+  luta.espera = !luta.aberta && alvos.some(Boolean) ? luta.espera + dt : 0;
   // Quem abre é a espada da mão; sem nenhuma na mão, a primeira que houver.
   const abre = heroi.espacos.findIndex((e) => e.arma);
   const prontos = heroi.espacos.flatMap((espaco, i) => {
-    const pronto = espaco.arma && espaco.recarga <= 0 && alvos[i] && (luta.aberta || i === abre);
+    const pronto = espaco.arma && espaco.recarga <= 0 && alvos[i] && (luta.aberta || i === abre || luta.espera > REVEZAMENTO.paciencia);
     espaco.fila = pronto ? espaco.fila + dt : 0;
     return pronto ? [i] : [];
   });
@@ -180,9 +185,13 @@ export function atacarComHeroi(mundo: Mundo, dt: number, sorte: Sorte, eventos: 
   const vez = prontos.sort((a, b) => heroi.espacos[b].fila - heroi.espacos[a].fila || a - b)[0];
   if (vez === undefined) return;
   if (luta.aberta && luta.ultimo !== vez && luta.desde < intervaloEntreEspadas(heroi, pressa)) return;
+  const esperou = heroi.espacos[vez].fila - dt;
   heroi.espacos[vez].fila = 0;
   Object.assign(luta, { aberta: true, ultimo: vez, desde: 0 });
-  golpear(mundo, vez, alvos[vez]!, sorte, eventos);
+  golpear(mundo, vez, alvos[vez]!, eventos);
+  // Quem ficou na fila recarrega antes: esperar a vez não custa dano.
+  const espaco = heroi.espacos[vez];
+  espaco.recarga -= Math.min(esperou, espaco.recarga * 0.4);
 }
 
 function intervaloEntreEspadas(heroi: Heroi, pressa: number): number {
@@ -210,7 +219,7 @@ function maisPerto(mundo: Mundo, alcance: number): Inimigo | undefined {
   return alvo;
 }
 
-function golpear(mundo: Mundo, indice: number, alvo: Inimigo, sorte: Sorte, eventos: Evento[]): void {
+function golpear(mundo: Mundo, indice: number, alvo: Inimigo, eventos: Evento[]): void {
   const { heroi } = mundo;
   const espaco = heroi.espacos[indice];
   const idArma = espaco.arma!;
@@ -223,15 +232,21 @@ function golpear(mundo: Mundo, indice: number, alvo: Inimigo, sorte: Sorte, even
     espaco.ritmo = { vezes: Math.min(maximo, espaco.ritmo.vezes + 1), resta: duracao };
   }
   if (indice === 0 && alvo.x !== heroi.x) heroi.lado = alvo.x > heroi.x ? 1 : -1;
-  const mira = angulo(heroi, alvo);
-  const centro = { x: alvo.x, y: alvo.y };
-  eventos.push({ tipo: 'ataque', espaco: indice, arma: idArma, x: heroi.x, y: heroi.y, angulo: mira, alvo: centro });
+  const batida = BATIDA[indice === 0 ? 'mao' : 'flutuante'][arma.forma.jeito];
+  mundo.luta.golpes.push({ arma: idArma, alvo, falta: batida });
+  eventos.push({ tipo: 'ataque', espaco: indice, arma: idArma, x: heroi.x, y: heroi.y, angulo: angulo(heroi, alvo), alvo, batida });
+}
 
+/** A lâmina chegou: fere o alvo, onde ele estiver, e quem estiver no caminho. */
+function bater(mundo: Mundo, idArma: IdArma, alvo: Inimigo, sorte: Sorte, eventos: Evento[]): void {
+  const { heroi } = mundo;
+  const arma = ARMAS[idArma];
+  const mira = angulo(heroi, alvo);
   const atingidos = inimigosAqui(mundo)
     .map((inimigo, i) => ({ inimigo, i }))
-    .filter(({ inimigo }) => inimigo.estado !== 'morto' && acerta(arma, heroi, mira, centro, inimigo));
+    .filter(({ inimigo }) => inimigo.estado !== 'morto' && (inimigo === alvo || acerta(arma, heroi, mira, alvo, inimigo)));
   for (const { inimigo, i } of atingidos) ferirInimigo(mundo, inimigo, i, idArma, 1, sorte, eventos);
-  if (tem('eco') && sorte() < EFEITO_HABILIDADE.eco.chance) {
+  if (habilidadeAberta(heroi, idArma, 'eco') && sorte() < EFEITO_HABILIDADE.eco.chance) {
     for (const { inimigo, i } of atingidos) {
       if (inimigo.vida > 0) ferirInimigo(mundo, inimigo, i, idArma, EFEITO_HABILIDADE.eco.dano, sorte, eventos);
     }
@@ -291,7 +306,10 @@ function ferirInimigo(
   });
 
   if (inimigo.vida > 0) {
-    if (dados.recuo > 0) {
+    // O empurrão nunca tira o inimigo do alcance da espada da mão.
+    const [mao] = heroi.espacos;
+    const cabe = !mao.arma || distancia(heroi, inimigo) + dados.recuo < ARMAS[mao.arma].alcance;
+    if (dados.recuo > 0 && cabe) {
       inimigo.x += inimigo.x >= heroi.x ? dados.recuo : -dados.recuo;
       prenderNoChao(inimigo, salaAtual(mundo));
     }

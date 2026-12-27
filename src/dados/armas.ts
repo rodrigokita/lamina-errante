@@ -61,14 +61,25 @@ const CURVA = { tipo: 'corte', recarga: 0.75, alcance: 38, forma: { jeito: 'arco
 const RETA = { tipo: 'perfuracao', recarga: 1, alcance: 70, forma: { jeito: 'linha', meiaLargura: 12 } } as const;
 const LARGA = { tipo: 'impacto', recarga: 1.35, alcance: 60, forma: { jeito: 'queda', raio: 34 } } as const;
 
+/** Segundos entre a espada começar o golpe e a lâmina chegar: é nessa hora que sai o dano. */
+export const BATIDA = {
+  mao: { arco: 0.1, linha: 0.115, queda: 0.21 },
+  flutuante: { arco: 0.24, linha: 0.22, queda: 0.3 },
+} as const;
+
+/** As flutuantes voam até o inimigo: mesmo as curtas começam o golpe de longe. */
+export const ALCANCE_FLUTUANTE = 64;
+
 /** Como as espadas se revezam. */
 export const REVEZAMENTO = {
   /** Segundos entre o golpe de uma espada e o da próxima. */
-  intervalo: 0.16,
+  intervalo: 0.24,
   /** Com muitas espadas rápidas o intervalo encolhe, para a fila nunca tomar mais que esta parte do tempo. */
-  ocupacao: 0.5,
+  ocupacao: 0.75,
   /** Segundos sem ninguém por perto até a luta acabar; na próxima, a espada da mão abre de novo. */
   descanso: 0.6,
+  /** Segundos que as flutuantes esperam a da mão abrir. Se ela não alcança o inimigo, elas entram. */
+  paciencia: 0.5,
 };
 
 export type IdArma =

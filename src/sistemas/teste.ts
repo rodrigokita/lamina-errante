@@ -1,5 +1,6 @@
 /** Partidas prontas do modo de teste: cada uma começa em um ponto do jogo, com um herói forte. */
 import { ARMAS, type IdArma } from '../dados/armas';
+import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
 import { TORRE } from '../dados/arenas';
 import { MATERIAIS, RASTROS } from '../dados/missoes';
 import type { IdPeca } from '../dados/pecas';
@@ -70,6 +71,24 @@ function atributosDe(nivel: number): Atributos {
   };
 }
 
+/** Entre a força de quem chega à região e a de quem sai dela. */
+function noCaminho(regiao: IdRegiao): Atributos {
+  if (regiao === 1) return structuredClone(ATRIBUTOS_INICIAIS);
+  const [antes, depois] = [atributosDe(regiao - 2), atributosDe(regiao - 1)];
+  const meio = (a: number, b: number) => Math.round(Math.sqrt(Math.max(1, a) * Math.max(1, b)));
+  const porTipo = (qual: 'dano' | 'defesa') => ({
+    corte: meio(antes[qual].corte, depois[qual].corte),
+    perfuracao: meio(antes[qual].perfuracao, depois[qual].perfuracao),
+    impacto: meio(antes[qual].impacto, depois[qual].impacto),
+  });
+  return {
+    vida: meio(antes.vida, depois.vida),
+    regeneracao: meio(antes.regeneracao, depois.regeneracao),
+    dano: porTipo('dano'),
+    defesa: porTipo('defesa'),
+  };
+}
+
 export function criarTeste(ponto: PontoDeTeste, agora: number): Salvamento {
   const mundo = criarMundo(agora, Math.random);
   const { heroi } = mundo;
@@ -81,7 +100,9 @@ export function criarTeste(ponto: PontoDeTeste, agora: number): Salvamento {
   mundo.jogado = 1;
   mundo.chefesVencidos = TORRE.chefes.slice(0, vencidas);
   mundo.salasVisitadas = ORDEM_SALAS.filter((s) => SALAS[s].regiao < regiao || (SALAS[s].regiao === regiao && (ponto.onde !== 'regiao' || s.endsWith('-1'))));
-  heroi.atributos = atributosDe(noTopo ? 6 : regiao - 1);
+  heroi.atributos = ponto.onde === 'regiao' ? noCaminho(regiao) : atributosDe(noTopo ? 6 : regiao - 1);
+  // As míticas já derrubam tudo sozinhas: sem a força absorvida dá tempo de ver cada uma bater.
+  if (ponto.onde === 'espadas') heroi.atributos.dano = { corte: 0, perfuracao: 0, impacto: 0 };
 
   for (const lote of ARMAS_DA_REGIAO.slice(0, Math.max(1, vencidas))) {
     for (const [id, n] of Object.entries(lote) as [IdArma, number][]) heroi.armas[id] = (heroi.armas[id] ?? 0) + n;

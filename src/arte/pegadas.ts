@@ -21,10 +21,8 @@ interface PoseDeGolpe {
 interface Pegada {
   parado: { mao: Par; outra: Par; pes: Par; giro: number; inclina: number };
   correndo: { mao: Par; outra: Par; giro: number; inclina: number };
-  /** Recolhe devagar, bate rápido, segura o fim e volta. Entre as poses o movimento é contínuo. */
+  /** A lâmina chega no inimigo na hora de BATIDA.mao. Recolhe devagar, bate rápido, segura o fim e volta. Entre as poses o movimento é contínuo. */
   golpe: PoseDeGolpe[];
-  /** Momento em que a lâmina chega no inimigo. */
-  batida: number;
   duracao: number;
 }
 
@@ -44,7 +42,6 @@ export const PEGADA: Record<Jeito, Pegada> = {
       passo(0.17, 66, [11, -12], [-8, -19], 3, 3, 8, 6, 0.7),
       passo(0.3, 105, [2, -14], [4, -17], 0, 0, 2, 1, 0.3),
     ],
-    batida: 0.1,
     duracao: 0.42,
   },
   // Guarda de esgrima: ponta virada para o inimigo e a outra mão nas costas. Recolhe e estoca.
@@ -58,7 +55,6 @@ export const PEGADA: Record<Jeito, Pegada> = {
       passo(0.23, 0, [17, -20], [-10, -21], 4, 4, 10, 8, 0.7),
       passo(0.34, -16, [9, -18], [-7, -18], 1, 1, 4, 3, 0.3),
     ],
-    batida: 0.115,
     duracao: 0.46,
   },
   // Duas mãos no cabo e a lâmina no ombro. Ergue tudo e desce no chão.
@@ -72,7 +68,6 @@ export const PEGADA: Record<Jeito, Pegada> = {
       passo(0.215, 14, [14, -11], [9, -13], 6, 5, 10, 6, 0.8),
       passo(0.33, 12, [14, -11], [9, -13], 6, 5, 10, 6, 0.5),
     ],
-    batida: 0.21,
     duracao: 0.56,
   },
 };

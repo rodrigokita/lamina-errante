@@ -6,7 +6,7 @@ import { evoluir, forcaAqui, golpeDaArma, melhorCombinacao, podeEvoluir, copiasP
 import { relacaoCom, relacoesDe } from '../src/sistemas/combate';
 import { criarMundo, espacoCom, inimigosAqui, type Mundo } from '../src/sistemas/estado';
 import { atualizar, renascer } from '../src/sistemas/mundo';
-import { PARADO, PASSO, rodar, semCritico } from './apoio';
+import { PARADO, PASSO, rodar, semCritico, UM_GOLPE } from './apoio';
 
 /** Herói parado na Região 2, com estas armas, ao lado do inimigo escolhido. */
 function na(sala: '2-1' | '2-3' | '2-4', especie: string, armas: Mundo['heroi']['armas'], longe = 20) {
@@ -22,13 +22,13 @@ function na(sala: '2-1' | '2-3' | '2-4', especie: string, armas: Mundo['heroi'][
   Object.assign(heroi, { x: inimigo.x - longe, y: inimigo.y });
   return { mundo, heroi, inimigo };
 }
-const golpes = (mundo: Mundo, segundos = PASSO) =>
+const golpes = (mundo: Mundo, segundos = UM_GOLPE) =>
   rodar(mundo, segundos).flatMap((e) => (e.tipo === 'golpe' ? [e] : []));
 
 describe('fraqueza e resistência', () => {
   it('na Região 2 a perfuração dá 1,9 vez o dano e o corte é normal', () => {
     const { mundo } = na('2-1', 'ceifeiro', { espadaRetaComum: 10, laminaCurvaComum: 10 });
-    const [reta, curva] = golpes(mundo, 0.3);
+    const [reta, curva] = golpes(mundo, 0.5);
     expect(reta).toMatchObject({ relacao: 'fraco', dano: 130 * 1.9 });
     expect(curva).toMatchObject({ relacao: 'normal', dano: 100 });
   });
@@ -125,8 +125,27 @@ describe('revezamento das espadas', () => {
     });
   });
 
-  it('a flutuante de longo alcance espera a da mão', () => {
-    expect(luta(['laminaCurvaComum', 'espadaRetaComum'], 3, 55).golpes).toHaveLength(0);
+  it('o dano só sai quando a lâmina chega, e segue o inimigo que anda', () => {
+    const { mundo, inimigo } = na('2-1', 'ceifeiro', { laminaCurvaComum: 1 });
+    const antes = inimigo.vida;
+    rodar(mundo, 0.05);
+    expect(inimigo.vida).toBe(antes);
+    inimigo.x += 40;
+    rodar(mundo, 0.1);
+    expect(inimigo.vida).toBeLessThan(antes);
+  });
+
+  it('bater não empurra o inimigo para fora do alcance da mão', () => {
+    const { mundo, heroi, inimigo } = na('2-1', 'ceifeiro', { laminaCurvaComum: 1 });
+    inimigo.vida = 1e12;
+    heroi.vida = heroi.atributos.vida = 1e12;
+    const dados = rodar(mundo, 20).filter((e) => e.tipo === 'golpe').length;
+    expect(dados).toBeGreaterThan(20);
+  });
+
+  it('a flutuante de longo alcance dá meio segundo para a da mão abrir', () => {
+    expect(luta(['laminaCurvaComum', 'espadaRetaComum'], 0.45, 55).golpes).toHaveLength(0);
+    expect(luta(['laminaCurvaComum', 'espadaRetaComum'], 3, 55).golpes.map((g) => g.espaco)).toEqual([1, 1, 1]);
   });
 
   it('nenhuma espada tem a mesma velocidade de outra', () => {
@@ -165,7 +184,7 @@ describe('habilidades', () => {
   it('Tremor deixa o inimigo comum parado por meio segundo', () => {
     const { mundo, heroi, inimigo } = comEstrela('espadaLargaIncomum');
     Object.assign(inimigo, { estado: 'perseguir', x: heroi.x + 55 });
-    atualizar(mundo, PARADO, PASSO, semCritico);
+    while (inimigo.tonto === 0) atualizar(mundo, PARADO, PASSO, semCritico);
     const { x } = inimigo;
     rodar(mundo, 0.4);
     expect(inimigo.x).toBe(x);
@@ -176,10 +195,10 @@ describe('habilidades', () => {
   it('Sede cura e Eco repete com metade, quando a sorte ajuda', () => {
     const sede = comEstrela('laminaCurvaIncomum');
     sede.heroi.vida = 1e6;
-    const cura = atualizar(sede.mundo, PARADO, PASSO, () => 0.05).find((e) => e.tipo === 'curou');
+    const cura = rodar(sede.mundo, UM_GOLPE, PARADO, () => 0.05).find((e) => e.tipo === 'curou');
     expect(cura).toMatchObject({ valor: 9e5 });
     const eco = comEstrela('espadaRetaIncomum');
-    const danos = atualizar(eco.mundo, PARADO, PASSO, () => 0.12).flatMap((e) => (e.tipo === 'golpe' ? [e.dano] : []));
+    const danos = rodar(eco.mundo, UM_GOLPE, PARADO, () => 0.12).flatMap((e) => (e.tipo === 'golpe' ? [e.dano] : []));
     expect(danos).toHaveLength(2);
     expect(danos[1]).toBeCloseTo(danos[0] / 2);
   });
@@ -200,9 +219,10 @@ describe('inimigos da Região 2', () => {
   it('a espada larga pega quem está junto do alvo', () => {
     const { mundo, heroi, inimigo } = na('2-1', 'ceifeiro', { espadaLargaIncomum: 1 }, 40);
     const vizinho = inimigosAqui(mundo).find((i) => i.especie === 'lanceiro')!;
-    Object.assign(vizinho, { estado: 'parado', x: inimigo.x + 25, y: inimigo.y });
+    Object.assign(vizinho, { estado: 'parado', x: inimigo.x + 25, y: inimigo.y, tonto: 1 });
+    inimigo.tonto = 1;
     expect(golpes(mundo)).toHaveLength(2);
-    expect(heroi.espacos[0].recarga).toBeCloseTo(ARMAS.espadaLargaIncomum.recarga);
+    expect(heroi.espacos[0].recarga).toBeGreaterThan(ARMAS.espadaLargaIncomum.recarga - UM_GOLPE - PASSO);
   });
 
   it('o chefe usa giro, investida e salto, e dá a espada larga', () => {

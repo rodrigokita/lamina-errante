@@ -155,10 +155,12 @@ export class Interface extends Phaser.Scene {
     const { heroi } = this.jogo.mundo;
     switch (evento.tipo) {
       case 'golpe': {
-        const p = this.jogo.naTela(evento.x, evento.y - 30);
+        // Acima da barra de vida e do prêmio, para não cobrir nenhum dos dois.
+        const { especie } = inimigosAqui(this.jogo.mundo)[evento.inimigo];
+        const p = this.jogo.naTela(evento.x, evento.y - INIMIGOS[especie].altura - 25);
         const texto = formatar(evento.dano) + (evento.critico ? ' ★' : '');
         this.flutuantes.soltar(
-          p.x, p.y, texto, COR_RELACAO[evento.relacao], ICONE_TIPO[evento.tipoDano], evento.critico ? 22 : 16,
+          p.x, p.y, texto, COR_RELACAO[evento.relacao], ICONE_TIPO[evento.tipoDano], evento.critico ? 21 : 16, `inimigo${evento.inimigo}`,
         );
         if (evento.relacao === 'resiste' && !this.avisouResistencia) {
           this.avisouResistencia = true;
