@@ -17,10 +17,8 @@ interface Cabo {
   fita: [string, string];
   metal: Tons;
   comprimento: number;
-  guarda: 'tsuba' | 'onda' | 'cruz' | 'garra' | 'coroa' | 'asa' | 'bloco' | 'dragao';
+  guarda: 'tsuba' | 'cruz' | 'garra' | 'coroa' | 'asa' | 'bloco' | 'dragao';
   gema?: string;
-  /** Cordão pendurado no pomo. */
-  borla?: string;
   /** Escama clara, média e escura, e olho do dragão. */
   dragao?: [string, string, string, string];
 }
@@ -30,7 +28,7 @@ interface Lamina {
   largura: number;
   /** Fio, claro, médio e escuro. */
   tons: Tons;
-  /** Quanto a ponta sobe. */
+  /** Curva da katana: quanto as pontas do cabo e da lâmina sobem em relação ao meio da espada. */
   arco?: number;
   runas?: string;
   sulco?: string;
@@ -74,46 +72,46 @@ const PRATA: Tons = ['#ffffff', '#c4d0e8', '#8494b8', '#4c5878'];
 export const VISUAL: Record<IdArma, VisualDaArma> = {
   laminaCurvaComum: {
     corpo: 'curva',
-    lamina: { comprimento: 42, largura: 3, tons: ['#ffffff', '#c8d4e8', '#8c9cbc', '#5c6c90'], arco: 5 },
-    cabo: { fita: ['#3f7fd8', '#1e3a70'], metal: LATAO, comprimento: 11, guarda: 'tsuba' },
+    lamina: { comprimento: 41, largura: 3, tons: ['#ffffff', '#c8d4e8', '#8c9cbc', '#5c6c90'], arco: 3.2 },
+    cabo: { fita: ['#3f7fd8', '#1e3a70'], metal: LATAO, comprimento: 15, guarda: 'tsuba' },
     marca: { riscos: [-35], particula: 'lasca', quantas: 4, cor: '#a8c4f0', clara: '#ffffff' },
     rastro: 0xffffff,
   },
   laminaCurvaIncomum: {
     corpo: 'curva',
-    lamina: { comprimento: 45, largura: 3, tons: ['#f0fff4', '#98e8bc', '#48a07c', '#246454'], arco: 10 },
-    cabo: { fita: ['#b07840', '#6c4028'], metal: LATAO, comprimento: 11, guarda: 'tsuba', borla: '#54b08c' },
+    lamina: { comprimento: 44, largura: 3, tons: ['#f0fff4', '#98e8bc', '#48a07c', '#246454'], arco: 4.6 },
+    cabo: { fita: ['#b07840', '#6c4028'], metal: LATAO, comprimento: 16, guarda: 'tsuba' },
     marca: { riscos: [-60], particula: 'folha', quantas: 6, cor: '#54b07c', clara: '#c8ffd8' },
     rastro: 0xa8f0c4,
   },
   laminaCurvaRara: {
     corpo: 'curva',
-    lamina: { comprimento: 49, largura: 3, tons: ['#ffffff', '#ffec80', '#6478b8', '#343c70'], arco: 7 },
-    cabo: { fita: ['#4c5cb0', '#282c64'], metal: OURO, comprimento: 12, guarda: 'tsuba', gema: '#ffe45c', borla: '#ffd23c' },
+    lamina: { comprimento: 48, largura: 3, tons: ['#ffffff', '#ffec80', '#6478b8', '#343c70'], arco: 3.6 },
+    cabo: { fita: ['#4c5cb0', '#282c64'], metal: OURO, comprimento: 17, guarda: 'tsuba', gema: '#ffe45c' },
     efeito: { jeito: 'brilho', cor: '#ffe45c', clara: '#ffffff' },
     marca: { riscos: [-50, -50, -50], particula: 'raio', quantas: 3, cor: '#ffd23c', clara: '#fffbd0' },
     rastro: 0xffec90,
   },
   laminaCurvaEpica: {
     corpo: 'curva',
-    lamina: { comprimento: 54, largura: 3.2, tons: ['#d8fff8', '#48d8cc', '#1c3c50', '#101c30'], arco: 8, runas: '#2c9ca4' },
-    cabo: { fita: ['#2c8c94', '#143c50'], metal: PRATA, comprimento: 13, guarda: 'onda', gema: '#5cf0dc', borla: '#3ce0d0' },
+    lamina: { comprimento: 52, largura: 3.4, tons: ['#d8fff8', '#48d8cc', '#1c3c50', '#101c30'], arco: 4, runas: '#2c9ca4' },
+    cabo: { fita: ['#2c8c94', '#143c50'], metal: PRATA, comprimento: 18, guarda: 'tsuba', gema: '#5cf0dc' },
     efeito: { jeito: 'runas', cor: '#3ce0d0', clara: '#d8fff8', aura: '#2cc0c4' },
     marca: { riscos: [-25, 155], particula: 'gota', quantas: 9, cor: '#38b8c8', clara: '#d0fff8' },
     rastro: 0x7cf0e4,
   },
   laminaCurvaLendaria: {
     corpo: 'curva',
-    lamina: { comprimento: 59, largura: 3.6, tons: ['#ffffff', '#ffd24c', '#c4d4f0', '#5c74b0'], arco: 9, runas: '#3c84e8' },
-    cabo: { fita: ['#3c84e8', '#1c3c8c'], metal: OURO, comprimento: 14, guarda: 'onda', gema: '#58b8ff', borla: '#ffc040' },
+    lamina: { comprimento: 56, largura: 3.6, tons: ['#ffffff', '#ffd24c', '#c4d4f0', '#5c74b0'], arco: 4.2, runas: '#3c84e8' },
+    cabo: { fita: ['#3c84e8', '#1c3c8c'], metal: OURO, comprimento: 19, guarda: 'tsuba', gema: '#58b8ff' },
     efeito: { jeito: 'runas', cor: '#ffe070', clara: '#ffffff', aura: '#ffb830' },
     marca: { riscos: [-20, 200, 90], particula: 'gota', quantas: 12, cor: '#ffc040', clara: '#fff8d0' },
     rastro: 0xffd860,
   },
   laminaCurvaMitica: {
     corpo: 'curva',
-    lamina: { comprimento: 64, largura: 4, tons: ['#ffe8e0', '#ff3c48', '#48141f', '#1c0c14'], arco: 10, runas: '#c82838' },
-    cabo: { fita: ['#50404c', '#201824'], metal: OURO, comprimento: 14, guarda: 'dragao', dragao: ['#c05060', '#702c40', '#341424', '#ffe060'], borla: '#ff3848' },
+    lamina: { comprimento: 60, largura: 4, tons: ['#ffe8e0', '#ff3c48', '#48141f', '#1c0c14'], arco: 4.6, runas: '#c82838' },
+    cabo: { fita: ['#50404c', '#201824'], metal: OURO, comprimento: 20, guarda: 'tsuba', dragao: ['#c05060', '#702c40', '#341424', '#ffe060'] },
     efeito: { jeito: 'raios', cor: '#ff5060', clara: '#ffe8e8', aura: '#ff2840' },
     marca: { riscos: [-45, 45, 0], particula: 'raio', quantas: 7, cor: '#ff3848', clara: '#ffe0dc' },
     rastro: 0xff5058,
@@ -202,25 +200,7 @@ export interface Medidas {
 const medidas = new Map<IdArma, Medidas>();
 export const medidasDaArma = (id: IdArma): Medidas => medidas.get(id)!;
 
-/** Cabeça de dragão de perfil: a katana sai da boca. */
-const DRAGAO = [
-  'HH................',
-  '.HHh..............',
-  '..HHhLL...........',
-  'HH.hLMMLLL........',
-  '.HHLMMkkMMLL......',
-  '..DMMMkEMMMMLLL...',
-  '.DDMMDMMMMMMMMkL..',
-  '..DMMDMMTRRTRRTMT.',
-  '.DDMMDRRRRRRRRRR..',
-  '..DMMDRRRRRRRRRR..',
-  '.DDMMMDTRRTRRTT...',
-  '..DDMMMMMMMMML....',
-  '...DDDMMLLDD......',
-  '.....DD...........',
-];
-const BOCA = { x: 6, y: 8 };
-/** Dragão pequeno: um em cada ponta da cruz da espada reta. */
+/** Cabeça de dragão: no fim do cabo da katana e em cada ponta da cruz da espada reta. */
 const DRAGAOZINHO = [
   'HH........',
   '.HhLLL....',
@@ -230,18 +210,21 @@ const DRAGAOZINHO = [
   '..DMMMML..',
 ];
 
-/** Meio da lâmina: `t` vai da guarda (0) à ponta (1). */
+/**
+ * Meio da lâmina: `t` vai da guarda (0) à ponta (1), e continua para trás pelo cabo. A curva é um arco só,
+ * de ponta a ponta da espada, como numa katana de verdade (70 cm de lâmina para menos de 2 cm de curva).
+ */
 function meioDaLamina(l: Lamina, t: number): number {
-  return -(l.arco ?? 0) * t ** 1.7;
+  return -(l.arco ?? 0) * ((t - 0.2) / 0.8) ** 2;
 }
 
 /** Metade de cima e de baixo da lâmina em `t`, de 0 a 1. */
 function perfil(corpo: VisualDaArma['corpo'], l: Lamina, t: number, i: number): [number, number] {
   const falta = l.comprimento - 1 - i;
   if (corpo === 'curva') {
-    // Largura quase igual do começo ao fim; só no bico o fio sobe, de uma vez, até as costas.
-    const bico = l.largura * 2.6;
-    return [1, falta < bico ? (2 * falta) / bico - 1 : 1];
+    // Afina devagar e termina num bico curto, em que o fio sobe até as costas.
+    const afina = 1 - 0.25 * t;
+    return [afina, falta < 4 ? (falta / 2 - 1) * afina : afina];
   }
   if (corpo === 'reta') {
     const ponta = Math.min(1, (falta + 0.4) / (l.largura * 1.5));
@@ -265,7 +248,8 @@ function pintarLamina(f: Folha, x0: number, meio: number, corpo: VisualDaArma['c
     const centro = meio + meioDaLamina(l, t);
     const [cima, baixo] = perfil(corpo, l, t, i);
     const y0 = Math.round(centro - (cima * largura) / 2);
-    const y1 = Math.round(centro + (baixo * largura) / 2);
+    // Na katana, contar as linhas em vez de arredondar os dois lados deixa o fio liso.
+    const y1 = corpo === 'curva' ? y0 + Math.round(((cima + baixo) * largura) / 2) : Math.round(centro + (baixo * largura) / 2);
     for (let y = y0; y <= y1; y++) f.ponto(x0 + i, y, tons[tomDaLamina(corpo, l, i, y - y0, y1 - y)]);
     if (l.sulco && i > 0 && t < 0.78) f.ponto(x0 + i, centro, l.sulco);
   }
@@ -282,10 +266,11 @@ function pintarLamina(f: Folha, x0: number, meio: number, corpo: VisualDaArma['c
 /** `acima` e `abaixo`: pixels até as costas e até o fio. */
 function tomDaLamina(corpo: VisualDaArma['corpo'], l: Lamina, i: number, acima: number, abaixo: number): number {
   if (corpo === 'curva') {
-    // A linha da têmpera ondula junto do fio.
+    // Costas escuras, aço e a linha da têmpera, que ondula de leve junto do fio.
     if (abaixo === 0) return 0;
-    if (abaixo === 1) return i % 7 < 4 ? 1 : 0;
-    return acima === 0 ? 3 : abaixo === 2 && i % 7 > 4 ? 1 : 2;
+    if (acima === 0) return 3;
+    if (abaixo === 1) return i % 9 < 6 ? 1 : 0;
+    return 2;
   }
   // Dois fios iguais e uma face clara e outra escura.
   if (corpo === 'reta') return acima === 0 || abaixo === 0 ? 0 : acima < abaixo ? 1 : 2;
@@ -312,35 +297,32 @@ function runas(l: Lamina, x0: number, meio: number): [number, number][] {
   return pontos;
 }
 
-function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDaArma['corpo'], largura: number): void {
+function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDaArma['corpo'], l: Lamina): void {
   const alto = corpo === 'larga' ? 5 : 3;
+  // O cabo da katana acompanha a curva da lâmina.
+  const sobe = (i: number) => Math.round(meioDaLamina(l, (i - c.comprimento - 2) / l.comprimento));
   const y = meio - Math.floor(alto / 2);
   for (let i = 0; i < c.comprimento; i++) {
-    for (let j = 0; j < alto; j++) f.ponto(x0 + i, y + j, corpo === 'curva' && j === 1 && i % 3 === 1 ? c.metal[0] : c.fita[(i + j) % 3 === 0 ? 1 : 0]);
-  }
-  if (c.borla) {
-    f.membro(x0, meio + 2, x0 - 2, meio + 6, 0.6, 0.6, [c.fita[1]]);
-    f.membro(x0 - 2, meio + 6, x0 - 1, meio + 10, 1.2, 0.8, [c.borla]);
+    for (let j = 0; j < alto; j++) f.ponto(x0 + i, y + j + sobe(i), corpo === 'curva' ? trancado(c, i, j) : c.fita[(i + j) % 3 === 0 ? 1 : 0]);
   }
   // Pomo: tampa rente na katana, bola na reta, bloco pesado na larga.
-  if (corpo === 'curva') f.caixa(x0 - 2, y, 2, alto, c.metal[1]);
+  if (corpo === 'curva') {
+    if (c.dragao) f.mapa(x0 - 9, y - 2 + sobe(0), DRAGAOZINHO.map((linha) => [...linha].reverse().join('')), tintaDoDragao(c.dragao));
+    else f.caixa(x0 - 2, y + sobe(0), 2, alto, c.metal[1]);
+  }
   else f.membro(x0 - 1, meio, x0 - 1, meio, corpo === 'larga' ? 3.6 : 2.3, corpo === 'larga' ? 3.6 : 2.3, c.metal);
   if (c.gema && corpo !== 'curva') f.caixa(x0 - 2, meio - 1, 2, 2, c.gema);
   const g = x0 + c.comprimento;
+  meio += sobe(c.comprimento);
   const m = c.metal;
   switch (c.guarda) {
     case 'tsuba':
-      f.caixa(g, meio - 4, 2, 9, m[1]);
-      f.caixa(g, meio - 4, 1, 9, m[0]);
+      // Guarda pequena e redonda, vista de lado, e o colar de metal que prende a lâmina.
+      f.caixa(g, meio - 3, 2, 7, m[1]);
+      f.caixa(g, meio - 3, 1, 7, m[0]);
+      f.ponto(g + 1, meio + 3, m[2]);
       f.caixa(g + 2, meio - 1, 3, 4, m[1]);
-      break;
-    case 'onda':
-      // Tsuba em forma de onda: sobe para um lado e desce para o outro.
-      f.caixa(g, meio - 5, 2, 11, m[1]);
-      f.membro(g, meio - 5, g + 4, meio - 7, 1.4, 0.6, m);
-      f.membro(g + 1, meio + 5, g - 3, meio + 7, 1.4, 0.6, m);
-      f.caixa(g + 2, meio - 2, 4, 5, m[1]);
-      f.caixa(g + 2, meio - 2, 4, 1, m[0]);
+      f.caixa(g + 2, meio - 1, 3, 1, m[2]);
       break;
     case 'cruz':
       f.caixa(g, meio - 7, 2, 15, m[1]);
@@ -349,7 +331,7 @@ function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDa
       break;
     case 'bloco': {
       // Travessa grossa, da largura da lâmina.
-      const h = Math.round(largura / 2) + 1;
+      const h = Math.round(l.largura / 2) + 1;
       f.caixa(g - 2, meio - h, 5, h * 2 + 1, m[1]);
       f.caixa(g - 2, meio - h, 1, h * 2 + 1, m[0]);
       f.caixa(g + 2, meio - h, 1, h * 2 + 1, m[2]);
@@ -384,7 +366,6 @@ function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDa
       f.membro(g + 1, meio, g + 1, meio, 3.4, 3.4, m);
       break;
     case 'dragao':
-      if (corpo === 'curva') break;
       for (const s of [-1, 1]) {
         f.membro(g, meio + s * 2, g - 2, meio + s * 6, 1.8, 1.8, c.dragao!);
         const topo = s < 0 ? meio - 12 : meio + 7;
@@ -399,6 +380,12 @@ function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDa
   }
 }
 
+/** Fita cruzada sobre o couro claro: aparecem losangos no meio do cabo. */
+function trancado(c: Cabo, i: number, j: number): string {
+  if (j === 1) return i % 4 === 1 || i % 4 === 2 ? c.metal[0] : c.fita[0];
+  return c.fita[i % 4 === 3 || i % 4 === 0 ? 0 : 1];
+}
+
 function tintaDoDragao([L, M, D, E]: NonNullable<Cabo['dragao']>): Record<string, string> {
   return { L, M, D, E, H: '#fff0d0', h: '#b89070', k: '#1c1018', R: '#5c1420', T: '#fffdf0' };
 }
@@ -407,26 +394,15 @@ function desenhar(v: VisualDaArma): { folha: Folha; x0: number; fim: number; mei
   const { cabo, lamina } = v;
   const alto = Math.max(lamina.largura / 2 + (lamina.arco ?? 0) + 2, 13);
   const meio = Math.ceil(alto) + MARGEM;
-  const inicio = MARGEM + 3;
+  const inicio = MARGEM + (v.corpo === 'curva' && cabo.dragao ? 10 : 3);
   const g = inicio + cabo.comprimento;
-  const dragao = v.corpo === 'curva' && cabo.dragao;
-  const x0 = dragao ? g - 4 + BOCA.x : g + 2;
+  const x0 = g + 2;
   const fim = x0 + lamina.comprimento;
   const folha = new Folha(fim + MARGEM, meio * 2 + 1);
-  if (dragao) {
-    const tinta = tintaDoDragao(dragao);
-    const cabeca = [g - 4, meio - BOCA.y] as const;
-    pintarCabo(folha, inicio, meio, cabo, v.corpo, lamina.largura);
-    folha.mapa(...cabeca, DRAGAO, tinta);
-    pintarLamina(folha, x0, meio, v.corpo, lamina);
-    // Os maxilares ficam por cima e mordem a lâmina.
-    folha.mapa(...cabeca, DRAGAO, { ...tinta, R: '' });
-  } else {
-    pintarLamina(folha, x0, meio, v.corpo, lamina);
-    pintarCabo(folha, inicio, meio, cabo, v.corpo, lamina.largura);
-  }
+  pintarLamina(folha, x0, meio, v.corpo, lamina);
+  pintarCabo(folha, inicio, meio, cabo, v.corpo, lamina);
   folha.contornar();
-  return { folha, x0, fim, meio, pega: inicio + cabo.comprimento * (v.corpo === 'larga' ? 0.6 : 0.55) };
+  return { folha, x0, fim, meio, pega: inicio + cabo.comprimento * (v.corpo === 'larga' ? 0.6 : 0.7) };
 }
 
 /** Halo em volta do desenho: fino nas estreitas, para não engordar a lâmina. */
@@ -474,7 +450,7 @@ function quadroDoEfeito(v: VisualDaArma, { folha, x0, meio }: ReturnType<typeof 
     for (let k = 1; k <= passos; k++) {
       const [ex, ey] = em(de + ((ate - de) * k) / passos);
       const y = k === passos ? ey : ey + (k % 2 ? -1 : 1) * (1 + sorte() * afasta);
-      f.membro(px, py, ex, y, 1.1, 1.1, [cor]);
+      if (v.corpo !== 'curva') f.membro(px, py, ex, y, 1.1, 1.1, [cor]);
       f.membro(px, py, ex, y, 0.5, 0.5, [clara]);
       [px, py] = [ex, y];
     }

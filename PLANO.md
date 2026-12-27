@@ -454,7 +454,7 @@ Missão dos lobos, desvio, espaço de cabeça, defesa por tipo, Livro das Técni
 Espaços restantes, conteúdo final, ajuste geral.
 
 ### Antes da Fase 7: espadas com vida
-Cada formato tem postura, corrida e golpe próprios (`src/arte/pegadas.ts`): curva baixa com uma mão, reta em guarda de esgrima, larga no ombro com duas mãos. Ren respira parado, A silhueta diz o tipo de dano em qualquer raridade: corte é katana comprida e estreita, perfuração é espada reta de dois fios, esmagamento é lâmina larguíssima e pesada. Quanto mais rara, mais trabalhada (`src/arte/espadas.ts`): reflexo na rara, halo e runas na épica e na lendária, cabo de cabeça de dragão e raios na mítica. Cada espada deixa a própria marca no inimigo.
+Cada formato tem postura, corrida e golpe próprios (`src/arte/pegadas.ts`): curva baixa com uma mão, reta em guarda de esgrima, larga no ombro com duas mãos. Ren respira parado, A silhueta diz o tipo de dano em qualquer raridade: corte é katana comprida e estreita (proporções reais: um arco só e bem suave, cabo longo, guarda pequena, bico curto), perfuração é espada reta de dois fios, esmagamento é lâmina larguíssima e pesada. Quanto mais rara, mais trabalhada (`src/arte/espadas.ts`): reflexo na rara, halo e runas na épica e na lendária, cabo de cabeça de dragão e raios na mítica. Cada espada deixa a própria marca no inimigo.
 
 ### Antes da Fase 7: movimento contínuo e caminhos
 Ren é desenhado de novo a cada quadro da tela, misturando as poses (`src/arte/ren.ts`), e as armas nunca pulam de um lugar para outro: a fluidez é a que o aparelho permitir, 60 ou 120 quadros por segundo. As regiões ganharam doze salas, com bifurcações, atalhos e baús, e o mapa mostra as fileiras.
