@@ -8,7 +8,7 @@ export function vitrine(id: IdArma): HTMLElement {
   const caixa = criar('div', 'vitrine');
   const { efeito } = VISUAL[id];
   const por = (nome: string, classe: string): HTMLImageElement => {
-    const img = imagem(nome, 3, 230);
+    const img = imagem(nome, 4, 230);
     img.classList.add(classe);
     caixa.append(img);
     return img;

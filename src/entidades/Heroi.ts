@@ -5,6 +5,7 @@ import { ALTURA_DE_REN, chaoPorQuadro, desenharRen, LARGURA_DE_REN, QUADROS, typ
 import { posturaDeRen, renCaindo, type Postura } from '../arte/ren';
 import { ARMAS } from '../dados/armas';
 import { HEROI } from '../dados/balanceamento';
+import type { Ponto } from '../sistemas/espaco';
 import type { Heroi as DadosHeroi } from '../sistemas/estado';
 import { Boneco } from './Boneco';
 import { Espada } from './Espada';
@@ -19,6 +20,7 @@ const DEITAR = 0.66;
 /** Ren é desenhado de novo a cada quadro da tela: o movimento é tão liso quanto o aparelho deixar. */
 export class Heroi extends Boneco {
   private readonly espada: Espada;
+  private readonly bainha: Phaser.GameObjects.Image;
   private readonly tela: Phaser.Textures.CanvasTexture;
   private jeito: Jeito = 'arco';
   private corrida = 0;
@@ -33,12 +35,13 @@ export class Heroi extends Boneco {
     super(cena, TEXTURA);
     this.tela = cena.textures.get(TEXTURA) as Phaser.Textures.CanvasTexture;
     this.espada = new Espada(cena, 'laminaCurvaComum', 0.3);
+    this.bainha = cena.add.image(0, 0, 'bainha_laminaCurvaComum').setVisible(false);
     this.ultima = this.postura();
   }
 
   override silhueta(): void {
     this.espada.apagar();
-    super.silhueta(this.espada.imagem);
+    super.silhueta(this.espada.imagem, this.bainha);
   }
 
   override piscar(): void {
@@ -68,20 +71,28 @@ export class Heroi extends Boneco {
     if (dados.caido > 0) {
       this.cair(HEROI.tempoCaido - dados.caido);
       this.espada.imagem.setVisible(false);
+      this.bainha.setVisible(false);
       this.espada.acompanhar(dt);
       return;
     }
     this.ultima = this.postura();
-    const { pose, giro, fio } = this.ultima;
+    const { pose, giro, fio, alonga, cintura, giroGuardada } = this.ultima;
     this.pintar(pose);
     this.respirar(this.folego, 1 - this.corrida);
     this.espada.imagem.clearTint().setVisible(naMao !== null);
     if (naMao) {
       this.espada.trocar(naMao);
-      const mao = { x: pose.maoFrente.x - LARGURA_DE_REN / 2, y: pose.maoFrente.y - (ALTURA_DE_REN - 2) };
-      this.segurar(this.espada.imagem, mao, giro, dados.lado, medidasDaArma(naMao).pega, fio);
+      const doPe = ({ x, y }: Ponto) => ({ x: x - LARGURA_DE_REN / 2, y: y - (ALTURA_DE_REN - 2) });
+      const { pega } = medidasDaArma(naMao);
+      this.segurar(this.espada.imagem, doPe(pose.maoFrente), giro, dados.lado, pega, fio, alonga);
+      if (jeito === 'arco') {
+        this.bainha.setTexture(`bainha_${naMao}`).clearTint();
+        this.segurar(this.bainha, doPe(cintura), giroGuardada, dados.lado, pega, -1);
+        this.bainha.setDepth(this.bainha.depth + 0.05);
+      }
     }
-    this.espada.acompanhar(dt);
+    this.bainha.setVisible(naMao !== null && jeito === 'arco');
+    this.espada.acompanhar(dt, jeito === 'arco' && !this.golpe);
   }
 
   private postura(): Postura {

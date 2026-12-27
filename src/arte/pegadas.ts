@@ -16,10 +16,12 @@ interface PoseDeGolpe {
   frente: number;
   tras: number;
   vento: number;
+  /** De 0 a 1: quanto o giro acontece deitado, na altura da cintura, em vez de em pé. */
+  deitado: number;
 }
 
 interface Pegada {
-  parado: { mao: Par; outra: Par; pes: Par; giro: number; inclina: number };
+  parado: { mao: Par; outra: Par; pes: Par; giro: number; inclina: number; desce?: number };
   correndo: { mao: Par; outra: Par; giro: number; inclina: number };
   /** A lâmina chega no inimigo na hora de BATIDA.mao. Recolhe devagar, bate rápido, segura o fim e volta. Entre as poses o movimento é contínuo. */
   golpe: PoseDeGolpe[];
@@ -27,22 +29,34 @@ interface Pegada {
 }
 
 const passo = (
-  quando: number, giro: number, mao: Par, outra: Par, inclina: number, desce: number, frente: number, tras: number, vento: number,
-): PoseDeGolpe => ({ quando, giro, mao, outra, inclina, desce, frente, tras, vento });
+  quando: number, giro: number, mao: Par, outra: Par, inclina: number, desce: number, frente: number, tras: number, vento: number, deitado = 0,
+): PoseDeGolpe => ({ quando, giro, mao, outra, inclina, desce, frente, tras, vento, deitado });
+
+/** Corte de cima a baixo dos espadachins inimigos. */
+export const CORTE_DE_ESPADACHIM: PoseDeGolpe[] = [
+  passo(0.055, -150, [-6, -31], [7, -24], -2, 0, 0, 2, 0.3),
+  passo(0.085, -60, [8, -32], [4, -20], 1, 0, 3, 3, 0.9),
+  passo(0.115, 15, [14, -21], [-7, -21], 3, 3, 8, 6, 1),
+  passo(0.17, 66, [11, -12], [-8, -19], 3, 3, 8, 6, 0.7),
+  passo(0.3, 105, [2, -14], [4, -17], 0, 0, 2, 1, 0.3),
+];
 
 export const PEGADA: Record<Jeito, Pegada> = {
-  // Uma mão só, lâmina baixa e para trás: corta de cima a baixo num arco largo.
+  // Saque de samurai: a katana fica na bainha, na cintura, com a mão no cabo. Sai com a lâmina para baixo,
+  // corta na horizontal e volta para a bainha.
   arco: {
-    parado: { mao: [-4, -15], outra: [5, -16], pes: [-3, 4], giro: 152, inclina: 0 },
-    correndo: { mao: [-6, -17], outra: [6, -20], giro: 172, inclina: 2 },
+    parado: { mao: [8, -17], outra: [3, -15], pes: [-6, 7], giro: 158, inclina: 1, desce: 2 },
+    correndo: { mao: [9, -18], outra: [4, -16], giro: 164, inclina: 3 },
     golpe: [
-      passo(0.055, -150, [-6, -31], [7, -24], -2, 0, 0, 2, 0.3),
-      passo(0.085, -60, [8, -32], [4, -20], 1, 0, 3, 3, 0.9),
-      passo(0.115, 15, [14, -21], [-7, -21], 3, 3, 8, 6, 1),
-      passo(0.17, 66, [11, -12], [-8, -19], 3, 3, 8, 6, 0.7),
-      passo(0.3, 105, [2, -14], [4, -17], 0, 0, 2, 1, 0.3),
+      passo(0.045, 150, [14, -19], [1, -16], 2, 1, 3, 3, 0.4, 0.3),
+      passo(0.07, 88, [16, -19], [-2, -17], 3, 2, 7, 5, 0.9, 1),
+      passo(0.1, 6, [15, -20], [-4, -17], 4, 3, 9, 7, 1, 1),
+      passo(0.135, -44, [12, -21], [-5, -18], 4, 3, 9, 7, 0.9, 1),
+      passo(0.22, -52, [11, -21], [-5, -18], 3, 3, 8, 6, 0.6, 1),
+      passo(0.31, 65, [13, -20], [0, -16], 2, 2, 5, 4, 0.3, 1),
+      passo(0.35, 125, [14, -19], [2, -15], 1, 1, 3, 2, 0.3, 0.9),
     ],
-    duracao: 0.42,
+    duracao: 0.43,
   },
   // Guarda de esgrima: ponta virada para o inimigo e a outra mão nas costas. Recolhe e estoca.
   linha: {

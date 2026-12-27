@@ -494,6 +494,8 @@ body {
 .vitrine {
   position: relative;
   display: grid;
+  /* A sobra em volta do desenho pode ser cortada; a janela não cresce com ela. */
+  grid-template-rows: 98px;
   place-items: center;
   margin-bottom: 10px;
   border-radius: 4px;

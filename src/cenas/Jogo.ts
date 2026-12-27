@@ -636,9 +636,14 @@ export class Jogo extends Phaser.Scene {
   private mostrarGolpe({ arma, x, y, angulo, alvo, batida }: Extract<Evento, { tipo: 'ataque' }>): void {
     const { forma, alcance } = ARMAS[arma];
     const { rastro } = VISUAL[arma];
-    if (forma.jeito === 'arco') this.arcos.push(this.mostrarArco(x, y - 16, angulo, rastro, batida));
-    else if (forma.jeito === 'linha') this.mostrarRisco(x, y - 16, Math.atan2(Math.sin(angulo) * 0.67, Math.cos(angulo)), alcance, rastro, batida);
-    else this.mostrarOnda(alvo.x, alvo.y, forma.raio, batida * 1000, rastro);
+    if (forma.jeito === 'arco') {
+      // Corte deitado, na altura da cintura: a meia-lua fica achatada e só acompanha de leve a altura do alvo.
+      const lado = Math.cos(angulo) < 0 ? Math.PI : 0;
+      const direcao = lado + Math.sin(angulo) * (lado ? -0.35 : 0.35);
+      this.arcos.push(this.mostrarArco(x, y - 18, direcao, rastro, batida).setScale(1.1, 0.42));
+    }
+    if (forma.jeito === 'linha') this.mostrarRisco(x, y - 16, Math.atan2(Math.sin(angulo) * 0.67, Math.cos(angulo)), alcance, rastro, batida);
+    if (forma.jeito === 'queda') this.mostrarOnda(alvo.x, alvo.y, forma.raio, batida * 1000, rastro);
   }
 
   /** O vento das flutuantes nasce onde a lâmina passa, não no herói. */
