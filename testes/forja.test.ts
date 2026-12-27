@@ -122,12 +122,12 @@ describe('Forja', () => {
     expect(mundo.inimigos.torre.some((i) => i.especie === 'rubro')).toBe(true);
   });
 
-  it('a Caçada passa a dar cópias da Alvorada depois de Rubro', () => {
+  it('a Caçada passa a dar cópias das míticas depois de Rubro', () => {
     const mundo = comTudo();
     mundo.forja.estado = 'feita';
-    expect(premioDaCacada(mundo, 40).arma).toBe('espadaLargaEpica');
+    expect(premioDaCacada(mundo, 0, 4).arma).toBe('espadaLargaEpica');
     mundo.torre.andar = TORRE.andares;
-    expect(premioDaCacada(mundo, 40)).toEqual({ arma: 'espadaRetaMitica', copias: 2 });
+    expect(premioDaCacada(mundo, 0, 4)).toEqual({ arma: 'espadaRetaMitica', copias: 2 });
   });
 });
 

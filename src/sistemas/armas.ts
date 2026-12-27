@@ -1,6 +1,6 @@
 import { ALCANCE_FLUTUANTE, ARMAS, BATIDA, EFEITO_HABILIDADE, EVOLUCAO, PESO_DO_GOLPE, RARIDADES, REVEZAMENTO, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
 import { CHANCE_CRITICO, MULT_CRITICO } from '../dados/balanceamento';
-import { ehLobo, INIMIGOS, TINTA, TINTA_DO_LOBO } from '../dados/inimigos';
+import { ehDaCacada, ehLobo, INIMIGOS, TINTA, TINTA_DA_CACADA, TINTA_DO_LOBO } from '../dados/inimigos';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
 import { absorver } from './absorcao';
 import { ataqueDaArma, danoCausado, danoComEstrelas, dps, golpe, relacaoCom } from './combate';
@@ -158,7 +158,7 @@ export function ganharCopia(heroi: Heroi, arma: IdArma): void {
 
 export function atacarComHeroi(mundo: Mundo, dt: number, sorte: Sorte, eventos: Evento[]): void {
   const { heroi } = mundo;
-  const pressa = mundo.arena?.regra?.armas ?? 1;
+  const pressa = mundo.arena?.noite?.armas ?? 1;
   const alvos = heroi.espacos.map((espaco, i) => {
     espaco.recarga = Math.max(0, espaco.recarga - dt * pressa);
     contarRitmo(espaco, dt);
@@ -292,7 +292,7 @@ function ferirInimigo(
     return;
   }
   const relacao = relacaoCom(inimigo.especie, tipo, regiaoAtual(mundo));
-  const critico = sorte() < CHANCE_CRITICO + bonus(heroi, 'critico') + (mundo.arena?.regra?.critico ?? 0);
+  const critico = sorte() < CHANCE_CRITICO + bonus(heroi, 'critico') + (mundo.arena?.noite?.critico ?? 0);
   const tem = (qual: IdHabilidade) => habilidadeAberta(heroi, idArma, qual);
   const clinico = tem('olhoClinico') && relacao === 'fraco' ? 1 + EFEITO_HABILIDADE.olhoClinico.bonus : 1;
   const multCritico = MULT_CRITICO * (1 + bonus(heroi, 'danoCritico'));
@@ -304,7 +304,11 @@ function ferirInimigo(
   }
   if (tem('tremor')) inimigo.tonto = EFEITO_HABILIDADE.tremor.duracao;
 
-  inimigo.vida = Math.max(0, inimigo.vida - dano);
+  // A casca segura tudo até quebrar; o que sobra do golpe se perde com ela.
+  if (inimigo.casca > 0) {
+    inimigo.casca = Math.max(0, inimigo.casca - dano);
+    if (inimigo.casca === 0) eventos.push({ tipo: 'poder', poder: 'casca', quebrou: true, x: inimigo.x, y: inimigo.y });
+  } else inimigo.vida = Math.max(0, inimigo.vida - dano);
   eventos.push({
     tipo: 'golpe', arma: idArma, inimigo: indice, x: inimigo.x, y: inimigo.y, dano, critico, relacao, tipoDano: tipo,
   });
@@ -323,7 +327,7 @@ function ferirInimigo(
 }
 
 /** `parte` é a fração da vida máxima. */
-function curar(heroi: Heroi, parte: number, eventos: Evento[]): void {
+export function curar(heroi: Heroi, parte: number, eventos: Evento[]): void {
   const antes = heroi.vida;
   heroi.vida = Math.min(vidaMaxima(heroi), antes + vidaMaxima(heroi) * parte);
   if (heroi.vida > antes) eventos.push({ tipo: 'curou', valor: heroi.vida - antes });
@@ -337,8 +341,7 @@ function derrotar(mundo: Mundo, inimigo: Inimigo, indice: number, sorte: Sorte, 
   inimigo.golpeAvisado = null;
   inimigo.voltaEm = mundo.agora + dados.retorno;
   eventos.push({ tipo: 'morte', inimigo: indice, x: inimigo.x, y: inimigo.y, premio, arma, peca });
-  mundo.tinta += ehLobo(inimigo.especie) ? TINTA_DO_LOBO : TINTA[inimigo.classe];
-  if (mundo.arena?.tipo === 'cacada') mundo.arena.pontos += mundo.arena.regra?.vale ?? 1;
+  mundo.tinta += ehLobo(inimigo.especie) ? TINTA_DO_LOBO : ehDaCacada(inimigo.especie) ? TINTA_DA_CACADA : TINTA[inimigo.classe];
 
   if (premio) {
     heroi.atributos = absorver(heroi.atributos, premio);

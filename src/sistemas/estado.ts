@@ -1,5 +1,6 @@
 /** O estado do jogo inteiro, sem nada de desenho. */
 import type { IdArma } from '../dados/armas';
+import type { Poder } from '../dados/arenas';
 import type { IdCaminho } from '../dados/livro';
 import type { IdPeca } from '../dados/pecas';
 import { ATRIBUTOS_INICIAIS, FOLEGO } from '../dados/balanceamento';
@@ -20,7 +21,7 @@ import {
 import type { IdMaterial, IdRastro } from '../dados/missoes';
 import type { Atributos, Premio, Relacao, TipoDano } from '../dados/tipos';
 import { sortearPremio } from './absorcao';
-import type { Arena } from './arena';
+import type { Arena, PremioDaMeta } from './arena';
 import { limitar, type Ponto } from './espaco';
 import type { Assunto } from './missoes';
 
@@ -80,6 +81,8 @@ export interface Inimigo {
   especial: number;
   /** Segundos de tontura que faltam. */
   tonto: number;
+  /** Casca que segura os golpes antes da vida. Só na Caçada. */
+  casca: number;
 }
 
 export interface EspacoArma {
@@ -175,8 +178,9 @@ export interface Mundo {
   tomo: 'nova' | 'ensinou' | 'cacada';
   /** Andar mais alto já vencido, e se o Corujão já contou dela. */
   torre: { andar: number; vista: boolean };
-  /** Melhor marca da Caçada em cada dia da semana. */
+  /** Por chefe da Caçada, na ordem dos dias: mais etapas vencidas, e quantas metas já pagaram. */
   recordes: number[];
+  metas: number[];
   /** Só enquanto está dentro da Torre ou da Caçada. */
   arena: Arena | null;
   tinta: number;
@@ -199,7 +203,11 @@ export type Evento =
   | { tipo: 'lampiaoAceso'; qual: number; acesos: number }
   | { tipo: 'andarVencido'; andar: number }
   | { tipo: 'topoTrancado' }
-  | { tipo: 'cacadaFim'; pontos: number; recorde: boolean; arma: IdArma; copias: number }
+  | { tipo: 'cacadaFim'; dia: number; etapas: number; recorde: boolean; caiu: boolean; arma: IdArma; copias: number; metas: PremioDaMeta[] }
+  | { tipo: 'chefeDaNoite'; especie: IdInimigo }
+  | { tipo: 'etapaVencida'; etapa: number; x: number; y: number }
+  | { tipo: 'poder'; poder: Poder; /** Só da casca: fechou agora ou acabou de quebrar. */ quebrou?: boolean; x: number; y: number }
+  | { tipo: 'veneno'; dano: number }
   | { tipo: 'inimigoGolpeou'; especie: IdInimigo; de: Ponto; ate: Ponto }
   | { tipo: 'curou'; valor: number }
   | { tipo: 'heroiFerido'; dano: number }
@@ -261,6 +269,7 @@ export function criarMundo(
     tomo: 'nova',
     torre: { andar: 0, vista: false },
     recordes: [0, 0, 0, 0, 0, 0, 0],
+    metas: [0, 0, 0, 0, 0, 0, 0],
     arena: null,
     tinta: 0,
     tintaRara: false,
@@ -304,6 +313,7 @@ export function criarInimigo(id: string, lugar: LugarInimigo, regiao: DadosRegia
     atras: 0,
     especial: CHEFE.espera,
     tonto: 0,
+    casca: 0,
   };
 }
 
@@ -338,6 +348,7 @@ export function acalmar(inimigo: Inimigo): void {
   inimigo.atras = 0;
   inimigo.especial = CHEFE.espera;
   inimigo.tonto = 0;
+  inimigo.casca = 0;
 }
 
 export function reviver(mundo: Mundo, sala: IdSala, indice: number, sorte: Sorte): void {

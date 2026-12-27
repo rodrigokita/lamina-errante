@@ -364,7 +364,12 @@ A cor também aparece na moldura da barra e no mapa.
 ### Conteúdo posterior
 
 - **Torre:** abre após 6 chefes. 30 andares, uma luta por andar, sem espera.
-- **Caçada Sombria:** 3 minutos para derrotar o máximo de demônios, com regra diferente por dia e recorde pessoal. Pode jogar quantas vezes quiser.
+- **Caçada Sombria:** 3 minutos, quantas vezes quiser, aberta depois do Capitão, com Dona Tomo.
+  - Cada etapa é um bando de cinco demônios e depois o chefe da noite. A seguinte é mais forte (vida x1,35, ataque x1,18), e vencer uma devolve 25% da vida.
+  - Um chefe por dia da semana, cada um com seu poder: Casco Velho (casca que segura golpes), Mãe das Raízes (se cura), Três Brasas (fogo em três lugares), Dama Sanguessuga (rouba vida), Mil Caras (troca de fraqueza), Rainha Lacraia (veneno) e Tambor da Noite (chama demônios). Quem já caiu uma vez pode ser caçado em qualquer dia.
+  - Recorde pessoal por chefe, em etapas. Metas pagas uma vez só, nas etapas 3, 5, 7 e 10. A da etapa 10 é uma mítica e pede os seis chefes do mapa: Meia-Noite (corte), Espinho Lunar (perfuração) ou Lua Cheia (impacto).
+  - Prêmio de toda caçada: 1 cópia a cada 2 etapas, até 4. Depois da Torre, as cópias são de míticas. Cair não perde nada.
+  - Sem ranking, obrigação diária ou espera.
 
 ## 9. Telas
 

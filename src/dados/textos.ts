@@ -178,8 +178,8 @@ export const CONVERSAS: Record<Assunto, Fala[]> = {
   ],
   tomoConselho: [{ ...TOMO, texto: 'O ícone verde ao lado da vida diz qual arma usar. Troque sem dó.' }],
   cacadaNova: [
-    { ...TOMO, texto: 'O Capitão caiu? Então aguenta os demônios que vêm de noite.' },
-    { ...TOMO, texto: 'Três minutos, quantas vezes quiser. Eles dão força contra o próximo chefe.' },
+    { ...TOMO, texto: 'Caiu o Capitão? Agora vêm os demônios da noite, um chefe por dia.' },
+    { ...TOMO, texto: 'Três minutos, quantas vezes quiser. O último prêmio é uma lâmina da lua.' },
   ],
   cacada: [{ ...TOMO, texto: 'A lua está vermelha. Vai encarar?' }],
   luzesNova: [

@@ -2,7 +2,7 @@
 import { ARMAS, ESPACOS_DE_ARMA, EVOLUCAO, type IdArma } from '../dados/armas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
 import { ehLobo, INIMIGOS, type IdInimigo } from '../dados/inimigos';
-import { TORRE } from '../dados/arenas';
+import { METAS, NOITES, TORRE } from '../dados/arenas';
 import { ARENAS, LAMPIOES, ORDEM_SALAS, SALAS, santuarioDe, type IdSala } from '../dados/regioes';
 import { MATERIAIS, RASTROS, type IdRastro } from '../dados/missoes';
 import { CAMINHOS, type IdCaminho } from '../dados/livro';
@@ -14,8 +14,8 @@ import { porLobo } from './missoes';
 import { criarMundo, espacoCom, prenderNoChao, salaAtual, type Mundo, type Rastro, type Sorte } from './estado';
 
 /** A versão 1 não tinha estrelas nem espaços presos; a 2, missões, livro e elmos; a 3, Torre, Caçada e couraças;
- * a 4, a segunda caçada de Kiba e a forja; a 5, os baús. */
-export const VERSAO = 6;
+ * a 4, a segunda caçada de Kiba e a forja; a 5, os baús; a 6, metas da Caçada, que contava pontos e passou a contar etapas. */
+export const VERSAO = 7;
 const PREFIXO = 'LAMINA';
 
 export interface Salvamento {
@@ -55,6 +55,7 @@ export interface Salvamento {
   tomo: Mundo['tomo'];
   torre: Mundo['torre'];
   recordes: number[];
+  metas: number[];
 }
 
 export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
@@ -101,6 +102,7 @@ export function guardar(mundo: Mundo, introVista: boolean): Salvamento {
     tomo: mundo.tomo,
     torre: { ...mundo.torre },
     recordes: [...mundo.recordes],
+    metas: [...mundo.metas],
   };
 }
 
@@ -127,6 +129,7 @@ export function restaurar(salvo: Salvamento, agora: number, sorte: Sorte): Mundo
   mundo.tomo = salvo.tomo;
   mundo.torre = { ...salvo.torre };
   mundo.recordes = [...salvo.recordes];
+  mundo.metas = [...salvo.metas];
   mundo.lobos = { ...salvo.lobos };
   mundo.sombras = { ...salvo.sombras };
   mundo.forja = structuredClone(salvo.forja);
@@ -186,7 +189,11 @@ export function conferir(bruto: unknown): Salvamento | null {
   const corpoAberto = chefesVencidos.includes('ogro');
   const vestida = (v: unknown, lugar: LugarPeca) => (ehPeca(v) && pecas[v] && PECAS[v].lugar === lugar ? v : null);
   const torre = objeto(bruto.torre) ? bruto.torre : {};
-  const recordes = lista(bruto.recordes);
+  // Até a versão 6 o recorde era em pontos: não dá para comparar com etapas.
+  const daCacada = (v: unknown, maximo: number) => {
+    const lidos = (bruto.versao as number) < 7 ? [] : lista(v);
+    return NOITES.map((_, dia) => (positivo(lidos[dia]) ? Math.min(maximo, Math.floor(lidos[dia])) : 0));
+  };
   const tecnicas = { lamina: 0, sangue: 0, vento: 0 };
   if (objeto(bruto.tecnicas)) {
     for (const id of Object.keys(tecnicas) as IdCaminho[]) {
@@ -236,7 +243,8 @@ export function conferir(bruto: unknown): Salvamento | null {
     luzes: lerLuzes(bruto.luzes),
     tomo: bruto.tomo === 'ensinou' || bruto.tomo === 'cacada' ? bruto.tomo : 'nova',
     torre: { andar: positivo(torre.andar) ? Math.min(TORRE.andares, Math.floor(torre.andar)) : 0, vista: torre.vista === true },
-    recordes: Array.from({ length: 7 }, (_, dia) => (positivo(recordes[dia]) ? recordes[dia] : 0)),
+    recordes: daCacada(bruto.recordes, Infinity),
+    metas: daCacada(bruto.metas, METAS.length),
   };
 }
 

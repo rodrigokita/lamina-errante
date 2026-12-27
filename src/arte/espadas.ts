@@ -17,7 +17,7 @@ interface Cabo {
   fita: [string, string];
   metal: Tons;
   comprimento: number;
-  guarda: 'tsuba' | 'cruz' | 'garra' | 'coroa' | 'asa' | 'bloco' | 'dragao';
+  guarda: 'tsuba' | 'cruz' | 'garra' | 'coroa' | 'asa' | 'bloco' | 'dragao' | 'lua';
   gema?: string;
   /** Escama clara, média e escura, e olho do dragão. */
   dragao?: [string, string, string, string];
@@ -32,7 +32,7 @@ interface Lamina {
   arco?: number;
   runas?: string;
   sulco?: string;
-  forma?: 'cutelo' | 'remo' | 'sino';
+  forma?: 'cutelo' | 'remo' | 'sino' | 'luaCheia';
 }
 
 interface Efeito {
@@ -185,6 +185,30 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     marca: { aneis: 1, particula: 'nota', quantas: 2, cor: '#ffc848', clara: '#fff8d0' },
     rastro: 0xffe080,
   },
+  laminaCurvaLunar: {
+    corpo: 'curva',
+    lamina: { comprimento: 34, largura: 2, tons: ['#ffffff', '#b88cff', '#2c1c50', '#140c28'], arco: 2.5, runas: '#8c58f0' },
+    cabo: { fita: ['#5c4c94', '#1c1438'], metal: PRATA, comprimento: 10, guarda: 'lua', dragao: ['#c8b0f8', '#6c50b8', '#2c1c58', '#fff0a0'] },
+    efeito: { jeito: 'raios', cor: '#a060ff', clara: '#f4e8ff', aura: '#7c3cf0' },
+    marca: { riscos: [-20, -20, -20], particula: 'lua', quantas: 3, cor: '#9458f0', clara: '#f4e8ff' },
+    rastro: 0xb488ff,
+  },
+  espadaRetaLunar: {
+    corpo: 'reta',
+    lamina: { comprimento: 32, largura: 5, tons: ['#ffffff', '#8878c0', '#3c3070', '#1c1440'], sulco: '#fff0a0', runas: '#ffffff' },
+    cabo: { fita: ['#3c3070', '#1c1438'], metal: ['#fffbe0', '#f0dc98', '#b09048', '#6c5430'], comprimento: 6, guarda: 'lua', gema: '#c8a0ff' },
+    efeito: { jeito: 'raios', cor: '#ffe890', clara: '#ffffff', aura: '#8c60f0' },
+    marca: { pontas: 12, particula: 'lua', quantas: 3, cor: '#ffe078', clara: '#ffffff' },
+    rastro: 0xfff0b0,
+  },
+  espadaLargaMitica: {
+    corpo: 'larga',
+    lamina: { comprimento: 33, largura: 20, tons: ['#f4ecff', '#7c64b8', '#3c2c68', '#1c1438'], forma: 'luaCheia', runas: '#c8a0ff' },
+    cabo: { fita: ['#6c50b8', '#2c1c58'], metal: PRATA, comprimento: 10, guarda: 'dragao', gema: '#ffe890', dragao: ['#d8c8ff', '#8468cc', '#3c2874', '#ffe890'] },
+    efeito: { jeito: 'raios', cor: '#b478ff', clara: '#fff8e0', aura: '#8c4cff' },
+    marca: { aneis: 2, particula: 'lua', quantas: 4, cor: '#a064ff', clara: '#fff4c0' },
+    rastro: 0xc8a0ff,
+  },
 };
 
 export interface Medidas {
@@ -236,6 +260,13 @@ function perfil(corpo: VisualDaArma['corpo'], l: Lamina, t: number, i: number): 
     const ombro = Math.min(1, 0.4 + i / 8);
     return [ombro * fim, ombro * fim];
   }
+  if (l.forma === 'luaCheia') {
+    // Estreita junto ao cabo e redonda na ponta, como uma lua presa na haste.
+    const r = 0.36;
+    const redondo = Math.sqrt(Math.max(0, 1 - ((t - (1 - r)) / r) ** 2));
+    const haste = 0.5 - 0.1 * t;
+    return [Math.max(redondo, t < 0.6 ? haste : 0), Math.max(redondo, t < 0.6 ? haste : 0)];
+  }
   // Abre como um sino e fecha numa ponta curta e pesada.
   const boca = (0.68 + 0.32 * t ** 1.6) * Math.min(1, 0.3 + falta / 10);
   return [boca, boca];
@@ -260,6 +291,12 @@ function pintarLamina(f: Folha, x0: number, meio: number, corpo: VisualDaArma['c
     for (const s of [-3, 1]) f.caixa(x0 + 4, meio + s, 1, 1, tons[0]);
   }
   if (l.runas) for (const [x, y] of runas(l, x0, meio)) f.ponto(x, y, l.runas);
+  if (l.forma === 'luaCheia') {
+    // A lua, com as manchas dela.
+    const x = x0 + n * 0.64;
+    f.membro(x, meio, x, meio, 6.4, 6.4, ['#fffbe0', '#fff0b0', '#e8cc80', '#b89850']);
+    for (const [dx, dy, r] of [[-2, 1, 1.5], [2, -2, 1.1], [1, 3, 0.9]]) f.membro(x + dx, meio + dy, x + dx, meio + dy, r, r, ['#d8b868']);
+  }
 }
 
 /** `acima` e `abaixo`: pixels até as costas e até o fio. */
@@ -364,6 +401,15 @@ function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDa
         }
       }
       f.membro(g + 1, meio, g + 1, meio, 2.6, 2.6, m);
+      break;
+    case 'lua':
+      // Meia-lua que abraça a lâmina, com as pontas para a frente.
+      for (let a = 0.25; a < Math.PI - 0.25; a += 0.1) {
+        const r = corpo === 'curva' ? 5 : 8;
+        const grossa = Math.sin(a) ** 2 * 1.7 + 0.4;
+        const [px, py] = [g + 6 - Math.sin(a) * r, meio + Math.cos(a) * r];
+        f.membro(px, py, px, py, grossa, grossa, m);
+      }
       break;
     case 'dragao':
       for (const s of [-1, 1]) {

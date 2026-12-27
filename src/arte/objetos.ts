@@ -51,6 +51,16 @@ export function criarObjetos(cena: Phaser.Scene): void {
   dardo().registrar(cena, 'dardo');
   laminaGrande(28, 5, ['#ffc8b8', '#c86c6c', '#843c50', '#522438'], '#8c7480', '#2a1626').registrar(cena, 'arma_demonio');
   malho(38, 12, 6.5, ['#b89088', '#805c60', '#543c46', '#36242f']).registrar(cena, 'arma_demonioBruto');
+  // Os chefes da Caçada.
+  malho(50, 15, 8.5, ['#d8e0c8', '#98a488', '#66705c', '#40483e']).registrar(cena, 'arma_cascoVelho');
+  galho().registrar(cena, 'arma_maeRaiz');
+  laminaGrande(48, 6, ['#fff8c0', '#ffb038', '#e85c28', '#8c2430'], '#5c4448', '#2c1c24').registrar(cena, 'arma_tresBrasas');
+  sombrinha().registrar(cena, 'arma_sanguessuga');
+  leque().registrar(cena, 'arma_milCaras');
+  tenaz().registrar(cena, 'arma_lacraia');
+  malho(40, 11, 8, ['#fff4dc', '#e8c8a0', '#b08860', '#704c40']).registrar(cena, 'arma_tambor');
+  coluna(['#f0ffd0', '#a8d860', '#5c9440', '#30542c']).registrar(cena, 'coluna_raiz');
+  coluna(['#fff4ff', '#d8a8ff', '#8c58e0', '#4c2c8c']).registrar(cena, 'coluna_lua');
   brasa().registrar(cena, 'brasa');
   lotus().registrar(cena, 'lotus');
   coluna(['#fff6c0', '#ffc04a', '#f0702c', '#a83434']).registrar(cena, 'coluna_fogo');
@@ -706,6 +716,76 @@ function coluna(tons: Tons): Folha {
     for (let i = 3; i >= 0; i--) f.membro(22 + dx, 78, 22 + dx * 1.3, topo + (3 - i) * 0 + i * 2, r0 * (0.35 + i * 0.22), 1 + i * 0.8, [tons[i]]);
   }
   for (const [x, y] of [[8, 30], [35, 24], [14, 14], [31, 8], [5, 52], [39, 48]]) f.caixa(x, y, 3, 3, tons[1]);
+  return f;
+}
+
+/** Galho torto com uma flor acesa na ponta. */
+function galho(): Folha {
+  const f = new Folha(62, 26);
+  const casca: Tons = ['#c89868', '#8c6444', '#5c4034', '#3c2828'];
+  f.membro(3, 15, 22, 12, 1.6, 2, casca);
+  f.membro(22, 12, 42, 14, 2, 1.8, casca);
+  f.membro(30, 12, 38, 5, 1.2, 0.6, casca);
+  f.membro(36, 14, 46, 21, 1.2, 0.5, casca);
+  for (const [x, y] of [[38, 5], [27, 9], [46, 21], [20, 15]]) f.membro(x, y, x + 3, y - 1, 1.8, 0.6, ['#c8f088', '#74b850', '#40783c']);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    f.membro(48, 13, 48 + Math.cos(a) * 6, 13 + Math.sin(a) * 6, 1.6, 2.2, ['#ffe0f0', '#ff98c0', '#c85890']);
+  }
+  f.membro(48, 13, 48, 13, 2.6, 2.6, ['#fffbd0', '#ffd860']);
+  f.contornar();
+  return f;
+}
+
+/** Sombrinha fechada, de ponta afiada. */
+function sombrinha(): Folha {
+  const f = new Folha(74, 18);
+  f.membro(3, 9, 26, 9, 1, 1, ['#e8c890', '#a87848', '#6c4838']);
+  for (let i = 0; i < 38; i++) {
+    const t = i / 37;
+    const r = t < 0.2 ? 2 + t * 18 : 5.6 * (1 - (t - 0.2) / 0.8) + 1;
+    for (let j = -Math.round(r); j <= r; j++) {
+      const dobra = Math.sin(j * 1.5 + i * 0.12);
+      f.ponto(24 + i, 9 + j, ['#ff8c94', '#d83c50', '#94203c', '#5c142c'][dobra > 0.5 ? 0 : dobra > -0.2 ? 1 : j > 2 ? 3 : 2]);
+    }
+    if (i === 6 || i === 7) f.caixa(24 + i, 9 - Math.round(r), 1, Math.round(r) * 2 + 1, '#ffe8b0');
+  }
+  f.membro(61, 9, 71, 9, 1.3, 0.4, ['#ffffff', '#c8d0e8', '#8088a8']);
+  f.contornar();
+  return f;
+}
+
+/** Leque de ferro aberto. */
+function leque(): Folha {
+  const f = new Folha(42, 44);
+  const [cx, cy] = [6, 22];
+  for (let y = 0; y < 44; y++) {
+    for (let x = 0; x < 42; x++) {
+      const r = Math.hypot(x - cx, y - cy);
+      const a = Math.atan2(y - cy, x - cx);
+      if (r > 33 || Math.abs(a) > 0.68) continue;
+      const vareta = Math.abs(((a + 0.68) / 0.17) % 1) < 0.22;
+      if (r < 14 && !vareta) continue;
+      f.ponto(x, y, r > 30 ? '#ffffff' : r > 28 ? '#ffd860' : vareta ? '#4c3870' : r > 22 && Math.hypot(x - 28, y - 22) < 5 ? '#ffe890' : a < 0 ? '#a070d8' : '#7048a8');
+    }
+  }
+  f.membro(3, 22, 10, 22, 2, 1.6, ['#ffe890', '#c89840', '#7c5430']);
+  f.contornar();
+  return f;
+}
+
+/** Pinça de lacraia presa num cabo. */
+function tenaz(): Folha {
+  const f = new Folha(52, 28);
+  const casco: Tons = ['#ffb868', '#e06838', '#94302c', '#5c1c28'];
+  f.membro(3, 14, 18, 14, 1.8, 2, ['#8c5c50', '#5c3838', '#3c2028']);
+  f.membro(20, 14, 24, 14, 4.4, 4.4, casco);
+  for (const s of [-1, 1]) {
+    f.membro(25, 14 + s * 3, 34, 14 + s * 9, 2.8, 2.8, casco);
+    f.membro(34, 14 + s * 9, 43, 14 + s * 7, 2.6, 1.6, casco);
+    f.membro(43, 14 + s * 7, 49, 14 + s * 2, 1.4, 0.4, ['#fff4d0', '#e0c080', '#a87848']);
+  }
+  f.contornar();
   return f;
 }
 

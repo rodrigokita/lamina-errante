@@ -43,7 +43,8 @@ export type IdInimigo =
   | 'cogumelo' | 'vulto' | 'vultoArmado' | 'maceiro' | 'guardaLua' | 'tecela'
   | 'brasa' | 'foguista' | 'foguistaArmado' | 'cinzento' | 'caldeireiro' | 'ogro'
   | 'lotus' | 'pescador' | 'pescadorArmado' | 'zarabatana' | 'afogado' | 'barqueiro'
-  | 'demonio' | 'demonioVeloz' | 'demonioBruto' | 'rubro';
+  | 'demonio' | 'demonioVeloz' | 'demonioBruto' | 'rubro'
+  | 'cascoVelho' | 'maeRaiz' | 'tresBrasas' | 'sanguessuga' | 'milCaras' | 'lacraia' | 'tambor';
 
 const ESPADACHIM: DadosInimigo = {
   nome: 'Espadachim',
@@ -151,6 +152,28 @@ const LOBO: DadosInimigo = {
   recuo: 1,
   desvio: 0.25,
   da: 'corte',
+};
+
+/** Chefes da Caçada: menores que os das regiões, porque voltam a cada etapa. */
+const DA_CACADA: DadosInimigo = {
+  nome: '',
+  classe: 'chefe',
+  comportamento: 'chefe',
+  fatorVida: 13,
+  fatorAtaque: 3,
+  fatorAbsorcao: 3,
+  retorno: Infinity,
+  altura: 62,
+  velocidade: 70,
+  visao: 1000,
+  coleira: Infinity,
+  distanciaAtaque: 42,
+  preparo: 0.3,
+  aviso: 0.8,
+  duracaoGolpe: 0.28,
+  descanso: 0.9,
+  recuo: 0,
+  relacoes: {},
 };
 
 export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
@@ -460,7 +483,16 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     da: 'corte',
     desvio: 0.1,
   },
+  cascoVelho: { ...DA_CACADA, nome: 'Casco Velho', fatorVida: 11, velocidade: 52, distanciaAtaque: 44, preparo: 0.4 },
+  maeRaiz: { ...DA_CACADA, nome: 'Mãe das Raízes', velocidade: 54, distanciaAtaque: 50 },
+  tresBrasas: { ...DA_CACADA, nome: 'Três Brasas', fatorAtaque: 2.6 },
+  sanguessuga: { ...DA_CACADA, nome: 'Dama Sanguessuga', fatorVida: 11, velocidade: 84 },
+  milCaras: { ...DA_CACADA, nome: 'Mil Caras', velocidade: 76 },
+  lacraia: { ...DA_CACADA, nome: 'Rainha Lacraia', fatorAtaque: 2.5, velocidade: 80, distanciaAtaque: 48 },
+  tambor: { ...DA_CACADA, nome: 'Tambor da Noite', fatorVida: 10, velocidade: 52, preparo: 0.4 },
 };
+
+export const ehDaCacada = (especie: IdInimigo): boolean => INIMIGOS[especie].classe === 'chefe' && INIMIGOS[especie].retorno === Infinity;
 
 /** Os lobos das caçadas de Kiba: um por vez, e não voltam. */
 export const ehLobo = (especie: IdInimigo): boolean => especie === 'lobo' || especie === 'loboSombra' || especie === 'loboAlfa';
@@ -477,6 +509,7 @@ export const RARO = { chance: 0.12, vida: 1.8, ataque: 1.25, absorcao: 5 };
 /** Tinta que cada um deixa. Plantas não deixam nada. */
 export const TINTA = { planta: 0, normal: 1, raro: 2, elite: 3, chefe: 20 };
 export const TINTA_DO_LOBO = 5;
+export const TINTA_DA_CACADA = 4;
 
 /** A cor de cada classe no chão, na moldura da barra e no mapa. */
 export const COR_DA_CLASSE: Partial<Record<keyof typeof TINTA, number>> = { raro: 0x4db2ff, elite: 0xb56cff };
@@ -492,6 +525,13 @@ export const ESPECIAL: Partial<Record<IdInimigo, Jeito>> = {
   ogro: 'raio',
   barqueiro: 'raio',
   rubro: 'investida',
+  cascoVelho: 'giro',
+  maeRaiz: 'raio',
+  tresBrasas: 'raio',
+  sanguessuga: 'investida',
+  milCaras: 'raio',
+  lacraia: 'investida',
+  tambor: 'salto',
 };
 
 /** Raio da onda de poeira da pancada dos brutos. */
