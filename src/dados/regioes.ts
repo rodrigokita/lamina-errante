@@ -1,11 +1,12 @@
 import type { IdArma } from './armas';
 import type { IdInimigo } from './inimigos';
 import type { IdPeca } from './pecas';
+import { ligar, salasDosRamais } from './ramais';
 import type { TipoDano } from './tipos';
 
 /** 7 é a Torre e 8, a Caçada: só emprestam cenário e música. */
 export type IdRegiao = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-export type IdSala = `${1 | 2 | 3 | 4 | 5 | 6}-${1 | 2 | 3 | 4}` | 'torre' | 'cacada';
+export type IdSala = `${1 | 2 | 3 | 4 | 5 | 6}-${1 | 2 | 3 | 4 | 5 | 6}` | 'torre' | 'cacada';
 export type IdPessoa = 'kiba' | 'corujao' | 'tomo' | 'umi';
 
 export interface DadosRegiao {
@@ -39,6 +40,8 @@ export interface Passagem {
   /** Chefe que precisa ser vencido para abrir. */
   exigeChefe?: IdInimigo;
   motivo?: string;
+  /** Caminho pelo fundo (sobe) ou pela frente (desce) da sala, em vez dos lados. */
+  vertical?: 'sobe' | 'desce';
 }
 
 export interface DadosSala {
@@ -52,6 +55,10 @@ export interface DadosSala {
   passagens: Passagem[];
   inimigos: LugarInimigo[];
   pessoas?: { id: IdPessoa; x: number; y: number }[];
+  /** Abre uma vez só, depois que quem guarda cai. */
+  bau?: { x: number; y: number; arma: IdArma; copias: number };
+  /** Só nos ramais: em cima ou embaixo de qual sala do caminho principal. */
+  noMapa?: { linha: -1 | 1; junto: IdSala };
 }
 
 export const REGIAO_1: DadosRegiao = {
@@ -609,7 +616,10 @@ export const SALAS: Record<IdSala, DadosSala> = {
     inimigos: [],
   },
   cacada: { ...CHAO, regiao: 8, largura: 600, passagens: [], inimigos: [] },
+  // Ficam no fim da lista: a ordem das outras decide o desenho do cenário delas.
+  ...salasDosRamais(CHAO),
 };
+ligar(SALAS);
 
 /** Missão "Luzes do Mangue", de Umi. */
 export const LAMPIOES: { sala: IdSala; x: number; y: number }[] = [
@@ -621,7 +631,7 @@ export const LAMPIOES: { sala: IdSala; x: number; y: number }[] = [
 ];
 
 export const ARENAS: IdSala[] = ['torre', 'cacada'];
-/** As salas do mapa, da esquerda para a direita. */
+/** As salas do mapa: o caminho principal, da esquerda para a direita, e depois os ramais. */
 export const ORDEM_SALAS = (Object.keys(SALAS) as IdSala[]).filter((s) => !ARENAS.includes(s));
 
 /** Onde o herói renasce: o santuário da região em que caiu. */

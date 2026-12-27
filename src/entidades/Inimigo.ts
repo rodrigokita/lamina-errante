@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { chaoPorQuadro, GOLPE, maoDaArma, QUADROS } from '../arte/personagens';
 import { ehLobo, INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import type { Inimigo as DadosInimigo } from '../sistemas/estado';
+import { chegando, entre, pertoDe } from '../arte/curva';
 import { Boneco } from './Boneco';
 
 /** Cai de joelhos, deita e some. A planta só some. */
@@ -10,6 +11,8 @@ const DURACAO_SUMIR_PLANTA = 0.25;
 const DURACAO_SUMIR_CHEFE = 3.2;
 const ESPACO_ENTRE_VULTOS = 0.05;
 const ALTURA_DO_SALTO = 58;
+/** Quanto menor, mais colada a arma fica na pose. */
+const DEMORA_DA_ARMA = 0.022;
 
 /** Quem não está aqui usa a lâmina dos renegados. */
 const ARMA_NA_MAO: Partial<Record<IdInimigo, string>> = {
@@ -58,6 +61,10 @@ export class Inimigo extends Boneco {
   private sumindo = 0;
   private readonly duracaoSumir: number;
   private proximoVulto = 0;
+  private lamina: { x: number; y: number; giro: number; fio: number } | null = null;
+  private ultimoQuadro = '';
+  private meio = '';
+  private noMeio = 0;
   private readonly lanca: boolean;
 
   constructor(cena: Phaser.Scene, dados: DadosInimigo) {
@@ -97,7 +104,8 @@ export class Inimigo extends Boneco {
     if (INIMIGOS[dados.especie].comportamento === 'planta') return;
 
     const quadro = this.quadro(dados);
-    this.corpo.setTexture(quadro);
+    this.corpo.setTexture(this.semSalto(quadro, dt));
+    this.respirar(this.relogio * 3 + dados.casa.x, quadro.includes('_parado_') ? 1 : 0);
 
     // Em descanso a lâmina aponta para trás; a lança fica em pé.
     let giro = this.lanca ? -80 : 148;
@@ -147,7 +155,33 @@ export class Inimigo extends Boneco {
       pega = dados.especie === 'zarabatana' ? 0.2 : 0.6;
     }
     this.arma.clearTint().setVisible(visivel && !morto).setAlpha(opacidade);
-    this.segurar(this.arma, maoDaArma(quadro), giro, lado, pega);
+    this.acompanhar(maoDaArma(quadro), giro, dt);
+    const { x, y, giro: g2, fio } = this.lamina!;
+    this.segurar(this.arma, { x, y }, g2, lado, pega, fio);
+  }
+
+  /** A arma persegue a posição certa em vez de pular para ela. */
+  private acompanhar(mao: { x: number; y: number }, giro: number, dt: number): void {
+    const fio = Math.cos((giro * Math.PI) / 180) < 0 && giro > 0 ? -1 : 1;
+    const l = (this.lamina ??= { ...mao, giro, fio });
+    const t = chegando(dt, DEMORA_DA_ARMA);
+    l.x = entre(l.x, mao.x, t);
+    l.y = entre(l.y, mao.y, t);
+    l.giro = pertoDe(entre(l.giro, pertoDe(giro, l.giro), t), 0);
+    l.fio = entre(l.fio, fio, t);
+  }
+
+  /** Entre duas poses seguidas do golpe, mostra a do meio por um instante. */
+  private semSalto(quadro: string, dt: number): string {
+    this.noMeio = Math.max(0, this.noMeio - dt);
+    const [antes, agora] = [this.ultimoQuadro, quadro].map((q) => q.split('_atacar_'));
+    if (quadro !== this.ultimoQuadro) {
+      this.ultimoQuadro = quadro;
+      const meio = `${agora[0]}_atacar_${(Number(antes[1]) + Number(agora[1])) / 2}`;
+      this.meio = Math.abs(Number(antes[1]) - Number(agora[1])) === 1 && this.corpo.scene.textures.exists(meio) ? meio : quadro;
+      this.noMeio = 0.028;
+    }
+    return this.noMeio > 0 ? this.meio : quadro;
   }
 
   /** Sombra lilás que fica para trás na investida. */

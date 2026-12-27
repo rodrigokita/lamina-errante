@@ -224,7 +224,8 @@ Peças de defesa também têm tipo e sobem por cópia. Elmo comum: 40 de defesa 
 
 ### Estrutura
 
-- Cada região tem de 3 a 5 **salas retangulares** ligadas por passagens (1-1, 1-2, 1-3...).
+- Cada região tem seis **salas retangulares** ligadas por passagens. As de 1 a 4 formam o caminho principal; as 5 e 6 são ramais (`src/dados/ramais.ts`): atalhos que contornam uma sala e desvios com um **baú** que abre uma vez só, depois que o guarda cai. A sala do chefe só se alcança pela sala 3.
+- Aos ramais se chega por escadas no fundo ou na frente da sala. A escada só vale para quem anda na direção dela.
 - A sala é mais larga que a tela; a câmera segue o herói e para nas bordas.
 - Passagem = dois lampiões com luz no meio. Trancada = escura, com cadeado e o motivo escrito ("Vença o chefe da Região 1").
 - Sala 1-1 tem o santuário onde o herói renasce.
@@ -452,6 +453,9 @@ Espaços restantes, conteúdo final, ajuste geral.
 
 ### Antes da Fase 7: espadas com vida
 Cada formato tem postura, corrida e golpe próprios (`src/arte/pegadas.ts`): curva baixa com uma mão, reta em guarda de esgrima, larga no ombro com duas mãos. Ren respira parado, e as espadas flutuam em leque. Quanto mais rara, mais trabalhada (`src/arte/espadas.ts`): reflexo na rara, halo e runas na épica e na lendária, cabo de cabeça de dragão e raios na mítica. Cada espada deixa a própria marca no inimigo.
+
+### Antes da Fase 7: movimento contínuo e caminhos
+Ren é desenhado de novo a cada quadro da tela, misturando as poses (`src/arte/ren.ts`), e as armas nunca pulam de um lugar para outro: a fluidez é a que o aparelho permitir, 60 ou 120 quadros por segundo. As regiões ganharam doze salas, com bifurcações, atalhos e baús, e o mapa mostra as fileiras.
 
 ### Fase 7: acabamento
 PWA sem internet, desempenho, tutorial revisado, créditos e licenças.

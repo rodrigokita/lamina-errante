@@ -22,6 +22,7 @@ export class Pessoa extends Boneco {
     this.relogio += dt;
     this.posicionar(this.lugar.x, this.lugar.y, heroi.x < this.lugar.x ? -1 : 1, dt);
     this.corpo.setTexture(`${this.quem}_parado_${Math.floor(this.relogio * 3) % 4}`);
+    this.respirar(this.relogio * 3, 1);
     this.aviso.setVisible(novidade).setY(this.lugar.y - 54 + Math.sin(this.relogio * 4) * 2);
   }
 }

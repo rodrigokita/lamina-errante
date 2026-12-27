@@ -33,16 +33,23 @@ export class Boneco {
     lado: 1 | -1,
     /** Parte da arma em que a mão pega: 0 é a ponta do cabo. */
     pega = 0.13,
+    /** Lado do fio, para quem vira a lâmina aos poucos. Sem isto ele fica sempre para baixo. */
+    fio = Math.abs(giro) > 90 && giro > 0 ? -1 : 1,
   ): void {
-    const paraTras = Math.abs(giro) > 90;
+    const paraTras = Math.cos((giro * Math.PI) / 180) < 0;
     arma
-      .setPosition(this.corpo.x + mao.x * lado, this.corpo.y + mao.y)
+      .setPosition(this.corpo.x + mao.x * lado, this.corpo.y + mao.y * this.corpo.scaleY)
       .setOrigin(lado > 0 ? pega : 1 - pega, 0.5)
       .setFlipX(lado < 0)
-      // Mantém o fio da lâmina virado para baixo.
-      .setFlipY(paraTras && giro > 0)
+      .setScale(1, fio)
       .setAngle(giro * lado)
       .setDepth(this.corpo.depth + (paraTras ? -0.1 : 0.1));
+  }
+
+  /** O corpo inteiro cresce e baixa um pouco, com os pés no lugar. `quanto` vai de 0 a 1. */
+  protected respirar(fase: number, quanto: number): void {
+    const ar = (1 + Math.sin(fase)) / 2;
+    this.corpo.setScale(1 - ar * quanto * 0.012, 1 + ar * quanto * 0.036);
   }
 
   /** Verdadeiro enquanto pisca por ter levado um golpe. */

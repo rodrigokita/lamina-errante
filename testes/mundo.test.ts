@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { ARMAS } from '../src/dados/armas';
 import { ATRIBUTOS_INICIAIS, FOLEGO, HEROI, RETORNO } from '../src/dados/balanceamento';
 import { INIMIGOS } from '../src/dados/inimigos';
-import { ORDEM_SALAS, REGIAO_1, SALAS, SANTUARIO } from '../src/dados/regioes';
+import { ORDEM_SALAS, REGIAO_1, SALAS, SANTUARIO, type IdSala } from '../src/dados/regioes';
 import { absorver, sortearPremio } from '../src/sistemas/absorcao';
 import { dpsDoHeroi, equipar, ganharCopia, golpeDaArma } from '../src/sistemas/armas';
 import { dentroDaLinha, distancia, vetorDoControle } from '../src/sistemas/espaco';
 import { criarMundo, espacoCom, inimigosAqui } from '../src/sistemas/estado';
-import { bandeiras } from '../src/sistemas/mapa';
+import { bandeiras, entrarNaSala, estadoDoBau, naPassagem } from '../src/sistemas/mapa';
 import { atualizar } from '../src/sistemas/mundo';
+import { guardar, restaurar } from '../src/sistemas/salvar';
 import { mundoCom, PARADO, PASSO, rodar, semCritico } from './apoio';
 
 const { x, y } = SANTUARIO;
@@ -110,12 +111,58 @@ describe('salas', () => {
         if (!para) continue;
         const destino = SALAS[para.sala];
         expect(destino.passagens.some((p) => p.para?.sala === sala)).toBe(true);
-        for (const p of destino.passagens) expect(Math.abs(p.x - para.x)).toBeGreaterThan(14);
+        for (const p of destino.passagens) expect(naPassagem(p, para), `${sala} -> ${para.sala}`).toBe(false);
         for (const i of destino.inimigos) {
           expect(distancia(para, i), `${sala} -> ${para.sala}`).toBeGreaterThan(INIMIGOS[i.especie].visao);
         }
       }
     }
+  });
+
+  it('os ramais dão atalho até a sala antes do chefe, sem pular o chefe', () => {
+    for (const r of [1, 2, 3, 4, 5, 6]) {
+      const daRegiao = ORDEM_SALAS.filter((s) => SALAS[s].regiao === r);
+      expect(daRegiao).toHaveLength(6);
+      const doChefe = SALAS[`${r}-4` as IdSala].passagens.flatMap((p) => (p.para ? [p.para.sala] : []));
+      expect(doChefe.filter((s) => s.startsWith(`${r}-`))).toEqual([`${r}-3`]);
+      for (const s of daRegiao.slice(4)) {
+        for (const { para } of SALAS[s].passagens) expect(SALAS[para!.sala].regiao).toBe(r);
+      }
+    }
+  });
+
+  it('nenhuma porta fica em cima de gente, santuário ou outra porta', () => {
+    for (const id of ORDEM_SALAS) {
+      const { passagens, pessoas = [], santuario, bau } = SALAS[id];
+      const coisas = [...pessoas, ...(santuario ? [santuario] : []), ...(bau ? [bau] : [])];
+      for (const p of passagens.filter((q) => q.vertical)) {
+        for (const c of coisas) expect(distancia(p, c), `${id} ${p.x}`).toBeGreaterThan(48);
+        for (const q of passagens) if (q !== p) expect(distancia(p, q), `${id} ${p.x}`).toBeGreaterThan(48);
+      }
+    }
+  });
+
+  it('a escada só vale andando para ela, não passando pela beira', () => {
+    const mundo = criarMundo(1000, semCritico);
+    const porta = SALAS['1-1'].passagens.find((p) => p.vertical === 'sobe')!;
+    Object.assign(mundo.heroi, { x: porta.x - 10, y: porta.y });
+    rodar(mundo, 0.1, { x: 1, y: 0 });
+    expect(mundo.sala).toBe('1-1');
+    rodar(mundo, 0.1, { x: 0, y: -1 });
+    expect(mundo.sala).toBe('1-5');
+  });
+
+  it('o baú só abre sem o guarda, e uma vez só', () => {
+    const mundo = criarMundo(1000, semCritico);
+    entrarNaSala(mundo, '1-6', semCritico, []);
+    expect(estadoDoBau(mundo)).toBe('guardado');
+    Object.assign(mundo.heroi, { x: SALAS['1-6'].bau!.x, y: SALAS['1-6'].bau!.y });
+    mundo.heroi.vida = mundo.heroi.atributos.vida = 1e6;
+    expect(rodar(mundo, 0.1).some((e) => e.tipo === 'bauAberto')).toBe(false);
+    for (const i of mundo.inimigos['1-6']) Object.assign(i, { estado: 'morto', voltaEm: Infinity });
+    expect(rodar(mundo, 1).filter((e) => e.tipo === 'bauAberto')).toHaveLength(1);
+    expect(mundo.heroi.armas.laminaCurvaComum).toBe(6);
+    expect(restaurar(guardar(mundo, true), 1000, semCritico).baus).toEqual(['1-6']);
   });
 
   it('atravessar muda de sala e os mortos continuam contando', () => {

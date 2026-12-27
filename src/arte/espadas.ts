@@ -5,8 +5,8 @@ import { acaso, Folha, type Tons } from './pincel';
 
 /** Espaço em volta para o brilho e os raios. */
 const MARGEM = 7;
-export const QUADROS_DO_EFEITO = 6;
-export const QUADROS_DA_MARCA = 5;
+export const QUADROS_DO_EFEITO = 12;
+export const QUADROS_DA_MARCA = 12;
 const LADO_DA_MARCA = 64;
 
 interface Cabo {
@@ -425,7 +425,7 @@ function quadroDoEfeito(v: VisualDaArma, { folha, x0, meio }: ReturnType<typeof 
     }
   }
   if (jeito === 'runas') return f;
-  const sorte = acaso(i * 17 + n);
+  const sorte = acaso(Math.floor(i / 2) * 17 + n);
   const raio = (de: number, ate: number, afasta: number, passos: number) => {
     let [px, py] = em(de);
     for (let k = 1; k <= passos; k++) {
@@ -519,7 +519,7 @@ function quadroDaMarca(m: Marca, i: number, semente: number): Folha {
     const a = (k / m.quantas) * Math.PI * 2 + sorte() * 0.9;
     const longe = 5 + t * (15 + sorte() * 9);
     const cai = m.particula === 'gota' || m.particula === 'pedra' ? t * t * 9 : m.particula === 'chama' || m.particula === 'bolha' ? -t * 8 : 0;
-    if (i === 0 || (i === QUADROS_DA_MARCA - 1 && k % 2)) continue;
+    if (t < 0.1 || (t > 0.85 && k % 2)) continue;
     const mapa = DESENHO_DA_PARTICULA[m.particula];
     f.mapa(Math.round(c + Math.cos(a) * longe - 2), Math.round(c + Math.sin(a) * longe * 0.8 + cai - 2), mapa, { a: m.cor, b: m.clara });
   }

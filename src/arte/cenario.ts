@@ -558,7 +558,7 @@ function tabuado(sala: DadosSala, semente: number, p: Paleta): Folha {
   const beira = chaoBase + 9 - horizonte;
   const TABUA = 17;
   const tons = ['#b07c5c', '#a06e52', '#906048', '#7c503e'];
-  const meio = sala.passagens[0].y - horizonte;
+  const meio = 300 - horizonte;
   for (let y = 0; y < beira; y++) {
     const fila = Math.floor(y / TABUA);
     for (let x = 0; x < largura; x++) {
@@ -694,14 +694,20 @@ function chao(sala: DadosSala, semente: number, p: Paleta): Folha {
   const f = new Folha(largura, altura - horizonte);
   const beira = chaoBase + 9 - horizonte;
   const r = acaso(80 + semente);
-  const meio = ((sala.passagens[0]?.y ?? 300) - horizonte) + 4;
+  const meio = 300 - horizonte + 4;
+  const desvios = sala.passagens.filter((p) => p.vertical);
 
   for (let y = 0; y < beira; y++) {
     for (let x = 0; x < largura; x++) {
       const mancha = ruido(x / 46, y / 9, semente) * 0.65 + ruido(x / 13, y / 3, semente + 1) * 0.35;
       // A trilha passa na altura das passagens e serpenteia.
       const curva = Math.sin(x / 85 + semente) * 14;
-      const trilha = 1 - Math.abs(y - meio - curva) / 34 + (ruido(x / 24, y / 4, semente + 4) - 0.5) * 1.5;
+      const solto = (ruido(x / 24, y / 4, semente + 4) - 0.5) * 1.5;
+      let trilha = 1 - Math.abs(y - meio - curva) / 34 + solto;
+      for (const p of desvios) {
+        const naSubida = p.vertical === 'sobe' ? y < meio + curva : y > meio + curva;
+        if (naSubida) trilha = Math.max(trilha, 1 - Math.abs(x - p.x - Math.sin(y / 26) * 5) / 32 + solto * 0.6);
+      }
       if (trilha > 0.52) {
         f.ponto(x, y, p.terra[mancha > 0.6 ? 0 : mancha > 0.36 ? 1 : 2]);
       } else if (trilha > 0.45) {

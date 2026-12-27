@@ -1,22 +1,53 @@
-import { ehLobo, INIMIGOS } from '../dados/inimigos';
+import { ehLobo, INIMIGOS, porteDe } from '../dados/inimigos';
 import { ARENAS, ORDEM_SALAS, type IdSala, type Passagem } from '../dados/regioes';
+import { TINTA_DO_BAU } from '../dados/ramais';
 import { premioDaCacada } from './arena';
 import { ganharCopia } from './armas';
-import type { Ponto } from './espaco';
+import { distancia, type Ponto } from './espaco';
 import { acalmar, reviver, salaAtual, type Evento, type Inimigo, type Mundo, type Sorte } from './estado';
 
 const MEIA_LARGURA = 14;
 const MEIA_ALTURA = 30;
+/** As passagens do fundo e da frente são largas e rasas. */
+const MEIA_LARGURA_VERTICAL = 20;
+const MEIA_ALTURA_VERTICAL = 8;
+const ALCANCE_DO_BAU = 26;
 
 export function passagemAberta(mundo: Mundo, passagem: Passagem): boolean {
   return !passagem.exigeChefe || mundo.chefesVencidos.includes(passagem.exigeChefe);
 }
 
-export function verPassagens(mundo: Mundo, sorte: Sorte, eventos: Evento[]): void {
+export function naPassagem(p: Passagem, { x, y }: Ponto): boolean {
+  const [largura, altura] = p.vertical ? [MEIA_LARGURA_VERTICAL, MEIA_ALTURA_VERTICAL] : [MEIA_LARGURA, MEIA_ALTURA];
+  return Math.abs(x - p.x) <= largura && Math.abs(y - p.y) <= altura;
+}
+
+export type EstadoDoBau = 'guardado' | 'pronto' | 'aberto';
+
+export function estadoDoBau(mundo: Mundo, sala: IdSala = mundo.sala): EstadoDoBau {
+  if (mundo.baus.includes(sala)) return 'aberto';
+  // Só o mais forte da sala guarda o baú.
+  const guarda = mundo.inimigos[sala].some((i) => i.estado !== 'morto' && porteDe(i.especie) === 'forte' && !ehLobo(i.especie));
+  return guarda ? 'guardado' : 'pronto';
+}
+
+export function verBau(mundo: Mundo, eventos: Evento[]): void {
+  const { bau } = salaAtual(mundo);
+  if (!bau || distancia(mundo.heroi, bau) > ALCANCE_DO_BAU || estadoDoBau(mundo) !== 'pronto') return;
+  mundo.baus.push(mundo.sala);
+  mundo.tinta += TINTA_DO_BAU;
+  for (let i = 0; i < bau.copias; i++) ganharCopia(mundo.heroi, bau.arma);
+  eventos.push({ tipo: 'bauAberto', arma: bau.arma, copias: bau.copias, tinta: TINTA_DO_BAU });
+}
+
+/** Quem desvia de um golpe na beira da sala não pode sair dela sem querer: escada só vale andando para ela. */
+function querEntrar({ vertical }: Passagem, { x, y }: Ponto): boolean {
+  return !vertical || (vertical === 'sobe' ? -y : y) > Math.abs(x);
+}
+
+export function verPassagens(mundo: Mundo, direcao: Ponto, sorte: Sorte, eventos: Evento[]): void {
   const { heroi } = mundo;
-  const passagem = salaAtual(mundo).passagens.find(
-    (p) => Math.abs(heroi.x - p.x) <= MEIA_LARGURA && Math.abs(heroi.y - p.y) <= MEIA_ALTURA,
-  );
+  const passagem = salaAtual(mundo).passagens.find((p) => naPassagem(p, heroi) && querEntrar(p, direcao));
   if (!passagem) {
     mundo.naPortaTrancada = false;
     return;

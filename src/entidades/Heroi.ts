@@ -1,25 +1,39 @@
 import type Phaser from 'phaser';
 import { medidasDaArma } from '../arte/espadas';
-import { duracaoDoGolpe, PEGADA, poseDoGolpe, type Jeito } from '../arte/pegadas';
-import { chaoPorQuadro, maoDaArma, QUADROS, QUADROS_RESPIRANDO } from '../arte/personagens';
+import { PEGADA, type Jeito } from '../arte/pegadas';
+import { ALTURA_DE_REN, chaoPorQuadro, desenharRen, LARGURA_DE_REN, QUADROS, type Pose } from '../arte/personagens';
+import { posturaDeRen, renCaindo, type Postura } from '../arte/ren';
 import { ARMAS } from '../dados/armas';
 import { HEROI } from '../dados/balanceamento';
 import type { Heroi as DadosHeroi } from '../sistemas/estado';
 import { Boneco } from './Boneco';
 import { Espada } from './Espada';
 
-/** Quadros por segundo da respiração: um fôlego inteiro leva perto de dois segundos. */
-const RITMO_DO_FOLEGO = 4.5;
+const TEXTURA = 'ren_vivo';
+/** Segundos para sair do parado e chegar na corrida. */
+const ARRANQUE = 0.11;
+const DURACAO_DA_DOR = 0.2;
+const AJOELHAR = 0.55;
+const DEITAR = 0.66;
 
+/** Ren é desenhado de novo a cada quadro da tela: o movimento é tão liso quanto o aparelho deixar. */
 export class Heroi extends Boneco {
   private readonly espada: Espada;
+  private readonly tela: Phaser.Textures.CanvasTexture;
   private jeito: Jeito = 'arco';
-  private ataque = 0;
-  private relogio = 0;
+  private corrida = 0;
+  private folego = 0;
+  private onda = 0;
+  private dor = 0;
+  private golpe: { passou: number; de: Postura } | null = null;
+  private ultima: Postura;
 
   constructor(cena: Phaser.Scene) {
-    super(cena, 'heroi_parado_0');
+    if (!cena.textures.exists(TEXTURA)) cena.textures.createCanvas(TEXTURA, LARGURA_DE_REN, ALTURA_DE_REN);
+    super(cena, TEXTURA);
+    this.tela = cena.textures.get(TEXTURA) as Phaser.Textures.CanvasTexture;
     this.espada = new Espada(cena, 'laminaCurvaComum', 0.3);
+    this.ultima = this.postura();
   }
 
   override silhueta(): void {
@@ -27,56 +41,64 @@ export class Heroi extends Boneco {
     super.silhueta(this.espada.imagem);
   }
 
+  override piscar(): void {
+    super.piscar();
+    this.dor = 1;
+  }
+
   atacar(): void {
-    this.ataque = duracaoDoGolpe(this.jeito);
+    this.golpe = { passou: 0, de: this.ultima };
   }
 
   atualizar(dados: DadosHeroi, dt: number): void {
     // Só a arma do primeiro espaço vai na mão, e é ela que manda na postura.
     const naMao = dados.espacos[0].arma;
     const jeito = naMao ? ARMAS[naMao].forma.jeito : 'arco';
-    if (jeito !== this.jeito) this.ataque = 0;
+    if (jeito !== this.jeito) this.golpe = null;
     this.jeito = jeito;
-    this.relogio += dt;
-    this.ataque = Math.max(0, this.ataque - dt);
     this.posicionar(dados.x, dados.y, dados.lado, dt);
 
-    const caido = dados.caido > 0;
-    const quadro = caido ? this.quadroDaQueda(HEROI.tempoCaido - dados.caido) : this.quadro(dados.andando);
-    this.corpo.setTexture(quadro);
+    const rumo = dados.andando ? 1 : -1;
+    this.corrida = Math.min(1, Math.max(0, this.corrida + (rumo * dt) / ARRANQUE));
+    this.folego += dt * 3.4;
+    this.onda += dt * (4 + this.corrida * 8);
+    this.dor = Math.max(0, this.dor - dt / DURACAO_DA_DOR);
+    if (this.golpe && (this.golpe.passou += dt) >= PEGADA[jeito].duracao) this.golpe = null;
 
-    this.espada.imagem.clearTint().setVisible(!caido && naMao !== null);
+    if (dados.caido > 0) {
+      this.cair(HEROI.tempoCaido - dados.caido);
+      this.espada.imagem.setVisible(false);
+      this.espada.acompanhar(dt);
+      return;
+    }
+    this.ultima = this.postura();
+    const { pose, giro, fio } = this.ultima;
+    this.pintar(pose);
+    this.respirar(this.folego, 1 - this.corrida);
+    this.espada.imagem.clearTint().setVisible(naMao !== null);
     if (naMao) {
       this.espada.trocar(naMao);
-      this.segurar(this.espada.imagem, maoDaArma(quadro), this.giro(dados.andando), dados.lado, medidasDaArma(naMao).pega);
+      const mao = { x: pose.maoFrente.x - LARGURA_DE_REN / 2, y: pose.maoFrente.y - (ALTURA_DE_REN - 2) };
+      this.segurar(this.espada.imagem, mao, giro, dados.lado, medidasDaArma(naMao).pega, fio);
     }
     this.espada.acompanhar(dt);
   }
 
-  private giro(andando: boolean): number {
-    const { parado, correndo, golpe } = PEGADA[this.jeito];
-    if (this.ataque > 0) return golpe[this.poseGolpe()].giro;
-    if (andando) return correndo.giro + Math.sin(this.relogio * 11) * 3;
-    // A lâmina balança junto com o fôlego, um pouco atrasada.
-    return parado.giro + Math.sin((this.relogio * RITMO_DO_FOLEGO * Math.PI * 2) / QUADROS_RESPIRANDO - 0.9) * 5;
+  private postura(): Postura {
+    const { jeito, corrida, folego, onda, golpe } = this;
+    const passo = this.andado / (chaoPorQuadro('heroi') * (QUADROS.andar / 6));
+    return posturaDeRen({ jeito, corrida, passo, folego, onda, golpe, dor: this.dor ** 2 });
   }
 
-  private quadroDaQueda(passou: number): string {
-    return `heroi_cair_${passou < 0.12 ? 0 : passou < 0.3 ? 1 : passou < 0.6 ? 2 : passou < 0.68 ? 3 : 4}`;
+  private pintar(pose: Pose): void {
+    desenharRen(pose).pintarEm(this.tela);
+    this.corpo.setTexture(TEXTURA);
   }
 
-  private poseGolpe(): number {
-    return poseDoGolpe(this.jeito, duracaoDoGolpe(this.jeito) - this.ataque);
-  }
-
-  private quadro(andando: boolean): string {
-    const passo = Math.floor(this.andado / chaoPorQuadro('heroi')) % QUADROS.andar;
-    const corpo = `heroi_${this.jeito}`;
-    if (this.ataque > 0) {
-      const golpe = this.poseGolpe();
-      return andando ? `${corpo}_correrAtacar_${golpe}_${passo}` : `${corpo}_atacar_${golpe}`;
-    }
-    if (this.ferido) return `heroi_dano_${Math.floor(this.relogio * 12) % QUADROS.dano}`;
-    return andando ? `${corpo}_andar_${passo}` : `${corpo}_parado_${Math.floor(this.relogio * RITMO_DO_FOLEGO) % QUADROS_RESPIRANDO}`;
+  private cair(passou: number): void {
+    this.golpe = null;
+    this.respirar(0, 0);
+    if (passou < AJOELHAR) this.pintar(renCaindo((passou / AJOELHAR) ** 1.5, this.onda));
+    else this.corpo.setTexture(passou < DEITAR ? 'heroi_cair_3' : 'heroi_cair_4');
   }
 }

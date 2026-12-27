@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { apagar, comecarTeste, gravar, terminarTeste } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { QUADROS_DA_MARCA, VISUAL } from '../arte/espadas';
-import { horaDoCorte } from '../arte/pegadas';
+import { PEGADA } from '../arte/pegadas';
 import { desenharSala, faltaDesenhar } from '../arte/preparar';
 import { andarDaTorre, TORRE } from '../dados/arenas';
 import { ARMAS, type IdArma } from '../dados/armas';
@@ -20,7 +20,7 @@ import { entrarNaCacada, entrarNaTorre } from '../sistemas/arena';
 import { limitar, type Ponto } from '../sistemas/espaco';
 import { criarMundo, inimigosAqui, regiaoAtual, salaAtual, type Evento, type Mundo } from '../sistemas/estado';
 import { emLinha } from '../sistemas/inimigos';
-import { passagemAberta, viajar } from '../sistemas/mapa';
+import { estadoDoBau, passagemAberta, viajar } from '../sistemas/mapa';
 import { temNovidade } from '../sistemas/missoes';
 import { atualizar, renascer } from '../sistemas/mundo';
 import { guardar, restaurar, type Salvamento } from '../sistemas/salvar';
@@ -75,6 +75,7 @@ export class Jogo extends Phaser.Scene {
   private luzes: (Phaser.GameObjects.Image | null)[] = [];
   private brilho!: Phaser.GameObjects.Image;
   private perigo!: Phaser.GameObjects.Graphics;
+  private bau: Phaser.GameObjects.Image | null = null;
   /** Riscos do golpe na tela: acompanham o herói enquanto ele corre. */
   private readonly arcos: Phaser.GameObjects.Image[] = [];
   /** Segundos que faltam do balanço da tela. */
@@ -163,6 +164,7 @@ export class Jogo extends Phaser.Scene {
     for (const arma of this.flutuantes) arma?.atualizar(this.mundo.heroi, dt);
     inimigosAqui(this.mundo).forEach((dados, i) => this.inimigos[i].atualizar(dados, dt));
     for (const pessoa of this.pessoas) pessoa.atualizar(this.mundo.heroi, temNovidade(this.mundo, pessoa.quem), dt);
+    this.mostrarBau();
     this.desenharPerigo();
     this.adiantarDesenhos(delta / 1000);
     this.balanco = Math.max(0, this.balanco - delta / 1000);
@@ -389,6 +391,12 @@ export class Jogo extends Phaser.Scene {
       this.fundo.push(this.add.image(x, y, 'forja').setOrigin(0.5, 1).setDepth(y));
     }
     if (id === LUGAR_DAS_ARMAS.sala) this.fincarArmas();
+    this.bau = null;
+    if (sala.bau) {
+      const { x, y } = sala.bau;
+      this.bau = this.add.image(x, y, 'bau_guardado').setOrigin(0.5, 1).setDepth(y);
+      this.fundo.push(this.bau, this.add.image(x, y - 1, 'sombra').setAlpha(0.3).setDepth(1));
+    }
     this.inimigos = inimigosAqui(this.mundo).map((dados) => new Inimigo(this, dados));
     this.pessoas = (sala.pessoas ?? []).map((p) => new Pessoa(this, p.id, p));
     this.montarPassagens();
@@ -409,11 +417,22 @@ export class Jogo extends Phaser.Scene {
     });
   }
 
+  private mostrarBau(): void {
+    this.bau?.setTexture(`bau_${estadoDoBau(this.mundo)}`);
+  }
+
   private montarPassagens(): void {
     for (const peca of this.passagens) peca.destroy();
     this.passagens = [];
     for (const passagem of salaAtual(this.mundo).passagens) {
-      const { x, y } = passagem;
+      const { x, y, vertical } = passagem;
+      if (vertical) {
+        // Escada para o mato do fundo ou para baixo, na beira.
+        const pe = vertical === 'sobe' ? y - 4 : y + 34;
+        this.passagens.push(this.add.image(x, pe, `escada_${vertical}`).setOrigin(0.5, 1).setDepth(vertical === 'sobe' ? -6.2 : -4));
+        for (const lado of [-27, 27]) this.passagens.push(this.add.image(x + lado, y + (vertical === 'sobe' ? 0 : 6), 'lampiao').setOrigin(0.5, 1).setDepth(y));
+        continue;
+      }
       const aberta = passagemAberta(this.mundo, passagem);
       this.passagens.push(
         this.add.image(x, y - 6, 'luz_passagem').setDepth(-4).setTint(aberta ? 0xffffff : 0x3a3058).setAlpha(aberta ? 1 : 0.7),
@@ -488,6 +507,15 @@ export class Jogo extends Phaser.Scene {
         tocar('acender');
         this.soltarFaiscas(x, y - 24, 14);
         this.mostrarOnda(x, y, 40);
+        break;
+      }
+      case 'bauAberto': {
+        const { x, y } = salaAtual(this.mundo).bau!;
+        tocar('evoluir');
+        this.soltarFaiscas(x, y - 14, 18);
+        this.soltarLuzes(x, y - 14, 0xffcf5c);
+        this.montarArmas();
+        this.salvar();
         break;
       }
       case 'andarVencido':
@@ -594,7 +622,7 @@ export class Jogo extends Phaser.Scene {
     this.tweens.addCounter({
       from: 0,
       to: QUADROS_DA_MARCA,
-      delay: horaDoCorte(ARMAS[arma].forma.jeito) * 1000,
+      delay: PEGADA[ARMAS[arma].forma.jeito].batida * 1000,
       duration: DURACAO_DA_MARCA,
       onStart: () => marca.setVisible(true),
       onUpdate: (tween) => marca.setTexture(`marca_${arma}_${Math.min(QUADROS_DA_MARCA - 1, Math.floor(tween.getValue() ?? 0))}`),
@@ -639,7 +667,7 @@ export class Jogo extends Phaser.Scene {
     this.tweens.add({
       targets: arco,
       alpha: 0,
-      delay: horaDoCorte('arco') * 1000,
+      delay: PEGADA.arco.batida * 1000,
       duration: 180,
       onStart: () => arco.setVisible(true),
       onComplete: () => {
@@ -657,7 +685,7 @@ export class Jogo extends Phaser.Scene {
       .setDepth(y + 2)
       .setAlpha(0.9)
       .setVisible(false);
-    this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, delay: horaDoCorte('linha') * 1000, duration: 200, onStart: () => risco.setVisible(true), onComplete: () => risco.destroy() });
+    this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, delay: PEGADA.linha.batida * 1000, duration: 200, onStart: () => risco.setVisible(true), onComplete: () => risco.destroy() });
   }
 
   private soltarFaiscas(x: number, y: number, quantas: number): void {
