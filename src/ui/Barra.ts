@@ -40,6 +40,8 @@ export function criarTexto(cena: Phaser.Scene, tamanho: number, cor = '#ffffff')
 }
 
 /** Barra de vida com número. No inimigo, mostra em cima o prêmio que ele dá. */
+const MOLDURA = 0x261a30;
+
 export class Barra {
   private readonly fundo: Phaser.GameObjects.Rectangle;
   private readonly cheio: Phaser.GameObjects.Rectangle;
@@ -58,7 +60,7 @@ export class Barra {
     relacoes: [TipoDano, Relacao][] = [],
   ) {
     const d = densidade;
-    this.fundo = cena.add.rectangle(0, 0, (larguraPontos + 3) * d, 10 * d, 0x261a30);
+    this.fundo = cena.add.rectangle(0, 0, (larguraPontos + 3) * d, 10 * d, MOLDURA);
     this.cheio = cena.add.rectangle(0, 0, larguraPontos * d, 7 * d, cor).setOrigin(0, 0.5);
     this.numero = criarTexto(cena, 10 * d).setOrigin(0.5);
     this.icone = comPremio ? cena.add.image(0, 0, 'icone_vida').setScale(Math.max(1, Math.round(d * 1.3))) : null;
@@ -69,8 +71,9 @@ export class Barra {
     this.partes.push(...this.relacoes);
   }
 
-  mostrar(x: number, y: number, vida: number, maxima: number, premio?: { icone: string; valor: string }): void {
+  mostrar(x: number, y: number, vida: number, maxima: number, premio?: { icone: string; valor: string }, moldura = MOLDURA): void {
     const d = this.densidade;
+    this.fundo.setFillStyle(moldura);
     for (const parte of this.partes) parte.setVisible(true);
     this.fundo.setPosition(x, y);
     this.cheio.setPosition(x - (this.larguraPontos * d) / 2, y).setScale(Math.max(0, vida / maxima), 1);

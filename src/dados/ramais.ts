@@ -88,7 +88,7 @@ function gente(regiao: Regiao, tipo: Ramal['tipo']): LugarInimigo[] {
       { especie: planta, x: 330, y: 385 },
       { especie: perto, x: 265, y: 250, grupo: 'a' },
       { especie: outro, x: 275, y: 340, grupo: 'a' },
-      { especie: forte, x: 385, y: 285 },
+      { especie: forte, x: 385, y: 285, arma },
     ];
   }
   return [

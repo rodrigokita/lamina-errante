@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { ARMAS, EVOLUCAO, PESO_DO_GOLPE, type IdArma } from '../src/dados/armas';
-import { INIMIGOS } from '../src/dados/inimigos';
 import { REGIAO_2 } from '../src/dados/regioes';
 import { evoluir, forcaAqui, golpeDaArma, melhorCombinacao, podeEvoluir, copiasParaEvoluir } from '../src/sistemas/armas';
 import { relacaoCom, relacoesDe } from '../src/sistemas/combate';
@@ -207,17 +206,6 @@ describe('habilidades', () => {
 });
 
 describe('inimigos da Região 2', () => {
-  it('a estocada do lanceiro segue a faixa avisada: sair de lado salva', () => {
-    for (const desvia of [false, true]) {
-      const { mundo, heroi, inimigo } = na('2-1', 'lanceiro', { laminaCurvaComum: 1 }, 55);
-      while (inimigo.estado !== 'preparar') atualizar(mundo, PARADO, PASSO, semCritico);
-      expect(inimigo.golpeAvisado).toMatchObject({ jeito: 'estocada' });
-      if (desvia) heroi.y += 30;
-      const feriu = rodar(mundo, INIMIGOS.lanceiro.preparo + 0.05).some((e) => e.tipo === 'heroiFerido');
-      expect(feriu).toBe(!desvia);
-    }
-  });
-
   it('a espada larga pega quem está junto do alvo', () => {
     const { mundo, heroi, inimigo } = na('2-1', 'ceifeiro', { espadaLargaIncomum: 1 }, 40);
     const vizinho = inimigosAqui(mundo).find((i) => i.especie === 'lanceiro')!;
@@ -227,7 +215,7 @@ describe('inimigos da Região 2', () => {
     expect(heroi.espacos[0].recarga).toBeGreaterThan(ARMAS.espadaLargaIncomum.recarga - UM_GOLPE - PASSO);
   });
 
-  it('o chefe usa giro, investida e salto, e dá a espada larga', () => {
+  it('o especial do chefe é o salto, e ele dá a espada larga', () => {
     const { mundo, heroi, inimigo } = na('2-4', 'brejeiro', { espadaRetaComum: 1 }, 60);
     let s = 7;
     const sorte = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
@@ -236,7 +224,7 @@ describe('inimigos da Região 2', () => {
       inimigo.vida = inimigo.vidaMaxima;
       for (const e of atualizar(mundo, PARADO, PASSO, sorte)) if (e.tipo === 'chefeGolpeou') jeitos.add(e.jeito);
     }
-    expect(jeitos).toEqual(new Set(['giro', 'investida', 'salto']));
+    expect(jeitos).toEqual(new Set(['salto']));
     Object.assign(inimigo, { vida: 1, x: heroi.x + 20, y: heroi.y });
     rodar(mundo, 2);
     expect(heroi.armas.espadaLargaIncomum).toBe(1);

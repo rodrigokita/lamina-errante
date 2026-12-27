@@ -19,7 +19,7 @@ function partidaAvancada(): Mundo {
     espacoCom('espadaRetaComum', true),
     espacoCom('laminaCurvaComum'),
   ];
-  Object.assign(mundo.inimigos['1-2'][6], { estado: 'morto', voltaEm: 5000 + RETORNO.armado });
+  Object.assign(mundo.inimigos['1-2'][6], { estado: 'morto', voltaEm: 5000 + RETORNO.elite });
   return mundo;
 }
 
@@ -39,12 +39,12 @@ describe('salvar', () => {
   });
 
   it('o retorno conta com o jogo fechado', () => {
-    expect(restaurar(salvo, 5000 + RETORNO.armado - 1, semCritico).inimigos['1-2'][6].estado).toBe('morto');
-    expect(restaurar(salvo, 5000 + RETORNO.armado, semCritico).inimigos['1-2'][6].estado).toBe('parado');
+    expect(restaurar(salvo, 5000 + RETORNO.elite - 1, semCritico).inimigos['1-2'][6].estado).toBe('morto');
+    expect(restaurar(salvo, 5000 + RETORNO.elite, semCritico).inimigos['1-2'][6].estado).toBe('parado');
   });
 
   it('relógio atrasado não deixa inimigo sumido por horas', () => {
-    expect(restaurar(salvo, 10, semCritico).inimigos['1-2'][6].voltaEm).toBe(10 + RETORNO.armado);
+    expect(restaurar(salvo, 10, semCritico).inimigos['1-2'][6].voltaEm).toBe(10 + RETORNO.elite);
   });
 
   it('quem fecha caído abre no santuário', () => {

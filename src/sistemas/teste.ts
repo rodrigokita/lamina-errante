@@ -37,27 +37,27 @@ export const PONTOS_DE_TESTE: Record<string, [string, PontoDeTeste][]> = {
 
 /** O que o robô (ferramentas/robo.ts) tem ao vencer cada região. O último é o do topo da Torre. */
 const FORCA: { vida: number; regeneracao: number; dano: [number, number, number]; defesa: [number, number, number] }[] = [
-  { vida: 530, regeneracao: 3, dano: [84, 0, 0], defesa: [6, 0, 0] },
-  { vida: 2600, regeneracao: 12, dano: [190, 300, 18], defesa: [23, 0, 0] },
-  { vida: 29_000, regeneracao: 68, dano: [2000, 300, 2800], defesa: [23, 370, 0] },
-  { vida: 206_000, regeneracao: 800, dano: [29_000, 3300, 2800], defesa: [23, 370, 2800] },
-  { vida: 1.2e6, regeneracao: 6900, dano: [80_000, 188_000, 14_000], defesa: [13_000, 370, 2800] },
-  { vida: 7.3e6, regeneracao: 39_000, dano: [1.1e6, 188_000, 404_000], defesa: [13_000, 56_000, 2800] },
-  { vida: 4.4e8, regeneracao: 2.2e6, dano: [9e7, 640_000, 3.4e6], defesa: [290_000, 4.9e6, 77_000] },
+  { vida: 850, regeneracao: 4, dano: [110, 0, 0], defesa: [7, 0, 0] },
+  { vida: 5200, regeneracao: 17, dano: [360, 450, 0], defesa: [60, 0, 0] },
+  { vida: 35_000, regeneracao: 190, dano: [2700, 450, 2600], defesa: [60, 450, 0] },
+  { vida: 230_000, regeneracao: 1300, dano: [52_000, 2700, 2600], defesa: [60, 450, 3100] },
+  { vida: 1.9e6, regeneracao: 7300, dano: [103_000, 233_000, 2600], defesa: [22_000, 450, 3100] },
+  { vida: 1.3e7, regeneracao: 39_000, dano: [1.4e6, 233_000, 547_000], defesa: [22_000, 147_000, 3100] },
+  { vida: 6.6e8, regeneracao: 3.4e6, dano: [1.2e8, 1.3e6, 3.2e6], defesa: [265_000, 8.2e6, 180_000] },
 ];
 /** Aguenta mais que o normal, mas bate igual: assim o ritmo da luta é o de verdade. */
 const FOLGA = 2;
 
 /** Armas que se juntam em cada região. */
 const ARMAS_DA_REGIAO: Partial<Record<IdArma, number>>[] = [
-  { laminaCurvaComum: 30, espadaRetaComum: 1 },
-  { espadaRetaComum: 12, laminaCurvaIncomum: 4, espadaRetaIncomum: 10, espadaLargaIncomum: 1 },
-  { laminaCurvaIncomum: 12, espadaLargaIncomum: 25, laminaCurvaRara: 1 },
-  { laminaCurvaRara: 20, espadaRetaRara: 1 },
-  { espadaRetaRara: 20, espadaRetaEpica: 6, laminaCurvaEpica: 1 },
-  { laminaCurvaEpica: 15, espadaLargaEpica: 2 },
+  { laminaCurvaComum: 20, espadaRetaComum: 1 },
+  { espadaRetaComum: 9, laminaCurvaIncomum: 4, espadaRetaIncomum: 12, espadaLargaIncomum: 1 },
+  { laminaCurvaIncomum: 6, espadaLargaIncomum: 14, laminaCurvaRara: 1 },
+  { laminaCurvaRara: 15, espadaRetaRara: 1 },
+  { espadaRetaRara: 16, espadaRetaEpica: 6, laminaCurvaEpica: 1 },
+  { laminaCurvaEpica: 10, espadaLargaEpica: 1 },
 ];
-const PECAS_DA_REGIAO: Partial<Record<IdPeca, number>>[] = [{}, {}, {}, { elmoLua: 10, elmoSeda: 1 }, { elmoSeda: 7, couracaBrasa: 1 }, { couracaBrasa: 6, elmoMare: 5, couracaCasco: 1 }];
+const PECAS_DA_REGIAO: Partial<Record<IdPeca, number>>[] = [{}, {}, {}, { elmoLua: 15, elmoSeda: 1 }, { elmoSeda: 12, couracaBrasa: 1 }, { couracaBrasa: 6, elmoMare: 11, couracaCasco: 1 }];
 
 function atributosDe(nivel: number): Atributos {
   const { vida, regeneracao, dano, defesa } = FORCA[nivel];

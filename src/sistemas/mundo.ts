@@ -2,12 +2,12 @@
  * Um passo do jogo: recebe o estado e o tempo que passou, muda o estado
  * e devolve o que aconteceu. A tela só mostra o resultado.
  */
-import { HEROI, PESO_VERTICAL, INTERVALO_REGENERACAO } from '../dados/balanceamento';
+import { DESCANSO, HEROI, PESO_VERTICAL, INTERVALO_REGENERACAO } from '../dados/balanceamento';
 import { santuarioDe } from '../dados/regioes';
 import { atualizarArena } from './arena';
 import { atacarComHeroi } from './armas';
 import type { Ponto } from './espaco';
-import { prenderNoChao, salaAtual, type Evento, type Heroi, type Mundo, type Sorte, semLuta } from './estado';
+import { prenderNoChao, salaAtual, emLuta, inimigosAqui, type Evento, type Mundo, type Sorte, semLuta } from './estado';
 import { atualizarInimigos } from './inimigos';
 import { bonus, vidaMaxima } from './livro';
 import { entrarNaSala, verBau, verPassagens } from './mapa';
@@ -28,7 +28,7 @@ export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte
     }
   } else {
     moverHeroi(mundo, direcao, dt);
-    regenerar(heroi, dt);
+    regenerar(mundo, dt);
     atacarComHeroi(mundo, dt, sorte, eventos);
     verBau(mundo, eventos);
     verPassagens(mundo, direcao, sorte, eventos);
@@ -51,8 +51,6 @@ export function renascer(mundo: Mundo, sorte: Sorte, eventos: Evento[]): void {
   heroi.caido = 0;
   for (const espaco of heroi.espacos) espaco.recarga = espaco.fila = 0;
   mundo.luta = semLuta();
-  heroi.golpesParado = 0;
-  heroi.golpesAndando = 0;
   heroi.golpesDados = 0;
   heroi.golpesResistidos = 0;
   entrarNaSala(mundo, santuario.sala, sorte, eventos);
@@ -69,7 +67,9 @@ function moverHeroi(mundo: Mundo, direcao: Ponto, dt: number): void {
   if (Math.abs(direcao.x) > 0.1) heroi.lado = direcao.x > 0 ? 1 : -1;
 }
 
-function regenerar(heroi: Heroi, dt: number): void {
+function regenerar(mundo: Mundo, dt: number): void {
+  const { heroi } = mundo;
+  if (!inimigosAqui(mundo).some(emLuta)) heroi.vida = Math.min(vidaMaxima(heroi), heroi.vida + vidaMaxima(heroi) * DESCANSO * dt);
   heroi.tempoRegeneracao += dt;
   while (heroi.tempoRegeneracao >= INTERVALO_REGENERACAO) {
     heroi.tempoRegeneracao -= INTERVALO_REGENERACAO;

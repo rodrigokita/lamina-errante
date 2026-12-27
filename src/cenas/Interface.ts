@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ARMAS, type IdArma } from '../dados/armas';
-import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
+import { COR_DA_CLASSE, INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import { LENTO } from '../dados/balanceamento';
 import { PECAS, type IdPeca } from '../dados/pecas';
 import { TORRE } from '../dados/arenas';
@@ -124,6 +124,7 @@ export class Interface extends Phaser.Scene {
             : peca
               ? { icone: `peca_${peca}`, valor: '' }
               : undefined,
+        COR_DA_CLASSE[inimigo.classe],
       );
     });
     this.atualizarChefe();
@@ -245,7 +246,11 @@ export class Interface extends Phaser.Scene {
         break;
       }
       case 'heroiCaiu':
-        this.dica.setText((evento.dica === 'chefe' && this.dicaDoChefe()) || DICAS[evento.dica]);
+        this.dica.setText(
+          evento.dica === 'chefe' && evento.faltou !== undefined
+            ? `${this.dicaDoChefe() ?? DICAS.chefe}\nFaltou tirar ${Math.ceil(evento.faltou * 100)}% da vida.`
+            : DICAS[evento.dica],
+        );
         break;
       case 'chefeVencido':
         // Espera a cena em silhueta acabar.
@@ -407,7 +412,7 @@ export class Interface extends Phaser.Scene {
     const { mundo, tela } = this.jogo;
     const d = tela.densidade;
     const regiao = regiaoAtual(mundo);
-    this.barras = inimigosAqui(mundo).map((i) => new Barra(this, d, 44, 0xd9484d, true, relacoesDe(i.especie, regiao)));
+    this.barras = inimigosAqui(mundo).map((i) => new Barra(this, d, i.classe === 'elite' ? 56 : 44, 0xd9484d, true, relacoesDe(i.especie, regiao)));
     this.barraHeroi = new Barra(this, d, 54, 0x4fbf67, false);
     this.flutuantes = new Flutuantes(this, d);
     this.borda = this.add.graphics().setDepth(30).setAlpha(0);

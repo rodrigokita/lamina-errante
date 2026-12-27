@@ -4,6 +4,7 @@ import type { Relacao, TipoDano } from './tipos';
 /** Os fatores multiplicam os números do inimigo comum da região. */
 export interface DadosInimigo {
   nome: string;
+  classe: 'planta' | 'normal' | 'elite' | 'chefe';
   comportamento: 'planta' | 'espadachim' | 'lanceiro' | 'bruto' | 'arqueiro' | 'veloz' | 'chefe';
   fatorVida: number;
   fatorAtaque: number;
@@ -16,11 +17,9 @@ export interface DadosInimigo {
   visao: number;
   /** Até onde se afasta do lugar de origem. */
   coleira: number;
-  /** Distância em que para e prepara o golpe. */
+  /** Distância em que para e bate. */
   distanciaAtaque: number;
-  /** Distância que o golpe alcança. */
-  alcanceGolpe: number;
-  /** Aviso antes do golpe, em segundos. */
+  /** Segundos com a arma erguida antes de bater. Não é aviso: o golpe sempre pega. */
   preparo: number;
   duracaoGolpe: number;
   descanso: number;
@@ -32,6 +31,8 @@ export interface DadosInimigo {
   da?: TipoDano;
   /** Chance de esquivar de um golpe do herói. */
   desvio?: number;
+  /** Só dos chefes: segundos com a área marcada no chão antes do golpe especial. */
+  aviso?: number;
 }
 
 export type IdInimigo =
@@ -46,6 +47,7 @@ export type IdInimigo =
 
 const ESPADACHIM: DadosInimigo = {
   nome: 'Espadachim',
+  classe: 'normal',
   comportamento: 'espadachim',
   fatorVida: 1,
   fatorAtaque: 1,
@@ -56,16 +58,19 @@ const ESPADACHIM: DadosInimigo = {
   visao: 95,
   coleira: 130,
   distanciaAtaque: 24,
-  alcanceGolpe: 32,
-  preparo: 0.4,
+  preparo: 0.3,
   duracaoGolpe: 0.18,
   descanso: 0.9,
   recuo: 4,
   relacoes: {},
 };
 
+/** Só daqui para cima caem espadas e peças. Quem usa o molde pode trocar a altura e o ritmo. */
+const ELITE = { classe: 'elite', fatorVida: 4, fatorAtaque: 1.3, retorno: RETORNO.elite, recuo: 1 } as const;
+
 const PLANTA: DadosInimigo = {
   nome: 'Broto de glicínia',
+  classe: 'planta',
   comportamento: 'planta',
   fatorVida: 0.2,
   fatorAtaque: 0,
@@ -76,7 +81,6 @@ const PLANTA: DadosInimigo = {
   visao: 0,
   coleira: 0,
   distanciaAtaque: 0,
-  alcanceGolpe: 0,
   preparo: 0,
   duracaoGolpe: 0,
   descanso: 0,
@@ -84,7 +88,7 @@ const PLANTA: DadosInimigo = {
   relacoes: {},
 };
 
-/** Fica a uma lança de distância e avisa a estocada com uma faixa no chão. */
+/** Estoca a uma lança de distância. */
 const LANCEIRO: DadosInimigo = {
   ...ESPADACHIM,
   nome: 'Lanceiro',
@@ -93,14 +97,12 @@ const LANCEIRO: DadosInimigo = {
   visao: 110,
   coleira: 150,
   distanciaAtaque: 58,
-  alcanceGolpe: 74,
-  preparo: 0.6,
   duracaoGolpe: 0.2,
   descanso: 1,
   da: 'perfuracao',
 };
 
-/** Atira de longe, com a linha da flecha marcada no chão, e foge de quem chega perto. */
+/** Atira de longe. Bate menos: aguenta pouco, mas começa antes. */
 const ARQUEIRO: DadosInimigo = {
   ...LANCEIRO,
   nome: 'Arqueiro da Crista',
@@ -110,14 +112,13 @@ const ARQUEIRO: DadosInimigo = {
   visao: 135,
   coleira: 170,
   distanciaAtaque: 115,
-  alcanceGolpe: 165,
-  preparo: 0.75,
+  preparo: 0.4,
   duracaoGolpe: 0.15,
   descanso: 1.5,
   da: 'impacto',
 };
 
-/** Rodeia o herói, dá o bote em linha e para um instante para respirar. */
+/** Corre e esquiva. */
 const VELOZ: DadosInimigo = {
   ...ESPADACHIM,
   nome: 'Vulto',
@@ -126,9 +127,8 @@ const VELOZ: DadosInimigo = {
   velocidade: 105,
   visao: 120,
   coleira: 170,
-  distanciaAtaque: 58,
-  alcanceGolpe: 85,
-  preparo: 0.45,
+  distanciaAtaque: 26,
+  preparo: 0.2,
   duracaoGolpe: 0.2,
   descanso: 1.1,
   recuo: 3,
@@ -146,8 +146,7 @@ const LOBO: DadosInimigo = {
   velocidade: 120,
   visao: 140,
   coleira: 400,
-  distanciaAtaque: 66,
-  alcanceGolpe: 100,
+  distanciaAtaque: 30,
   descanso: 1,
   recuo: 1,
   desvio: 0.25,
@@ -157,29 +156,24 @@ const LOBO: DadosInimigo = {
 export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   planta: PLANTA,
   espadachim: ESPADACHIM,
-  /** Dá uma cópia da arma que carrega, no lugar de atributo. */
-  armado: { ...ESPADACHIM, nome: 'Espadachim armado', fatorVida: 1.6, retorno: RETORNO.armado },
+  armado: { ...ESPADACHIM, ...ELITE, nome: 'Espadachim armado', altura: 48 },
   elite: {
     ...ESPADACHIM,
     nome: 'Veterano',
-    fatorVida: 4,
-    fatorAtaque: 1.5,
-    fatorAbsorcao: 3,
-    retorno: RETORNO.elite,
+    ...ELITE,
     altura: 50,
     velocidade: 56,
     distanciaAtaque: 30,
-    alcanceGolpe: 42,
-    preparo: 0.55,
     recuo: 1,
   },
   capitao: {
     nome: 'Capitão Renegado',
+    classe: 'chefe',
     comportamento: 'chefe',
     // O plano sugeria 40 e 2: o robô vencia em menos de 5 minutos.
     // Assim ele leva de 9 a 16 (meta da Região 1: 10 a 20).
     fatorVida: 100,
-    fatorAtaque: 6,
+    fatorAtaque: 5,
     fatorAbsorcao: 25,
     retorno: RETORNO.chefe,
     altura: 80,
@@ -187,8 +181,8 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     visao: 200,
     coleira: Infinity,
     distanciaAtaque: 46,
-    alcanceGolpe: 62,
-    preparo: 0.8,
+    preparo: 0.35,
+    aviso: 0.8,
     duracaoGolpe: 0.3,
     descanso: 1.1,
     recuo: 0,
@@ -197,20 +191,16 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   junco: { ...PLANTA, nome: 'Tufo de junco', da: 'perfuracao' },
   ceifeiro: { ...ESPADACHIM, nome: 'Ceifeiro', velocidade: 70, da: 'corte' },
   lanceiro: LANCEIRO,
-  batedor: { ...LANCEIRO, nome: 'Batedor armado', fatorVida: 1.6, retorno: RETORNO.armado },
+  batedor: { ...LANCEIRO, ...ELITE, nome: 'Batedor armado', altura: 48 },
   couracado: {
     ...ESPADACHIM,
     nome: 'Couraçado',
+    ...ELITE,
     comportamento: 'bruto',
-    fatorVida: 4,
-    fatorAtaque: 1.6,
-    fatorAbsorcao: 3,
-    retorno: RETORNO.elite,
     altura: 50,
     velocidade: 40,
     distanciaAtaque: 34,
-    alcanceGolpe: 46,
-    preparo: 0.9,
+    preparo: 0.45,
     duracaoGolpe: 0.25,
     descanso: 1.3,
     recuo: 0,
@@ -219,10 +209,11 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   },
   brejeiro: {
     nome: 'Lanceiro do Brejo',
+    classe: 'chefe',
     comportamento: 'chefe',
     // Era 260 e 7: exigia mais de dez idas ao chefe.
     fatorVida: 170,
-    fatorAtaque: 6,
+    fatorAtaque: 5,
     fatorAbsorcao: 25,
     retorno: RETORNO.chefe,
     altura: 78,
@@ -230,8 +221,8 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     visao: 200,
     coleira: Infinity,
     distanciaAtaque: 56,
-    alcanceGolpe: 66,
-    preparo: 0.85,
+    preparo: 0.35,
+    aviso: 0.85,
     duracaoGolpe: 0.32,
     descanso: 1.1,
     recuo: 0,
@@ -241,20 +232,16 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   cardo: { ...PLANTA, nome: 'Cardo do trovão', da: 'impacto' },
   arqueiro: ARQUEIRO,
   sentinela: { ...LANCEIRO, nome: 'Sentinela do Passo', da: 'corte' },
-  sentinelaArmada: { ...LANCEIRO, nome: 'Sentinela armada', fatorVida: 1.6, retorno: RETORNO.armado },
+  sentinelaArmada: { ...LANCEIRO, ...ELITE, nome: 'Sentinela armada', altura: 48 },
   monge: {
     ...ESPADACHIM,
     nome: 'Monge do Trovão',
+    ...ELITE,
     comportamento: 'bruto',
-    fatorVida: 4,
-    fatorAtaque: 1.6,
-    fatorAbsorcao: 3,
-    retorno: RETORNO.elite,
     altura: 50,
     velocidade: 46,
     distanciaAtaque: 34,
-    alcanceGolpe: 48,
-    preparo: 0.8,
+    preparo: 0.45,
     duracaoGolpe: 0.25,
     descanso: 1.2,
     recuo: 0,
@@ -272,17 +259,16 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     fatorAbsorcao: 10,
     altura: 42,
     velocidade: 125,
-    distanciaAtaque: 74,
-    alcanceGolpe: 112,
-    preparo: 0.6,
+    distanciaAtaque: 34,
     recuo: 0,
     desvio: 0.3,
   },
   guardiao: {
     nome: 'Guardião de Bronze',
+    classe: 'chefe',
     comportamento: 'chefe',
     fatorVida: 300,
-    fatorAtaque: 6,
+    fatorAtaque: 5,
     fatorAbsorcao: 25,
     retorno: RETORNO.chefe,
     altura: 84,
@@ -290,8 +276,8 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     visao: 210,
     coleira: Infinity,
     distanciaAtaque: 50,
-    alcanceGolpe: 66,
-    preparo: 0.95,
+    preparo: 0.35,
+    aviso: 0.95,
     duracaoGolpe: 0.35,
     descanso: 1.1,
     recuo: 0,
@@ -300,7 +286,7 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   },
   cogumelo: { ...PLANTA, nome: 'Cogumelo-lampião', da: 'corte' },
   vulto: { ...VELOZ, nome: 'Vulto Lunar', da: 'corte' },
-  vultoArmado: { ...VELOZ, nome: 'Vulto armado', fatorVida: 1.4, desvio: 0.25, retorno: RETORNO.armado },
+  vultoArmado: { ...VELOZ, ...ELITE, nome: 'Vulto armado', desvio: 0.25, altura: 48 },
   maceiro: {
     ...ESPADACHIM,
     nome: 'Maceiro',
@@ -309,8 +295,7 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     fatorAtaque: 1.2,
     velocidade: 48,
     distanciaAtaque: 32,
-    alcanceGolpe: 46,
-    preparo: 0.75,
+    preparo: 0.45,
     duracaoGolpe: 0.22,
     descanso: 1.2,
     recuo: 2,
@@ -319,16 +304,12 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   guardaLua: {
     ...ESPADACHIM,
     nome: 'Guarda-Lua',
+    ...ELITE,
     comportamento: 'bruto',
-    fatorVida: 4,
-    fatorAtaque: 1.6,
-    fatorAbsorcao: 3,
-    retorno: RETORNO.elite,
     altura: 52,
     velocidade: 44,
     distanciaAtaque: 36,
-    alcanceGolpe: 50,
-    preparo: 0.85,
+    preparo: 0.45,
     duracaoGolpe: 0.25,
     descanso: 1.2,
     recuo: 0,
@@ -337,9 +318,10 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   },
   tecela: {
     nome: 'Tecelã Noturna',
+    classe: 'chefe',
     comportamento: 'chefe',
     fatorVida: 420,
-    fatorAtaque: 6,
+    fatorAtaque: 5,
     fatorAbsorcao: 25,
     retorno: RETORNO.chefe,
     altura: 80,
@@ -347,8 +329,8 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     visao: 210,
     coleira: Infinity,
     distanciaAtaque: 52,
-    alcanceGolpe: 62,
-    preparo: 0.85,
+    preparo: 0.35,
+    aviso: 0.85,
     duracaoGolpe: 0.3,
     descanso: 1,
     recuo: 0,
@@ -358,21 +340,17 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   },
   brasa: { ...PLANTA, nome: 'Flor de brasa', da: 'perfuracao' },
   foguista: { ...ESPADACHIM, nome: 'Foguista', velocidade: 72, da: 'perfuracao' },
-  foguistaArmado: { ...ESPADACHIM, nome: 'Foguista armado', fatorVida: 1.6, velocidade: 72, retorno: RETORNO.armado },
+  foguistaArmado: { ...ESPADACHIM, ...ELITE, nome: 'Foguista armado', velocidade: 72, altura: 48 },
   cinzento: { ...VELOZ, nome: 'Cinzento', desvio: 0.25, da: 'corte' },
   caldeireiro: {
     ...ESPADACHIM,
     nome: 'Caldeireiro',
+    ...ELITE,
     comportamento: 'bruto',
-    fatorVida: 4,
-    fatorAtaque: 1.6,
-    fatorAbsorcao: 3,
-    retorno: RETORNO.elite,
     altura: 52,
     velocidade: 44,
     distanciaAtaque: 36,
-    alcanceGolpe: 50,
-    preparo: 0.85,
+    preparo: 0.45,
     duracaoGolpe: 0.25,
     descanso: 1.2,
     recuo: 0,
@@ -381,9 +359,10 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   },
   ogro: {
     nome: 'Ogro das Caldeiras',
+    classe: 'chefe',
     comportamento: 'chefe',
     fatorVida: 340,
-    fatorAtaque: 6,
+    fatorAtaque: 5,
     fatorAbsorcao: 25,
     retorno: RETORNO.chefe,
     altura: 86,
@@ -391,8 +370,8 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     visao: 210,
     coleira: Infinity,
     distanciaAtaque: 54,
-    alcanceGolpe: 70,
-    preparo: 0.95,
+    preparo: 0.35,
+    aviso: 0.95,
     duracaoGolpe: 0.35,
     descanso: 1.1,
     recuo: 0,
@@ -401,21 +380,17 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   },
   lotus: { ...PLANTA, nome: 'Lótus-lampião', da: 'corte' },
   pescador: { ...LANCEIRO, nome: 'Pescador do mangue', da: 'corte' },
-  pescadorArmado: { ...LANCEIRO, nome: 'Pescador armado', fatorVida: 1.6, retorno: RETORNO.armado },
+  pescadorArmado: { ...LANCEIRO, ...ELITE, nome: 'Pescador armado', altura: 48 },
   zarabatana: { ...ARQUEIRO, nome: 'Sopradora de dardos', da: 'impacto' },
   afogado: {
     ...ESPADACHIM,
     nome: 'Afogado',
+    ...ELITE,
     comportamento: 'bruto',
-    fatorVida: 4,
-    fatorAtaque: 1.6,
-    fatorAbsorcao: 3,
-    retorno: RETORNO.elite,
     altura: 52,
     velocidade: 40,
     distanciaAtaque: 36,
-    alcanceGolpe: 50,
-    preparo: 0.9,
+    preparo: 0.45,
     duracaoGolpe: 0.25,
     descanso: 1.3,
     recuo: 0,
@@ -424,9 +399,10 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   },
   barqueiro: {
     nome: 'Barqueiro sem Rosto',
+    classe: 'chefe',
     comportamento: 'chefe',
     fatorVida: 380,
-    fatorAtaque: 6,
+    fatorAtaque: 5,
     fatorAbsorcao: 25,
     retorno: RETORNO.chefe,
     altura: 84,
@@ -434,8 +410,8 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     visao: 210,
     coleira: Infinity,
     distanciaAtaque: 56,
-    alcanceGolpe: 68,
-    preparo: 0.85,
+    preparo: 0.35,
+    aviso: 0.85,
     duracaoGolpe: 0.32,
     descanso: 1,
     recuo: 0,
@@ -456,8 +432,7 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     visao: 600,
     coleira: 1000,
     distanciaAtaque: 32,
-    alcanceGolpe: 46,
-    preparo: 0.8,
+    preparo: 0.45,
     duracaoGolpe: 0.22,
     descanso: 1.2,
     recuo: 1,
@@ -465,9 +440,10 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
   /** Topo da Torre: o homem que venceu Ren na abertura. */
   rubro: {
     nome: 'Rubro',
+    classe: 'chefe',
     comportamento: 'chefe',
     fatorVida: 420,
-    fatorAtaque: 6,
+    fatorAtaque: 5,
     fatorAbsorcao: 25,
     retorno: RETORNO.chefe,
     altura: 64,
@@ -475,8 +451,8 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
     visao: 600,
     coleira: Infinity,
     distanciaAtaque: 46,
-    alcanceGolpe: 58,
-    preparo: 0.7,
+    preparo: 0.35,
+    aviso: 0.7,
     duracaoGolpe: 0.28,
     descanso: 0.8,
     recuo: 0,
@@ -490,41 +466,46 @@ export const INIMIGOS: Record<IdInimigo, DadosInimigo> = {
 export const ehLobo = (especie: IdInimigo): boolean => especie === 'lobo' || especie === 'loboSombra' || especie === 'loboAlfa';
 
 export function porteDe(especie: IdInimigo): 'planta' | 'comum' | 'forte' {
-  const { comportamento, altura } = INIMIGOS[especie];
-  if (comportamento === 'planta') return 'planta';
-  return comportamento === 'chefe' || altura >= 50 || ehLobo(especie) ? 'forte' : 'comum';
+  const { classe } = INIMIGOS[especie];
+  if (classe === 'planta') return 'planta';
+  return classe === 'normal' && !ehLobo(especie) ? 'comum' : 'forte';
 }
+
+/** O que muda em um inimigo normal que nasceu raro. Só cresce no desenho e nos atributos que dá. */
+export const RARO = { chance: 0.12, vida: 1.8, ataque: 1.25, absorcao: 5 };
 
 /** Tinta que cada um deixa. Plantas não deixam nada. */
-export function tintaDe(especie: IdInimigo): number {
-  const { comportamento, altura } = INIMIGOS[especie];
-  if (comportamento === 'planta') return 0;
-  if (comportamento === 'chefe') return 20;
-  return altura >= 50 || ehLobo(especie) ? 5 : 1;
-}
+export const TINTA = { planta: 0, normal: 1, raro: 2, elite: 3, chefe: 20 };
+export const TINTA_DO_LOBO = 5;
 
-export type Jeito = 'giro' | 'investida' | 'salto' | 'estocada' | 'pancada' | 'flecha' | 'bote' | 'raio';
+/** A cor de cada classe no chão, na moldura da barra e no mapa. */
+export const COR_DA_CLASSE: Partial<Record<keyof typeof TINTA, number>> = { raro: 0x4db2ff, elite: 0xb56cff };
 
-/** Golpes de cada chefe e a chance de cada um, com o herói perto e longe. */
-export const GOLPES_DO_CHEFE: Partial<Record<IdInimigo, { perto: [Jeito, number][]; longe: [Jeito, number][] }>> = {
-  capitao: { perto: [['investida', 0.35], ['giro', 1]], longe: [['investida', 1]] },
-  brejeiro: { perto: [['salto', 0.25], ['investida', 0.55], ['giro', 1]], longe: [['salto', 0.5], ['investida', 1]] },
-  guardiao: { perto: [['raio', 0.3], ['salto', 0.5], ['giro', 1]], longe: [['raio', 0.65], ['salto', 1]] },
-  tecela: { perto: [['raio', 0.35], ['investida', 0.6], ['giro', 1]], longe: [['raio', 0.6], ['investida', 1]] },
-  ogro: { perto: [['raio', 0.25], ['salto', 0.55], ['giro', 1]], longe: [['raio', 0.5], ['salto', 1]] },
-  barqueiro: { perto: [['raio', 0.25], ['investida', 0.55], ['giro', 1]], longe: [['raio', 0.45], ['investida', 1]] },
-  rubro: { perto: [['investida', 0.35], ['salto', 0.55], ['giro', 1]], longe: [['investida', 0.5], ['raio', 0.8], ['salto', 1]] },
+export type Jeito = 'giro' | 'investida' | 'salto' | 'raio';
+
+/** O golpe especial de cada chefe: o único do jogo que avisa no chão e dá para evitar. */
+export const ESPECIAL: Partial<Record<IdInimigo, Jeito>> = {
+  capitao: 'giro',
+  brejeiro: 'salto',
+  guardiao: 'raio',
+  tecela: 'raio',
+  ogro: 'raio',
+  barqueiro: 'raio',
+  rubro: 'investida',
 };
 
-/** Meia largura da faixa da estocada dos lanceiros e raio da pancada dos brutos. */
-export const LARGURA_ESTOCADA = 9;
+/** Raio da onda de poeira da pancada dos brutos. */
 export const RAIO_PANCADA = 34;
-export const LARGURA_FLECHA = 7;
-/** Meia largura do bote e tempo que o veloz passa rodeando antes dele. */
-export const LARGURA_BOTE = 13;
-export const TEMPO_RODEANDO = 0.8;
+
+/** Quem persegue sem alcançar corre cada vez mais: fugir atirando não vence ninguém. */
+export const PRESSA = { porSegundo: 0.8, maxima: 5 };
 
 export const CHEFE = {
+  /** Segundos entre um especial e outro, e quantas vezes ele é mais forte que o golpe comum. */
+  espera: 7,
+  forca: 2.5,
+  /** Raio do giro em volta dele. */
+  giro: 62,
   /** Comprimento e meia largura da investida. */
   investida: 170,
   investidaLargura: 20,
@@ -533,10 +514,8 @@ export const CHEFE = {
   /** Golpe à distância, em cima do herói. Na fúria caem três, com este espaço entre eles. */
   raio: 32,
   raioEspaco: 72,
-  /** Espera antes da primeira investida contra quem está longe. */
-  esperaLonge: 1.4,
   /** Abaixo desta parte da vida fica mais agressivo. */
   furia: 0.5,
-  /** Na fúria, os tempos de aviso e descanso são multiplicados por isto. */
+  /** Na fúria, aviso, descanso e espera são multiplicados por isto. */
   ritmoFuria: 0.7,
 };

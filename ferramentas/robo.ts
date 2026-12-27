@@ -3,7 +3,6 @@
  * Serve para acertar os números: `npm run simular`.
  */
 import { ARMAS, type IdArma } from '../src/dados/armas';
-import { INIMIGOS } from '../src/dados/inimigos';
 import { LAMPIOES, ORDEM_SALAS, SALAS, type IdRegiao, type IdSala } from '../src/dados/regioes';
 import { entrarNaCacada, entrarNaTorre, torreVencida } from '../src/sistemas/arena';
 import { evoluir, golpeDaArma, melhorCombinacao } from '../src/sistemas/armas';
@@ -78,8 +77,7 @@ function fugir(mundo: Mundo, inimigo: Inimigo): Ponto {
     const centro = heroi.x < salaAtual(mundo).largura / 2 ? 1 : -1;
     return Math.abs(heroi.x - g.ate.x) + Math.abs(heroi.y - g.ate.y) < 2 ? { x: centro, y: 0 } : ir(g.ate, heroi);
   }
-  if (distancia(heroi, inimigo) > INIMIGOS[inimigo.especie].alcanceGolpe + 6) return PARADO;
-  return ir(inimigo, heroi);
+  return PARADO;
 }
 
 export function jogarRegiao1(jogador: Jogador, semente: number, limiteMinutos = 60): Resultado {
@@ -127,7 +125,7 @@ function arrumarArmas(mundo: Mundo, jogador: Jogador): void {
 function lutar(mundo: Mundo, jogador: Jogador, sorte: () => number, desvia: Map<Inimigo, boolean>) {
   const aqui = inimigosAqui(mundo);
   for (const i of aqui) {
-    if (i.estado !== 'preparar') desvia.delete(i);
+    if (i.estado !== 'preparar' || !i.golpeAvisado) desvia.delete(i);
     else if (!desvia.has(i)) desvia.set(i, sorte() < jogador.desvio);
   }
   const perigo = aqui.find((i) => desvia.get(i));
@@ -218,7 +216,7 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
     const { heroi } = mundo;
     const aqui = inimigosAqui(mundo);
     for (const i of aqui) {
-      if (i.estado !== 'preparar') desvia.delete(i);
+      if (i.estado !== 'preparar' || !i.golpeAvisado) desvia.delete(i);
       else if (!desvia.has(i)) desvia.set(i, sorte() < jogador.desvio);
     }
     const perigo = aqui.find((i) => desvia.get(i));
@@ -298,4 +296,31 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
     sombras: mundo.sombras.vencidos,
     luzes: mundo.luzes.acesos.length,
   };
+}
+
+/**
+ * Luta com o chefe desta região sem treinar nela, evitando todo especial.
+ * Correndo em volta da sala o tempo todo, mede se dá para vencer só fugindo.
+ */
+export function enfrentarSemTreino(de: Mundo, regiao: IdRegiao, correndo: boolean, semente: number): { venceu: boolean; segundos: number; faltou: number } {
+  const mundo = structuredClone(de);
+  const sorte = sorteFixa(semente);
+  const jogador: Jogador = { desvio: 1, voltas: 0 };
+  const desvia = new Map<Inimigo, boolean>();
+  mundo.chefesVencidos = mundo.chefesVencidos.slice(0, regiao - 1);
+  Object.assign(mundo.heroi, { x: 180, y: 300, vida: mundo.heroi.atributos.vida, caido: 0 });
+  entrarNaSala(mundo, `${regiao}-4` as IdSala, sorte, []);
+  arrumarArmas(mundo, jogador);
+  const chefe = inimigosAqui(mundo).find((i) => i.classe === 'chefe')!;
+  const inicio = mundo.jogado;
+  while (mundo.jogado - inicio < 600) {
+    const angulo = mundo.jogado * 1.6;
+    const roda = { x: salaAtual(mundo).largura / 2 + Math.cos(angulo) * 130, y: 300 + Math.sin(angulo) * 80 };
+    const { vida } = chefe;
+    const eventos = correndo && !chefe.golpeAvisado ? atualizar(mundo, ir(mundo.heroi, roda), PASSO, sorte) : lutar(mundo, jogador, sorte, desvia);
+    const segundos = mundo.jogado - inicio;
+    if (eventos.some((e) => e.tipo === 'chefeVencido')) return { venceu: true, segundos, faltou: 0 };
+    if (eventos.some((e) => e.tipo === 'heroiCaiu')) return { venceu: false, segundos, faltou: vida / chefe.vidaMaxima };
+  }
+  return { venceu: false, segundos: 600, faltou: chefe.vida / chefe.vidaMaxima };
 }

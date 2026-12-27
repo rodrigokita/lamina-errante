@@ -1,5 +1,5 @@
 import { TORRE } from '../dados/arenas';
-import { INIMIGOS } from '../dados/inimigos';
+import { COR_DA_CLASSE, INIMIGOS } from '../dados/inimigos';
 import { ARENAS, ORDEM_SALAS, REGIOES, SALAS, type IdRegiao, type IdSala } from '../dados/regioes';
 import { limitar } from '../sistemas/espaco';
 import type { Mundo } from '../sistemas/estado';
@@ -246,9 +246,10 @@ function desenhar(
       if (inimigo.estado === 'morto' || INIMIGOS[inimigo.especie].comportamento === 'planta') continue;
       const p = naTela(inimigo);
       const chefe = INIMIGOS[inimigo.especie].comportamento === 'chefe';
-      c.fillStyle = (inimigo.arma || inimigo.peca) && !chefe ? '#ffcf5c' : '#ff5a52';
+      const cor = COR_DA_CLASSE[inimigo.classe];
+      c.fillStyle = cor === undefined ? '#ff5a52' : `#${cor.toString(16)}`;
       c.beginPath();
-      c.arc(p.x, p.y, chefe ? 5 : INIMIGOS[inimigo.especie].altura >= 50 ? 3 : 2, 0, Math.PI * 2);
+      c.arc(p.x, p.y, chefe ? 5 : cor === undefined ? 2 : 3, 0, Math.PI * 2);
       c.fill();
     }
     if (completo) {

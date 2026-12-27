@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ARMAS, PESO_DO_GOLPE } from '../src/dados/armas';
 import { ATRIBUTOS_INICIAIS, FOLEGO, HEROI, RETORNO } from '../src/dados/balanceamento';
-import { INIMIGOS } from '../src/dados/inimigos';
+import { CHEFE, INIMIGOS, RARO } from '../src/dados/inimigos';
 import { ORDEM_SALAS, REGIAO_1, SALAS, SANTUARIO, type IdSala } from '../src/dados/regioes';
 import { absorver, sortearPremio } from '../src/sistemas/absorcao';
 import { dpsDoHeroi, equipar, ganharCopia, golpeDaArma } from '../src/sistemas/armas';
 import { dentroDaLinha, distancia, vetorDoControle } from '../src/sistemas/espaco';
-import { criarMundo, espacoCom, inimigosAqui } from '../src/sistemas/estado';
+import { criarInimigo, criarMundo, espacoCom, inimigosAqui } from '../src/sistemas/estado';
 import { bandeiras, entrarNaSala, estadoDoBau, naPassagem } from '../src/sistemas/mapa';
 import { atualizar } from '../src/sistemas/mundo';
 import { guardar, restaurar } from '../src/sistemas/salvar';
@@ -39,23 +39,49 @@ describe('absorção', () => {
 describe('espadachim', () => {
   const criar = () => mundoCom([{ especie: 'espadachim', x: x + 60, y }]);
 
-  it('persegue e avisa por 0,4 s antes de bater', () => {
-    const mundo = criar();
-    let aviso = 0;
-    let feriu = false;
-    for (let t = 0; t < 5 && !feriu; t += PASSO) {
-      if (inimigosAqui(mundo)[0].estado === 'preparar') aviso += PASSO;
-      feriu = atualizar(mundo, PARADO, PASSO, semCritico).some((e) => e.tipo === 'heroiFerido');
+  it('troca golpes no próprio ritmo, e andar não livra ninguém do golpe já começado', () => {
+    for (const direcao of [PARADO, { x: 0, y: 1 }]) {
+      const mundo = criar();
+      while (inimigosAqui(mundo)[0].estado !== 'preparar') atualizar(mundo, PARADO, PASSO, semCritico);
+      const eventos = rodar(mundo, INIMIGOS.espadachim.preparo + 0.1, direcao);
+      expect(eventos.filter((e) => e.tipo === 'heroiFerido')).toHaveLength(1);
     }
-    expect(feriu).toBe(true);
-    expect(aviso).toBeGreaterThanOrEqual(INIMIGOS.espadachim.preparo - PASSO);
   });
 
-  it('erra o golpe se o herói andar para longe durante o aviso', () => {
+  it('nunca avisa no chão', () => {
     const mundo = criar();
-    while (inimigosAqui(mundo)[0].estado !== 'preparar') atualizar(mundo, PARADO, PASSO, semCritico);
-    const eventos = rodar(mundo, INIMIGOS.espadachim.preparo + 0.1, { x: 0, y: 1 });
-    expect(eventos.some((e) => e.tipo === 'heroiFerido')).toBe(false);
+    for (let t = 0; t < 6; t += PASSO) {
+      atualizar(mundo, PARADO, PASSO, semCritico);
+      expect(inimigosAqui(mundo)[0].golpeAvisado).toBeNull();
+    }
+  });
+
+  it('quem foge atirando é alcançado', () => {
+    const mundo = criar();
+    Object.assign(inimigosAqui(mundo)[0], { vida: 1e9, vidaMaxima: 1e9 });
+    let feriu = 0;
+    for (let t = 0; t < 12; t += PASSO) {
+      const volta = { x: Math.cos(t * 2), y: Math.sin(t * 2) };
+      feriu += atualizar(mundo, volta, PASSO, semCritico).filter((e) => e.tipo === 'heroiFerido').length;
+    }
+    expect(feriu).toBeGreaterThan(2);
+  });
+
+  it('um em cada oito nasce raro: mais vida e muito mais atributo', () => {
+    const lugar = { especie: 'espadachim', x: 0, y: 0 } as const;
+    const comum = criarInimigo('a', lugar, REGIAO_1, () => 0.4, true);
+    const raro = criarInimigo('a', lugar, REGIAO_1, () => 0.1, true);
+    expect(comum.classe).toBe('normal');
+    expect(raro).toMatchObject({ classe: 'raro', vidaMaxima: comum.vidaMaxima * RARO.vida });
+    expect(raro.premio!.valor).toBe(comum.premio!.valor * RARO.absorcao);
+    expect(criarInimigo('a', lugar, REGIAO_1, () => 0.1).classe).toBe('normal');
+  });
+
+  it('a vida volta depressa quando ninguém está lutando', () => {
+    const mundo = mundoCom([]);
+    mundo.heroi.vida = 10;
+    rodar(mundo, 10);
+    expect(mundo.heroi.vida).toBeGreaterThan(60);
   });
 
   it('volta depois do tempo marcado, mas nunca em cima do herói', () => {
@@ -203,20 +229,30 @@ describe('chefe', () => {
   it('derrota quem chega cedo demais e recupera a vida', () => {
     const { mundo, chefe } = noChefe();
     const eventos = rodar(mundo, 15);
-    expect(eventos).toContainEqual({ tipo: 'heroiCaiu', dica: 'chefe' });
+    expect(eventos).toContainEqual({ tipo: 'heroiCaiu', dica: 'chefe', faltou: expect.closeTo(1, 1) });
     expect(mundo.sala).toBe('1-1');
     expect(chefe.vida).toBe(chefe.vidaMaxima);
   });
 
-  it('usa os dois ataques e resiste a corte pela metade', () => {
+  it('bate sem aviso, solta o giro de tempos em tempos e resiste a corte pela metade', () => {
     const { mundo } = noChefe();
     mundo.heroi.atributos.vida = mundo.heroi.vida = 1e6;
-    const eventos = rodar(mundo, 20);
-    Object.assign(mundo.heroi, { x: 200, y: 380 });
-    eventos.push(...rodar(mundo, 6, { x: -0.6, y: 0 }));
-    const jeitos = new Set(eventos.flatMap((e) => (e.tipo === 'chefeGolpeou' ? [e.jeito] : [])));
-    expect(jeitos).toEqual(new Set(['giro', 'investida']));
+    const eventos = rodar(mundo, 30);
+    const especiais = eventos.filter((e) => e.tipo === 'chefeGolpeou');
+    expect(especiais.length).toBeGreaterThan(1);
+    expect(especiais.every((e) => e.jeito === 'giro')).toBe(true);
+    expect(eventos.filter((e) => e.tipo === 'inimigoGolpeou').length).toBeGreaterThan(especiais.length * 2);
     expect(eventos.find((e) => e.tipo === 'golpe' && e.inimigo === 2)).toMatchObject({ dano: 5 * PESO_DO_GOLPE, relacao: 'resisteLeve' });
+  });
+
+  it('sair da área livra do especial, que é bem mais forte que o golpe comum', () => {
+    for (const sai of [false, true]) {
+      const { mundo, chefe } = noChefe();
+      mundo.heroi.atributos.vida = mundo.heroi.vida = 1e6;
+      while (!chefe.golpeAvisado) atualizar(mundo, PARADO, PASSO, semCritico);
+      const danos = rodar(mundo, INIMIGOS.capitao.aviso! + 0.1, sai ? { x: -1, y: 0 } : PARADO).flatMap((e) => (e.tipo === 'heroiFerido' ? [e.dano] : []));
+      expect(danos).toEqual(sai ? [] : [chefe.ataque * CHEFE.forca]);
+    }
   });
 
   it('vencer abre a Arma 2 com a espada reta, só na primeira vez', () => {
