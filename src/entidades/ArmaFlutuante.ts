@@ -25,7 +25,7 @@ const CORTE = [-135, 35, 70];
 interface Lugar extends Ponto {
   /** Em graus: 0 aponta para a direita, 90 para o chão. */
   giro: number;
-  /** Lado do fio: 1 ou -1; no meio, a lâmina está virando. */
+  /** Lado do fio: 1 ou -1. */
   fio: number;
 }
 
@@ -140,8 +140,8 @@ export class ArmaFlutuante {
       x: heroi.x + x * lado,
       y: heroi.y + entre(costas.y, cabeca.y, guarda),
       giro: entre(espelho, giro, (lado + 1) / 2),
-      // No leque o fio fica para fora, e a katana curva para cima; a virada é rápida, para a lâmina não sumir.
-      fio: lado * Math.max(-1, Math.min(1, (guarda - 0.5) * 10)),
+      // No leque o fio fica para fora, e a katana curva para cima; a virada é de uma vez, para a lâmina não sumir.
+      fio: lado * (guarda < 0.5 ? -1 : 1),
     };
   }
 
@@ -191,7 +191,7 @@ export class ArmaFlutuante {
       x: por('x'),
       y: por('y'),
       giro: curva(quando, giros, passou),
-      fio: curva(quando, [de.fio, ...poses.map(() => lado), calma.fio], passou),
+      fio: curva(quando, [de.fio, ...poses.map(() => lado), calma.fio], passou) < 0 ? -1 : 1,
     };
   }
 
