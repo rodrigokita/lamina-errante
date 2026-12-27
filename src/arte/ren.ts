@@ -1,26 +1,23 @@
 /** Ren de pé, em qualquer instante do movimento: parado, correndo e golpeando se misturam sem saltos. */
 import type { Ponto } from '../sistemas/espaco';
-import { curva, entre, pertoDe } from './curva';
+import { curva, entre, pertoDe, volta } from './curva';
 import { PEGADA, type Jeito } from './pegadas';
-import { misturar, pose, QUADROS, type Pose } from './personagens';
+import { misturar, pose, type Pose } from './personagens';
 
 export interface Postura {
   pose: Pose;
   giro: number;
-  /** Lado do fio: 1 para baixo, -1 para cima e, entre os dois, a lâmina virando. */
+  /** Lado do fio: 1 para baixo, -1 para cima. Troca de uma vez: virando aos poucos a lâmina sumia. */
   fio: number;
   /** Comprimento aparente da lâmina: no corte deitado ela encurta quando aponta para quem olha. */
   alonga: number;
-  /** Onde fica a mão com a espada guardada; a bainha não sai daí durante o golpe. */
-  cintura: Ponto;
-  giroGuardada: number;
 }
 
 export interface Momento {
   jeito: Jeito;
   /** De 0, parado, a 1, correndo. */
   corrida: number;
-  /** Passadas dadas; seis fecham uma volta das pernas. */
+  /** Voltas das pernas já dadas. */
   passo: number;
   /** Fase da respiração e do pano, em radianos. */
   folego: number;
@@ -38,6 +35,39 @@ const MEIO = 24;
 const em = ([x, y]: readonly [number, number]): Ponto => ({ x: MEIO + x, y: CHAO + y });
 const mais = (p: Ponto, x: number, y: number): Ponto => ({ x: p.x + x, y: p.y + y });
 
+/**
+ * Corrida de passada longa: salto com as pernas abertas, pouso, corpo agachado na troca e empurrão. A outra
+ * metade da volta troca as pernas. O pé apoiado recua na velocidade do chão, para não escorregar.
+ */
+const PASSADA = [
+  { frente: [15, 5], tras: [-15, 7], quadril: 18 },
+  { frente: [11, 0], tras: [-12, 8], quadril: 15.5 },
+  { frente: [-1, 0], tras: [3, 5], quadril: 13 },
+  { frente: [-13, 1], tras: [8, 5], quadril: 15.5 },
+] as const;
+/** Chão andado em uma volta completa das pernas. */
+export const CHAO_POR_VOLTA = 102;
+/** Vaivém do braço livre em uma volta, para trás e para a frente. */
+const BRACO = [-6, -9, -6, 0, 7, 8, 4, -2];
+
+function correndoEm(voltas: number): Pose {
+  const n = PASSADA.length;
+  const t = voltas * n * 2;
+  const v = (qual: (i: number) => number) => volta(Array.from({ length: n * 2 }, (_, i) => qual(i)), t);
+  const pe = (perna: 'frente' | 'tras'): Ponto => {
+    const outra = perna === 'frente' ? 'tras' : 'frente';
+    const de = (i: number) => PASSADA[i % n][i < n ? perna : outra];
+    return { x: MEIO + v((i) => de(i)[0]), y: CHAO - Math.max(0, v((i) => de(i)[1])) };
+  };
+  return {
+    ...pose('andar', 0, 1),
+    quadril: { x: MEIO, y: CHAO - v((i) => PASSADA[i % n].quadril) },
+    peFrente: pe('frente'),
+    peTras: pe('tras'),
+    vento: 0.9,
+  };
+}
+
 function descanso({ jeito, corrida, passo, folego }: Momento): Pick<Postura, 'pose' | 'giro' | 'fio'> {
   const { parado, correndo } = PEGADA[jeito];
   const base = pose('parado', 0, 1);
@@ -52,17 +82,19 @@ function descanso({ jeito, corrida, passo, folego }: Momento): Pick<Postura, 'po
     inclina: parado.inclina,
     vento: 0.22 + Math.sin(folego) * 0.08,
   };
-  const pernas = pose('andar', (passo * QUADROS.andar) / 6, 1);
-  const altura = pernas.quadril.y - (CHAO - 17);
+  const corre = corrida > 0 ? correndoEm(passo) : base;
+  const altura = corre.quadril.y - (CHAO - 17);
+  // Com as duas mãos no cabo nenhum braço sobra para bombear.
+  const braco = jeito === 'queda' ? 0 : volta(BRACO, passo * BRACO.length);
   const correr: Pose = {
-    ...pernas,
-    maoFrente: mais(em(correndo.mao), Math.sin((passo * Math.PI * 2) / 3) * 0.8, altura),
-    maoTras: mais(em(correndo.outra), 0, altura),
+    ...corre,
+    maoFrente: mais(em(correndo.mao), -braco * 0.12, altura),
+    maoTras: mais(em(correndo.outra), braco, altura - Math.max(0, braco) * 0.3),
     inclina: correndo.inclina,
   };
   // A lâmina balança junto com o fôlego, um pouco atrasada, e quica com as passadas.
   const giroParado = parado.giro + Math.sin(folego - 0.9) * (jeito === 'arco' ? 1.5 : 5);
-  const giroCorrendo = correndo.giro + Math.sin((passo * Math.PI * 2) / 3 - 0.6) * 4;
+  const giroCorrendo = correndo.giro + Math.sin(passo * Math.PI * 4 - 0.6) * 3;
   return {
     pose: misturar(quieto, correr, corrida),
     giro: entre(giroParado, giroCorrendo, corrida),
@@ -86,7 +118,7 @@ export function posturaDeRen(momento: Momento): Postura {
     for (const g of [...poses.map((g) => g.giro), base.giro]) giros.push(pertoDe(g, giros[giros.length - 1]));
     giro = curva(quando, giros, passou);
     deitado = por(0, poses.map((g) => g.deitado), 0);
-    fio = por(de.fio, poses.map((g) => (Math.cos((g.giro * Math.PI) / 180) < -0.01 && g.giro > 0 ? base.fio : 1)), base.fio);
+    fio = por(de.fio, poses.map((g) => (Math.cos((g.giro * Math.PI) / 180) < -0.01 && g.giro > 0 ? base.fio : 1)), base.fio) < 0 ? -1 : 1;
 
     const quadrilBase = base.pose.quadril;
     // Em pé o quadril acompanha o golpe; correndo, quem manda são as pernas.
@@ -118,12 +150,11 @@ export function posturaDeRen(momento: Momento): Postura {
   p.onda = onda;
   p.inclina -= dor * 4;
   p.quadril = mais(p.quadril, -dor * 1.5, 0);
-  const cintura = mais(base.pose.maoFrente, p.quadril.x - base.pose.quadril.x, p.quadril.y - base.pose.quadril.y);
-  if (!golpe) return { pose: p, giro, fio, alonga: 1, cintura, giroGuardada: base.giro };
+  if (!golpe) return { pose: p, giro, fio, alonga: 1 };
   const rad = (giro * Math.PI) / 180;
   const x = Math.cos(rad);
   const y = Math.sin(rad) * (1 - ACHATA * deitado);
-  return { pose: p, giro: (Math.atan2(y, x) * 180) / Math.PI, fio, alonga: Math.hypot(x, y), cintura, giroGuardada: base.giro };
+  return { pose: p, giro: (Math.atan2(y, x) * 180) / Math.PI, fio, alonga: Math.hypot(x, y) };
 }
 
 /** Cambaleia e cai de joelhos. `t` vai de 0 a 1. */

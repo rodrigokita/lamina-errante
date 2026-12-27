@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { distancia, type Ponto } from '../sistemas/espaco';
 import { encaixar } from '../tela';
 
-const DURACAO_PISCAR = 0.09;
+const DURACAO_PISCAR = 0.05;
 /** Pixels por segundo que as pernas andam quando o corpo não sai do lugar. */
 const PASSO_PRESO = 30;
 const COR_TINTA = 0x17121f;

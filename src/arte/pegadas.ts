@@ -42,11 +42,11 @@ export const CORTE_DE_ESPADACHIM: PoseDeGolpe[] = [
 ];
 
 export const PEGADA: Record<Jeito, Pegada> = {
-  // Saque de samurai: a katana fica na bainha, na cintura, com a mão no cabo. Sai com a lâmina para baixo,
-  // corta na horizontal e volta para a bainha.
+  // Saque de samurai: a katana fica na cintura, com a mão no cabo. Sai com a lâmina para baixo, corta na
+  // horizontal e volta para a cintura. Correndo, vai baixa atrás do quadril.
   arco: {
     parado: { mao: [8, -17], outra: [3, -15], pes: [-6, 7], giro: 158, inclina: 1, desce: 2 },
-    correndo: { mao: [9, -18], outra: [4, -16], giro: 164, inclina: 3 },
+    correndo: { mao: [-7, -17], outra: [5, -19], giro: 170, inclina: 5 },
     golpe: [
       passo(0.045, 150, [14, -19], [1, -16], 2, 1, 3, 3, 0.4, 0.3),
       passo(0.07, 88, [16, -19], [-2, -17], 3, 2, 7, 5, 0.9, 1),
@@ -61,7 +61,7 @@ export const PEGADA: Record<Jeito, Pegada> = {
   // Guarda de esgrima: ponta virada para o inimigo e a outra mão nas costas. Recolhe e estoca.
   linha: {
     parado: { mao: [8, -18], outra: [-7, -17], pes: [-6, 7], giro: -24, inclina: 0 },
-    correndo: { mao: [7, -18], outra: [-8, -20], giro: -10, inclina: 3 },
+    correndo: { mao: [7, -18], outra: [-6, -20], giro: -10, inclina: 5 },
     golpe: [
       passo(0.07, -5, [-5, -20], [7, -23], -3, 1, 0, 3, 0.2),
       passo(0.1, -2, [6, -20], [-3, -21], 2, 2, 5, 5, 0.9),
@@ -74,7 +74,7 @@ export const PEGADA: Record<Jeito, Pegada> = {
   // Duas mãos no cabo e a lâmina no ombro. Ergue tudo e desce no chão.
   queda: {
     parado: { mao: [5, -21], outra: [8, -18], pes: [-5, 6], giro: -128, inclina: -1 },
-    correndo: { mao: [4, -21], outra: [8, -18], giro: -146, inclina: 3 },
+    correndo: { mao: [4, -21], outra: [8, -18], giro: -146, inclina: 5 },
     golpe: [
       passo(0.1, -138, [-2, -35], [2, -34], -4, 0, 2, 3, 0.2),
       passo(0.155, -92, [5, -37], [6, -34], -1, -1, 3, 3, 0.6),

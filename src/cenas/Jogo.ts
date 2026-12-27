@@ -45,7 +45,7 @@ const ESPACO_ENTRE_DESENHOS = 0.2;
 const MUSICA = { 1: 'vale', 2: 'campos', 3: 'passo', 4: 'bambuzal', 5: 'termas', 6: 'mangue', 7: 'torre', 8: 'cacada' } as const satisfies Record<IdRegiao, string>;
 const NO_VENTO: Record<IdRegiao, string> = { 1: 'petala', 2: 'semente', 3: 'fagulha', 4: 'folhaDeBambu', 5: 'brasinha', 6: 'vagalume', 7: 'petala', 8: 'cinza' };
 /** Quanto dura a marca do golpe no inimigo, em milésimos. */
-const DURACAO_DA_MARCA = 270;
+const DURACAO_DA_MARCA = 190;
 /** O que sobe do chão ou cai do céu no golpe de longe de cada chefe. Quem não está aqui usa o raio. */
 const COLUNA: Partial<Record<IdInimigo, { imagem: string; som: 'fogo' | 'agua' }>> = {
   ogro: { imagem: 'coluna_fogo', som: 'fogo' },
@@ -487,7 +487,7 @@ export class Jogo extends Phaser.Scene {
       case 'golpe':
         this.inimigos[evento.inimigo].piscar();
         this.marcar(evento.arma, evento.x, evento.y - 18, evento.critico);
-        if (evento.critico) this.soltarFaiscas(evento.x, evento.y - 18, 8);
+        if (evento.critico) this.soltarFaiscas(evento.x, evento.y - 18, 4);
         if (evento.critico) tocar('critico');
         break;
       case 'morte':
@@ -621,7 +621,7 @@ export class Jogo extends Phaser.Scene {
 
   /** Cada espada deixa a própria marca no inimigo, na hora em que a lâmina chega. */
   private marcar(arma: IdArma, x: number, y: number, critico: boolean): void {
-    const marca = this.add.image(x, y, `marca_${arma}_0`).setDepth(899).setVisible(false).setScale(critico ? 1.35 : 1);
+    const marca = this.add.image(x, y, `marca_${arma}_0`).setDepth(899).setVisible(false).setScale(critico ? 1.25 : 1);
     if (this.mundo.heroi.lado < 0) marca.setFlipX(true);
     this.tweens.addCounter({
       from: 0,
@@ -653,14 +653,13 @@ export class Jogo extends Phaser.Scene {
     if (jeito === 'arco') this.mostrarArco(x, y, direcao, rastro, batida, alcance);
     else if (jeito === 'linha') this.mostrarRisco(x, y, direcao, alcance, rastro, batida);
     else if (forma.jeito === 'queda') {
-      this.mostrarRisco(alvo.x, alvo.y - 74, direcao, 70, rastro, batida);
       this.mostrarOnda(alvo.x, alvo.y, forma.raio, batida * 1000, rastro);
     }
   }
 
   /** Anel de poeira de quem bate no chão. */
   private mostrarOnda(x: number, y: number, raio: number, atraso = 0, cor = 0xffffff): void {
-    const onda = this.add.ellipse(x, y, raio * 2, (raio * 2) / 1.5).setStrokeStyle(2, cor, 0.9).setScale(0.25).setDepth(2).setVisible(false);
+    const onda = this.add.ellipse(x, y, raio * 2, (raio * 2) / 1.5).setStrokeStyle(1, cor, 0.6).setScale(0.25).setDepth(2).setVisible(false);
     this.tweens.add({
       targets: onda,
       scale: 1,
@@ -679,16 +678,16 @@ export class Jogo extends Phaser.Scene {
       .setOrigin(0.05, 0.5)
       .setRotation(direcao)
       .setDepth(y + 2)
-      .setAlpha(0.95)
+      .setAlpha(0.6)
       .setTint(cor);
-    if (alcance) arco.setScale(alcance / arco.width).setAlpha(0.6);
+    if (alcance) arco.setScale(alcance / arco.width).setAlpha(0.28);
     // O risco só aparece quando a lâmina desce, não na hora em que ela é erguida.
     arco.setVisible(false);
     this.tweens.add({
       targets: arco,
       alpha: 0,
       delay: Math.max(0, batida * 1000 - 30),
-      duration: 180,
+      duration: 120,
       onStart: () => arco.setVisible(true),
       onComplete: () => {
         const i = this.arcos.indexOf(arco);
@@ -701,13 +700,13 @@ export class Jogo extends Phaser.Scene {
 
   private mostrarRisco(x: number, y: number, direcao: number, alcance: number, cor: number, batida: number): void {
     const risco = this.add
-      .rectangle(x, y, alcance, 4, cor)
+      .rectangle(x, y, alcance, 2, cor)
       .setOrigin(0, 0.5)
       .setRotation(direcao)
       .setDepth(y + 2)
-      .setAlpha(0.9)
+      .setAlpha(0.45)
       .setVisible(false);
-    this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, delay: Math.max(0, batida * 1000 - 20), duration: 200, onStart: () => risco.setVisible(true), onComplete: () => risco.destroy() });
+    this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, delay: Math.max(0, batida * 1000 - 20), duration: 120, onStart: () => risco.setVisible(true), onComplete: () => risco.destroy() });
   }
 
   private soltarFaiscas(x: number, y: number, quantas: number): void {

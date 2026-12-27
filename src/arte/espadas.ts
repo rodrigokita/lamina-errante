@@ -74,14 +74,14 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     corpo: 'curva',
     lamina: { comprimento: 27, largura: 2, tons: ['#ffffff', '#c8d4e8', '#8c9cbc', '#5c6c90'], arco: 2 },
     cabo: { fita: ['#3f7fd8', '#1e3a70'], metal: LATAO, comprimento: 9, guarda: 'tsuba' },
-    marca: { riscos: [-35], particula: 'lasca', quantas: 4, cor: '#a8c4f0', clara: '#ffffff' },
+    marca: { riscos: [-35], particula: 'lasca', quantas: 2, cor: '#a8c4f0', clara: '#ffffff' },
     rastro: 0xffffff,
   },
   laminaCurvaIncomum: {
     corpo: 'curva',
     lamina: { comprimento: 28, largura: 2, tons: ['#f0fff4', '#98e8bc', '#48a07c', '#246454'], arco: 2.8 },
     cabo: { fita: ['#b07840', '#6c4028'], metal: LATAO, comprimento: 9, guarda: 'tsuba' },
-    marca: { riscos: [-60], particula: 'folha', quantas: 6, cor: '#54b07c', clara: '#c8ffd8' },
+    marca: { riscos: [-60], particula: 'folha', quantas: 2, cor: '#54b07c', clara: '#c8ffd8' },
     rastro: 0xa8f0c4,
   },
   laminaCurvaRara: {
@@ -89,7 +89,7 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 30, largura: 2, tons: ['#ffffff', '#ffec80', '#6478b8', '#343c70'], arco: 2.2 },
     cabo: { fita: ['#4c5cb0', '#282c64'], metal: OURO, comprimento: 9, guarda: 'tsuba', gema: '#ffe45c' },
     efeito: { jeito: 'brilho', cor: '#ffe45c', clara: '#ffffff' },
-    marca: { riscos: [-50, -50, -50], particula: 'raio', quantas: 3, cor: '#ffd23c', clara: '#fffbd0' },
+    marca: { riscos: [-50, -50], particula: 'raio', quantas: 2, cor: '#ffd23c', clara: '#fffbd0' },
     rastro: 0xffec90,
   },
   laminaCurvaEpica: {
@@ -97,7 +97,7 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 31, largura: 2, tons: ['#d8fff8', '#48d8cc', '#1c3c50', '#101c30'], arco: 2.3, runas: '#2c9ca4' },
     cabo: { fita: ['#2c8c94', '#143c50'], metal: PRATA, comprimento: 10, guarda: 'tsuba', gema: '#5cf0dc' },
     efeito: { jeito: 'runas', cor: '#3ce0d0', clara: '#d8fff8', aura: '#2cc0c4' },
-    marca: { riscos: [-25, 155], particula: 'gota', quantas: 9, cor: '#38b8c8', clara: '#d0fff8' },
+    marca: { riscos: [-25], particula: 'gota', quantas: 3, cor: '#38b8c8', clara: '#d0fff8' },
     rastro: 0x7cf0e4,
   },
   laminaCurvaLendaria: {
@@ -105,7 +105,7 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 33, largura: 2, tons: ['#ffffff', '#ffd24c', '#c4d4f0', '#5c74b0'], arco: 2.4, runas: '#3c84e8' },
     cabo: { fita: ['#3c84e8', '#1c3c8c'], metal: OURO, comprimento: 10, guarda: 'tsuba', gema: '#58b8ff' },
     efeito: { jeito: 'runas', cor: '#ffe070', clara: '#ffffff', aura: '#ffb830' },
-    marca: { riscos: [-20, 200, 90], particula: 'gota', quantas: 12, cor: '#ffc040', clara: '#fff8d0' },
+    marca: { riscos: [-20], particula: 'gota', quantas: 4, cor: '#ffc040', clara: '#fff8d0' },
     rastro: 0xffd860,
   },
   laminaCurvaMitica: {
@@ -113,21 +113,21 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 35, largura: 2, tons: ['#ffe8e0', '#ff3c48', '#48141f', '#1c0c14'], arco: 2.6, runas: '#c82838' },
     cabo: { fita: ['#50404c', '#201824'], metal: OURO, comprimento: 10, guarda: 'tsuba', dragao: ['#c05060', '#702c40', '#341424', '#ffe060'] },
     efeito: { jeito: 'raios', cor: '#ff5060', clara: '#ffe8e8', aura: '#ff2840' },
-    marca: { riscos: [-45, 45, 0], particula: 'raio', quantas: 7, cor: '#ff3848', clara: '#ffe0dc' },
+    marca: { riscos: [-45, 45], particula: 'raio', quantas: 2, cor: '#ff3848', clara: '#ffe0dc' },
     rastro: 0xff5058,
   },
   espadaRetaComum: {
     corpo: 'reta',
     lamina: { comprimento: 21, largura: 4, tons: ['#ffffff', '#ccd8ec', '#98a8c8', '#647498'], sulco: '#70819f' },
     cabo: { fita: ['#3a9a7a', '#22665a'], metal: LATAO, comprimento: 5, guarda: 'cruz' },
-    marca: { pontas: 4, particula: 'lasca', quantas: 3, cor: '#a8c4f0', clara: '#ffffff' },
+    marca: { pontas: 4, particula: 'lasca', quantas: 2, cor: '#a8c4f0', clara: '#ffffff' },
     rastro: 0xffffff,
   },
   espadaRetaIncomum: {
     corpo: 'reta',
     lamina: { comprimento: 23, largura: 4, tons: ['#f4ffd8', '#b8d874', '#78a848', '#466c34'], sulco: '#3c6c34' },
     cabo: { fita: ['#b8743c', '#7a4a2c'], metal: LATAO, comprimento: 5, guarda: 'garra' },
-    marca: { pontas: 5, particula: 'bolha', quantas: 7, cor: '#8cc83c', clara: '#eaffb0' },
+    marca: { pontas: 5, particula: 'bolha', quantas: 2, cor: '#8cc83c', clara: '#eaffb0' },
     rastro: 0xd0f080,
   },
   espadaRetaRara: {
@@ -135,7 +135,7 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 25, largura: 4, tons: ['#ffffff', '#b8d8ff', '#7ca8e4', '#4468a8'], sulco: '#3458a8', runas: '#ffffff' },
     cabo: { fita: ['#4c6cb8', '#263868'], metal: PRATA, comprimento: 5, guarda: 'coroa', gema: '#8cd0ff' },
     efeito: { jeito: 'brilho', cor: '#a8dcff', clara: '#ffffff' },
-    marca: { pontas: 6, particula: 'lua', quantas: 4, cor: '#78b0f8', clara: '#f0f8ff' },
+    marca: { pontas: 6, particula: 'lua', quantas: 2, cor: '#78b0f8', clara: '#f0f8ff' },
     rastro: 0xa8d4ff,
   },
   espadaRetaEpica: {
@@ -143,7 +143,7 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 27, largura: 5, tons: ['#ffd890', '#6c4850', '#4c3040', '#301c2c'], sulco: '#ff8c30', runas: '#fff0a0' },
     cabo: { fita: ['#743444', '#3c1828'], metal: ['#c8a8a8', '#846068', '#503844', '#30202c'], comprimento: 6, guarda: 'garra', gema: '#ff8c30' },
     efeito: { jeito: 'runas', cor: '#ff9030', clara: '#fff4b0', aura: '#ff6020' },
-    marca: { pontas: 6, particula: 'chama', quantas: 8, cor: '#ff7c28', clara: '#fff0a0' },
+    marca: { pontas: 6, particula: 'chama', quantas: 3, cor: '#ff7c28', clara: '#fff0a0' },
     rastro: 0xffa050,
   },
   espadaRetaLendaria: {
@@ -151,7 +151,7 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 29, largura: 5, tons: ['#ffffff', '#ffd4dc', '#f090a8', '#a84c70'], sulco: '#d84878', runas: '#ffffff' },
     cabo: { fita: ['#e05c84', '#8c2c50'], metal: OURO, comprimento: 6, guarda: 'asa', gema: '#ff70a0' },
     efeito: { jeito: 'runas', cor: '#ffc0d0', clara: '#ffffff', aura: '#ff90a0' },
-    marca: { pontas: 8, particula: 'petala', quantas: 10, cor: '#ff88a8', clara: '#fff0e0' },
+    marca: { pontas: 8, particula: 'petala', quantas: 3, cor: '#ff88a8', clara: '#fff0e0' },
     rastro: 0xffc8b0,
   },
   espadaRetaMitica: {
@@ -159,14 +159,14 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 31, largura: 5.4, tons: ['#ffffff', '#d8f4ff', '#88c8f0', '#3c78b8'], sulco: '#2888d8', runas: '#ffffff' },
     cabo: { fita: ['#6c5cd0', '#33286c'], metal: OURO, comprimento: 6, guarda: 'dragao', gema: '#58d8ff', dragao: ['#fff0b8', '#ecb040', '#9c6024', '#48e0ff'] },
     efeito: { jeito: 'raios', cor: '#58d0ff', clara: '#f0fcff', aura: '#ffb840' },
-    marca: { pontas: 10, particula: 'raio', quantas: 8, cor: '#50c8ff', clara: '#ffffff' },
+    marca: { pontas: 10, particula: 'raio', quantas: 3, cor: '#50c8ff', clara: '#ffffff' },
     rastro: 0xffe8a0,
   },
   espadaLargaIncomum: {
     corpo: 'larga',
     lamina: { comprimento: 25, largura: 13, tons: ['#f4fff8', '#b0ccbc', '#7c9c90', '#4c6c64'], forma: 'cutelo' },
     cabo: { fita: ['#5cac64', '#2f6440'], metal: LATAO, comprimento: 9, guarda: 'bloco' },
-    marca: { aneis: 1, particula: 'pedra', quantas: 6, cor: '#a89878', clara: '#f4ecd8' },
+    marca: { aneis: 1, particula: 'pedra', quantas: 2, cor: '#a89878', clara: '#f4ecd8' },
     rastro: 0xf0ffe8,
   },
   espadaLargaEpica: {
@@ -174,7 +174,7 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 28, largura: 16, tons: ['#eafff4', '#58a490', '#2f6460', '#183840'], forma: 'remo', runas: '#b0ffe0' },
     cabo: { fita: ['#4c3c40', '#281e28'], metal: OURO, comprimento: 10, guarda: 'bloco', gema: '#b0ffe0' },
     efeito: { jeito: 'runas', cor: '#80f0c8', clara: '#f0fff8', aura: '#40b090' },
-    marca: { aneis: 2, particula: 'gota', quantas: 10, cor: '#50b8a0', clara: '#e0fff4' },
+    marca: { aneis: 1, particula: 'gota', quantas: 3, cor: '#50b8a0', clara: '#e0fff4' },
     rastro: 0xa0f0d0,
   },
   espadaLargaLendaria: {
@@ -182,7 +182,7 @@ export const VISUAL: Record<IdArma, VisualDaArma> = {
     lamina: { comprimento: 30, largura: 19, tons: ['#fff0b0', '#c88c3c', '#6c4434', '#3c2428'], forma: 'sino', runas: '#ffe080' },
     cabo: { fita: ['#8c5cc8', '#48287c'], metal: OURO, comprimento: 10, guarda: 'bloco', gema: '#b888ff' },
     efeito: { jeito: 'runas', cor: '#ffe880', clara: '#ffffff', aura: '#d090ff' },
-    marca: { aneis: 3, particula: 'nota', quantas: 6, cor: '#ffc848', clara: '#fff8d0' },
+    marca: { aneis: 1, particula: 'nota', quantas: 2, cor: '#ffc848', clara: '#fff8d0' },
     rastro: 0xffe080,
   },
 };
@@ -386,25 +386,6 @@ function trancado(c: Cabo, i: number, j: number): string {
   return c.fita[i % 4 === 3 || i % 4 === 0 ? 0 : 1];
 }
 
-/** Bainha laqueada, na mesma curva e no mesmo lugar da lâmina: posta por cima da espada, ela a guarda. */
-function pintarBainha(v: VisualDaArma, { folha, x0, meio }: ReturnType<typeof desenhar>): Folha {
-  const f = new Folha(folha.largura, folha.altura);
-  const { cabo, lamina, efeito } = v;
-  const n = lamina.comprimento;
-  for (let i = 1; i <= n + 1; i++) {
-    const y = Math.round(meio + meioDaLamina(lamina, i / n));
-    const metal = i < 4 || i > n - 2;
-    const cordao = i === 8 || i === 10;
-    for (let j = -2; j <= 2; j++) {
-      if (i === n + 1 && Math.abs(j) === 2) continue;
-      const cor = metal ? cabo.metal[j < 0 ? 0 : j < 2 ? 1 : 2] : cordao ? (efeito?.cor ?? cabo.fita[0]) : j === -1 ? cabo.fita[0] : cabo.fita[1];
-      f.ponto(x0 + i, y + j, cor);
-    }
-  }
-  f.contornar();
-  return f;
-}
-
 function tintaDoDragao([L, M, D, E]: NonNullable<Cabo['dragao']>): Record<string, string> {
   return { L, M, D, E, H: '#fff0d0', h: '#b89070', k: '#1c1018', R: '#5c1420', T: '#fffdf0' };
 }
@@ -513,21 +494,21 @@ function quadroDaMarca(m: Marca, i: number, semente: number): Folha {
     const a = (graus * Math.PI) / 180;
     // Riscos iguais ficam lado a lado, como uma garra.
     const iguais = m.riscos!.every((g) => g === graus);
-    const desvio = iguais ? (k - (m.riscos!.length - 1) / 2) * 9 : 0;
+    const desvio = iguais ? (k - (m.riscos!.length - 1) / 2) * 6 : 0;
     const comeca = -1 + Math.max(0, t - 0.35) * 2.6;
     const acaba = Math.min(1, -0.3 + (t + 0.12) * 4 - (iguais ? 0 : k * 0.35));
     for (let s = comeca; s <= acaba; s += 0.025) {
-      const longe = s * 25;
-      const curva = (1 - s * s) * 6 - 3 + desvio;
+      const longe = s * 16;
+      const curva = (1 - s * s) * 4 - 2 + desvio;
       const x = c + Math.cos(a) * longe - Math.sin(a) * curva;
       const y = c + Math.sin(a) * longe + Math.cos(a) * curva;
-      const g = (1 - s * s) * (iguais ? 2.2 : 3.4) * (0.45 + some * 0.55);
-      f.membro(x, y, x, y, g + 0.9, g + 0.9, [m.cor]);
+      const g = (1 - s * s) * 1.3 * (0.45 + some * 0.55);
+      f.membro(x, y, x, y, g + 0.4, g + 0.4, [m.cor]);
     }
     for (let s = comeca; s <= acaba; s += 0.025) {
-      const longe = s * 25;
-      const curva = (1 - s * s) * 6 - 3 + desvio;
-      const g = (1 - s * s) * (iguais ? 1.4 : 2.4) * some;
+      const longe = s * 16;
+      const curva = (1 - s * s) * 4 - 2 + desvio;
+      const g = (1 - s * s) * 0.9 * some;
       if (g > 0.3) f.membro(c + Math.cos(a) * longe - Math.sin(a) * curva, c + Math.sin(a) * longe + Math.cos(a) * curva, c + Math.cos(a) * longe - Math.sin(a) * curva, c + Math.sin(a) * longe + Math.cos(a) * curva, g, g, [m.clara]);
     }
   });
@@ -535,16 +516,16 @@ function quadroDaMarca(m: Marca, i: number, semente: number): Folha {
     for (let k = 0; k < m.pontas; k++) {
       const a = (k / m.pontas) * Math.PI * 2 + 0.2;
       const comprido = k % 2 ? 0.6 : 1;
-      const r0 = t * 17 * comprido;
-      const r1 = (8 + t * 20) * comprido;
-      f.membro(c + Math.cos(a) * r0, c + Math.sin(a) * r0, c + Math.cos(a) * r1, c + Math.sin(a) * r1, 2.6 * some + 0.5, 0.5, [m.cor]);
-      if (t < 0.8) f.membro(c + Math.cos(a) * r0, c + Math.sin(a) * r0, c + Math.cos(a) * r1 * 0.85, c + Math.sin(a) * r1 * 0.85, 1.4 * some + 0.4, 0.4, [m.clara]);
+      const r0 = t * 10 * comprido;
+      const r1 = (5 + t * 10) * comprido;
+      f.membro(c + Math.cos(a) * r0, c + Math.sin(a) * r0, c + Math.cos(a) * r1, c + Math.sin(a) * r1, 1.3 * some + 0.4, 0.4, [m.cor]);
+      if (t < 0.8) f.membro(c + Math.cos(a) * r0, c + Math.sin(a) * r0, c + Math.cos(a) * r1 * 0.85, c + Math.sin(a) * r1 * 0.85, 0.6 * some + 0.3, 0.3, [m.clara]);
     }
-    if (t < 0.5) f.membro(c, c, c, c, 6 * (1 - t), 6 * (1 - t), [m.clara]);
+    if (t < 0.5) f.membro(c, c, c, c, 3 * (1 - t), 3 * (1 - t), [m.clara]);
   }
   for (let k = 0; k < (m.aneis ?? 0); k++) {
-    const r = Math.min(30, (t * 26 + 6) * (1 - k * 0.3));
-    const grossura = 3.4 * some + 0.8 - k * 0.5;
+    const r = t * 15 + 4;
+    const grossura = 1.4 * some + 0.5;
     for (let a = 0; a < Math.PI * 2; a += 0.05) {
       const x = c + Math.cos(a) * r;
       const y = c + 6 + Math.sin(a) * r * 0.62;
@@ -552,10 +533,10 @@ function quadroDaMarca(m: Marca, i: number, semente: number): Folha {
       if (grossura > 1.4) f.ponto(x, y - 1, m.clara);
     }
   }
-  if (m.aneis && t < 0.4) f.membro(c, c + 4, c, c + 4, 8 * some, 8 * some, [m.clara]);
+  if (m.aneis && t < 0.4) f.membro(c, c + 4, c, c + 4, 3 * some, 3 * some, [m.clara]);
   for (let k = 0; k < m.quantas; k++) {
     const a = (k / m.quantas) * Math.PI * 2 + sorte() * 0.9;
-    const longe = 5 + t * (15 + sorte() * 9);
+    const longe = 4 + t * (9 + sorte() * 5);
     const cai = m.particula === 'gota' || m.particula === 'pedra' ? t * t * 9 : m.particula === 'chama' || m.particula === 'bolha' ? -t * 8 : 0;
     if (t < 0.1 || (t > 0.85 && k % 2)) continue;
     const mapa = DESENHO_DA_PARTICULA[m.particula];
@@ -573,7 +554,6 @@ export function criarEspadas(cena: Phaser.Scene): void {
     // Nos menus vai sem a margem do brilho.
     folha.aparar().registrar(cena, `arma_${id}`);
     medidas.set(id, { largura: folha.largura, pega: pega / folha.largura, lamina: [x0, fim], espessura: v.lamina.largura + (v.corpo === 'larga' ? 2 : 5) });
-    if (v.corpo === 'curva') pintarBainha(v, pronta).registrar(cena, `bainha_${id}`);
     if (v.efeito) {
       for (let i = 0; i < QUADROS_DO_EFEITO; i++) quadroDoEfeito(v, pronta, i).registrar(cena, `efeito_${id}_${i}`);
       if (v.efeito.aura) {
