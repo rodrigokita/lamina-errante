@@ -281,7 +281,7 @@ O tempo conta com o jogo fechado. No original chega a horas; aqui nunca passa de
 
 - Raro: 1,8x a vida, 1,25x o ataque, 5x a absorção. Um em cada oito inimigos normais nasce raro.
 - Elite: 4x a vida, 1,3x o ataque, uma cópia de arma ou peça e nenhum atributo.
-- Chefe: 100x a 420x a vida, 5x o ataque, 25x a absorção, uma arma garantida.
+- Chefe: 50x a 210x a vida, 8,5x a 11x o ataque (vitória em 13 a 26 s), 25x a absorção, uma arma garantida.
 - Regeneração absorvida: 2% da vida absorvida. Defesa absorvida: metade do dano absorvido.
 - Metade dos inimigos dá dano, um terço dá vida, o resto divide regeneração e defesa.
 
@@ -318,7 +318,7 @@ A cor também aparece na moldura da barra e no mapa.
 ### Chefes
 
 - Barra de vida grande no topo com nome e ícones de tipo.
-- Troca golpes como os outros e, a cada 7 s, solta um **especial** avisado com uma área vermelha, 2,5x mais forte. Sair dela ajuda em luta parelha, mas não substitui força. Abaixo de 50% da vida tudo fica mais rápido.
+- Troca golpes como os outros e, a cada 5 s, solta um **especial** avisado com uma área vermelha, 2,5x mais forte. Sair dela ajuda em luta parelha, mas não substitui força. Abaixo de 50% da vida tudo fica mais rápido.
 - Capitão: giro. Lanceiro do Brejo: salto. Guardião, Tecelã, Ogro e Barqueiro: raio, teia, fogo e água em cima do herói (três na fúria). Rubro: investida.
 - Ao perder, a tela diz quanto faltou da vida dele.
 - Se o herói sair da sala ou morrer, o chefe recupera a vida.
