@@ -140,7 +140,8 @@ export class ArmaFlutuante {
       x: heroi.x + x * lado,
       y: heroi.y + entre(costas.y, cabeca.y, guarda),
       giro: entre(espelho, giro, (lado + 1) / 2),
-      fio: lado,
+      // No leque o fio fica para fora, e a katana curva para cima, sem cair.
+      fio: lado * entre(-1, 1, guarda),
     };
   }
 
