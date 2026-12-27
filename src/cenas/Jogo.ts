@@ -11,7 +11,7 @@ import { LUGAR_DA_FORJA, LUGAR_DAS_ARMAS } from '../dados/missoes';
 import { criarTeste, type PontoDeTeste } from '../sistemas/teste';
 import { INIMIGOS, RAIO_PANCADA, type IdInimigo } from '../dados/inimigos';
 import { FALAS, FALAS_DA_SALA, TEXTOS } from '../dados/textos';
-import { ArmaFlutuante, type Vento } from '../entidades/ArmaFlutuante';
+import { ArmaFlutuante, fileira, type Vento } from '../entidades/ArmaFlutuante';
 import { Heroi } from '../entidades/Heroi';
 import { Inimigo } from '../entidades/Inimigo';
 import { Pessoa } from '../entidades/Pessoa';
@@ -308,9 +308,10 @@ export class Jogo extends Phaser.Scene {
   /** Chamar quando mudar o que está equipado. */
   montarArmas(): void {
     for (const arma of this.flutuantes) arma?.destruir();
-    this.flutuantes = this.mundo.heroi.espacos.map(({ arma }, i) =>
-      i > 0 && arma ? new ArmaFlutuante(this, arma, i) : null,
-    );
+    const voam = this.mundo.heroi.espacos.map(({ arma }, i) => (i > 0 ? arma : null));
+    const { meios, total } = fileira(voam.filter((arma) => arma !== null));
+    let fila = 0;
+    this.flutuantes = voam.map((arma) => arma && new ArmaFlutuante(this, arma, fila, meios[fila++], total));
   }
 
   private async recarregarCom(acao: () => Promise<void>): Promise<void> {

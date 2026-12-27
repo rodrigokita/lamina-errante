@@ -15,9 +15,10 @@ const DURACAO: Record<Jeito, number> = { arco: 0.5, linha: 0.46, queda: 0.62 };
 const SEGURA: Record<Jeito, number> = { arco: 0.07, linha: 0.06, queda: 0.12 };
 /** Segundos para a fileira subir das costas para cima da cabeça. */
 const SUBIDA = 0.09;
-/** Distância entre uma espada e a outra, nas costas e em cima da cabeça. */
-const VAO_COSTAS = 6;
-const VAO_CABECA = 12;
+/** Folga entre uma espada e a outra. */
+const VAO = 4;
+/** Nas costas, as espadas abrem em leque: direção do meio e abertura máxima para cada lado, em graus. */
+const LEQUE = { meio: 128, abertura: 46, cabo: 18, raio: 46 };
 /** Ângulo da lâmina no corte curvo: atrás e no alto, no inimigo e no fim. */
 const CORTE = [-135, 35, 70];
 
@@ -26,6 +27,17 @@ interface Lugar extends Ponto {
   giro: number;
   /** Lado do fio: 1 ou -1; no meio, a lâmina está virando. */
   fio: number;
+}
+
+/** Meio de cada espada na fileira e tamanho dela inteira: as grossas ocupam mais lugar. */
+export function fileira(armas: IdArma[]): { meios: number[]; total: number } {
+  let total = -VAO;
+  const meios = armas.map((id) => {
+    const { espessura } = medidasDaArma(id);
+    total += VAO + espessura;
+    return total - espessura / 2;
+  });
+  return { meios, total };
 }
 
 /** Desenho do vento deixado pelo golpe. */
@@ -37,15 +49,14 @@ export interface Vento extends Ponto {
 }
 
 /**
- * Arma dos espaços 2 em diante. Andando, vai em pé nas costas, uma atrás da outra; na luta, deita
- * acima da cabeça. Na vez dela se ergue, bate e volta para o mesmo lugar da fileira.
+ * Arma dos espaços 2 em diante. Andando, abre em leque nas costas; na luta, deita acima da
+ * cabeça. Na vez dela se ergue, bate e volta para o mesmo lugar da fileira.
  */
 export class ArmaFlutuante {
   private readonly espada: Espada;
   private readonly imagem: Phaser.GameObjects.Image;
   private readonly metade: number;
   private readonly dados: DadosArma;
-  private readonly fila: number;
   private relogio = 0;
   private lado = 1;
   private guarda = 0;
@@ -55,13 +66,15 @@ export class ArmaFlutuante {
   constructor(
     cena: Phaser.Scene,
     arma: IdArma,
-    espaco: number,
+    private readonly fila: number,
+    /** Meio desta espada e tamanho da fileira inteira. */
+    private readonly meio: number,
+    private readonly total: number,
   ) {
     this.dados = ARMAS[arma];
     this.espada = new Espada(cena, arma, 2.4);
     this.imagem = this.espada.imagem;
     this.metade = medidasDaArma(arma).largura / 2 - 8;
-    this.fila = espaco - 1;
   }
 
   /** `alvo` é o próprio inimigo: se ele anda, a lâmina vai atrás. */
@@ -109,11 +122,16 @@ export class ArmaFlutuante {
   }
 
   private descanso(heroi: Heroi): Lugar {
-    const { fila, metade, guarda, lado } = this;
+    const { fila, metade, meio, total, guarda, lado } = this;
     // A fileira inteira respira junta: cada uma no seu tempo parecia bagunça.
     const onda = Math.sin(this.relogio * 2.6 - fila * 0.35);
-    const costas = { x: -13 - fila * VAO_COSTAS, y: -8 - metade + onda * 0.8, giro: 98 };
-    const cabeca = { x: 2 - fila * 3, y: -62 - fila * VAO_CABECA + onda * 1.4, giro: -14 };
+    const { abertura, cabo, raio } = LEQUE;
+    const aberto = Math.min(abertura * 2, (total / raio) * (180 / Math.PI));
+    const leque = LEQUE.meio + (0.5 - meio / total) * aberto + onda;
+    const rad = (leque * Math.PI) / 180;
+    const longe = cabo + metade;
+    const costas = { x: -4 + Math.cos(rad) * longe, y: -20 - Math.sin(rad) * longe, giro: -leque };
+    const cabeca = { x: 2 - fila * 3, y: -58 - meio + onda * 1.4, giro: -10 };
     const x = entre(costas.x, cabeca.x, guarda);
     const giro = entre(costas.giro, cabeca.giro, guarda);
     // Virado para a esquerda é o espelho do lado direito; a virada passa pelo meio.
