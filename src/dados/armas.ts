@@ -3,13 +3,13 @@ import type { TipoDano } from './tipos';
 export type Raridade = 'comum' | 'incomum' | 'raro' | 'epico' | 'lendario' | 'mitico';
 
 /** `copias` é quanto precisa juntar para evoluir. O plano pedia o dobro: levaria horas até ver a primeira estrela. */
-export const RARIDADES: Record<Raridade, { nome: string; cor: string; copias: number }> = {
-  comum: { nome: 'Comum', cor: '#8d8a94', copias: 30 },
-  incomum: { nome: 'Incomum', cor: '#4f9e58', copias: 25 },
-  raro: { nome: 'Raro', cor: '#3f78c9', copias: 20 },
-  epico: { nome: 'Épico', cor: '#8a4fc4', copias: 15 },
-  lendario: { nome: 'Lendário', cor: '#d19a2e', copias: 10 },
-  mitico: { nome: 'Mítico', cor: '#c23a3a', copias: 5 },
+export const RARIDADES: Record<Raridade, { nome: string; cor: string; brilho: string; copias: number }> = {
+  comum: { nome: 'Comum', cor: '#8d8a94', brilho: '#d0ced8', copias: 30 },
+  incomum: { nome: 'Incomum', cor: '#4f9e58', brilho: '#8cf09a', copias: 25 },
+  raro: { nome: 'Raro', cor: '#3f78c9', brilho: '#7ab8ff', copias: 20 },
+  epico: { nome: 'Épico', cor: '#8a4fc4', brilho: '#d08cff', copias: 15 },
+  lendario: { nome: 'Lendário', cor: '#d19a2e', brilho: '#ffd24a', copias: 10 },
+  mitico: { nome: 'Mítico', cor: '#c23a3a', brilho: '#ff6a5a', copias: 5 },
 };
 
 /**

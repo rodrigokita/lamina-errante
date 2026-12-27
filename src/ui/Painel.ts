@@ -19,11 +19,12 @@ const LINHAS: [string, (heroi: Heroi, mundo: Mundo) => number][] = [
 export class Painel {
   private readonly valores: { ler: (heroi: Heroi, mundo: Mundo) => number; texto: HTMLElement }[];
 
+  private readonly retrato = criar('div', 'moldura');
+  private vestido = '';
+
   constructor() {
     const painel = criar('div', 'painel');
-    const retrato = criar('div', 'moldura');
-    retrato.append(imagem('retrato_heroi', 2));
-    painel.append(retrato, criar('strong', '', TEXTOS.heroi));
+    painel.append(this.retrato, criar('strong', '', TEXTOS.heroi));
     const defesas = criar('div', 'fila');
     const danos = criar('div', 'fila');
     this.valores = LINHAS.map(([icone, ler], i) => {
@@ -38,6 +39,11 @@ export class Painel {
   }
 
   atualizar(mundo: Mundo): void {
+    const vestido = `${mundo.heroi.cabeca} ${mundo.heroi.corpo}`;
+    if (vestido !== this.vestido) {
+      this.vestido = vestido;
+      this.retrato.replaceChildren(imagem('retrato_heroi', 2));
+    }
     for (const { ler, texto } of this.valores) {
       const valor = formatar(ler(mundo.heroi, mundo));
       if (texto.textContent !== valor) texto.textContent = valor;

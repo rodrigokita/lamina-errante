@@ -30,7 +30,7 @@ export interface Momento {
 
 /** Quanto um círculo deitado no ar parece achatado na tela. */
 const ACHATA = 0.62;
-const CHAO = 46;
+export const CHAO = 46;
 const MEIO = 24;
 const em = ([x, y]: readonly [number, number]): Ponto => ({ x: MEIO + x, y: CHAO + y });
 const mais = (p: Ponto, x: number, y: number): Ponto => ({ x: p.x + x, y: p.y + y });

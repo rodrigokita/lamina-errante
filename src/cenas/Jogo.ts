@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { apagar, comecarTeste, gravar, terminarTeste } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { QUADROS_DA_MARCA, VISUAL } from '../arte/espadas';
-import { movimentosDe } from '../arte/personagens';
+import { movimentosDe, vestirHeroi } from '../arte/personagens';
+import { esquecer } from '../ui/imagens';
 import { desenharSala, faltaDesenhar } from '../arte/preparar';
 import { andarDaTorre, TORRE } from '../dados/arenas';
 import { ARMAS, type IdArma } from '../dados/armas';
@@ -162,6 +163,7 @@ export class Jogo extends Phaser.Scene {
     }
 
     for (const evento of eventos) this.mostrar(evento);
+    this.vestirRen();
     this.heroi.atualizar(this.mundo.heroi, dt);
     for (const arco of this.arcos) {
       arco.setPosition(encaixar(this.mundo.heroi.x, this.tela.escala), encaixar(this.mundo.heroi.y, this.tela.escala) - 16);
@@ -318,11 +320,17 @@ export class Jogo extends Phaser.Scene {
 
   /** Chamar quando mudar o que está equipado. */
   montarArmas(): void {
+    this.vestirRen();
     for (const arma of this.flutuantes) arma?.destruir();
     const voam = this.mundo.heroi.espacos.map(({ arma }, i) => (i > 0 ? arma : null));
     const { meios, total } = fileira(voam.filter((arma) => arma !== null));
     let fila = 0;
     this.flutuantes = voam.map((arma) => arma && new ArmaFlutuante(this, arma, fila, meios[fila++], total));
+  }
+
+  /** A roupa nova aparece também no retrato e na bolsa. */
+  private vestirRen(): void {
+    if (vestirHeroi(this.textures, this.mundo.heroi)) esquecer('retrato_heroi', 'heroi_vestido');
   }
 
   private async recarregarCom(acao: () => Promise<void>): Promise<void> {

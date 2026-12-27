@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { criarEspadas } from './espadas';
 import { Folha, type Tons } from './pincel';
-import { cabecaDeElmo, ELMO_LUA, ELMO_MARE, ELMO_SEDA } from './elmos';
+import { COURACAS, elmo, ombreiraDe, placa, type IdCouraca, type IdElmo } from './armaduras';
 
 const MADEIRA: Tons = ['#b07a56', '#8a583f', '#663e33', '#472b2a'];
 const VERMELHO: Tons = ['#f0705a', '#d24a42', '#a63238', '#76242f'];
@@ -36,11 +36,8 @@ export function criarObjetos(cena: Phaser.Scene): void {
   livro().registrar(cena, 'icone_livro');
   tinta(['#6a6f9c', '#3b3f66', '#23264a', '#15172f']).registrar(cena, 'icone_tinta');
   tinta(['#fff0a0', '#ffc94a', '#d98a24', '#9c5418']).registrar(cena, 'icone_tintaRara');
-  elmoGuardado(ELMO_LUA).registrar(cena, 'peca_elmoLua');
-  elmoGuardado(ELMO_SEDA).registrar(cena, 'peca_elmoSeda');
-  elmoGuardado(ELMO_MARE).registrar(cena, 'peca_elmoMare');
-  couraca(['#ffb070', '#e06c40', '#a03c38', '#682834'], '#ffe08a', '#fff0a8').registrar(cena, 'peca_couracaBrasa');
-  couraca(['#a8dcc0', '#68a890', '#407468', '#284c4a'], '#f0e0b0', '#2f5a54').registrar(cena, 'peca_couracaCasco');
+  for (const id of ['elmoLua', 'elmoSeda', 'elmoMare'] as const) elmoGuardado(id).registrar(cena, `peca_${id}`);
+  for (const id of ['couracaBrasa', 'couracaCasco'] as const) couraca(id).registrar(cena, `peca_${id}`);
   laminaGrande(70, 14, ['#ffe0b0', '#c08c78', '#7c5460', '#4c3444'], '#e8b95c', '#5a3a3c').registrar(cena, 'arma_ogro');
   malho(46, 14, 7.5, ['#c8b0b0', '#8c7480', '#5c4a58', '#3a2c3a']).registrar(cena, 'arma_caldeireiro');
   laminaGrande(26, 4, ['#ffe8d0', '#d8b0a0', '#94706c', '#5c444c'], '#f07a30', '#443a44').registrar(cena, 'arma_cinzento');
@@ -585,9 +582,9 @@ function tinta(tons: Tons): Folha {
   return f;
 }
 
-function elmoGuardado(e: Parameters<typeof cabecaDeElmo>[1]): Folha {
+function elmoGuardado(id: IdElmo): Folha {
   const f = new Folha(34, 34);
-  cabecaDeElmo(1.5, e, true)(f, 15, 29);
+  elmo(id, f, 17, 28, 1.45, 1, true);
   f.contornar();
   return f;
 }
@@ -606,27 +603,20 @@ function marreta(): Folha {
   return f;
 }
 
-/** Peito de armadura com ombreiras; `friso` é o cordão e `joia`, o centro. */
-function couraca(tons: Tons, friso: string, joia: string): Folha {
+/** Peito de armadura visto de frente, com as duas ombreiras. */
+function couraca(id: IdCouraca): Folha {
+  const { friso, joia } = COURACAS[id];
   const f = new Folha(34, 34);
-  for (let y = 5; y < 31; y++) {
-    const meia = y < 9 ? 8 : y < 21 ? 9.5 - (y - 9) * 0.22 : 7 + (y - 21) * 0.4;
+  for (let y = 7; y < 32; y++) {
+    const meia = y < 11 ? 8 : y < 22 ? 9 - (y - 11) * 0.2 : 7 + (y - 22) * 0.4;
     for (let x = -Math.round(meia); x <= meia; x++) {
-      if (y < 8 && Math.abs(x) < 4) continue;
-      const lado = x / meia;
-      const fila = (y - 5) % 5 === 4;
-      f.ponto(17 + x, y, fila && x % 3 !== 0 ? friso : tons[lado < -0.4 ? 0 : lado < 0.25 ? 1 : lado < 0.75 ? 2 : 3]);
+      if (y < 10 && Math.abs(x) < 4) continue;
+      f.ponto(17 + x, y, y === 31 || y === 22 ? friso : placa(id, x, y - 7, x / meia));
     }
   }
-  // Ombreiras: placas soltas, mais largas embaixo, com a borda dourada.
-  for (const d of [-1, 1]) {
-    for (let y = 0; y < 10; y++) {
-      const meia = 2 + y * 0.25;
-      for (let x = -meia; x <= meia; x++) f.ponto(17 + d * (11 + y * 0.15) + x, 5 + y, y === 0 || y === 9 ? friso : y === 5 ? tons[3] : tons[x < 0 ? 1 : 2]);
-    }
-  }
-  f.membro(17, 14, 17, 14, 3, 3, [friso, friso]);
-  f.membro(17, 14, 17, 14, 1.7, 1.7, [joia]);
+  for (const x of [6.5, 29]) ombreiraDe(id, f, { x, y: 11 }, x, 1.15);
+  f.membro(17, 15, 17, 15, 3, 3, [friso]);
+  f.membro(17, 15, 17, 15, 2, 2, joia);
   f.contornar();
   return f;
 }

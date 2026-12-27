@@ -69,7 +69,9 @@ export function abrirBolsa(mundo: Mundo, aoMudar: () => void, aba: Aba = 'armas'
       return;
     }
     if (aba === 'armadura') {
-      conteudo.replaceChildren(resumo(heroi), ...armadura(heroi, mudou));
+      const espelho = criar('div', 'espelho');
+      espelho.append(imagem('heroi_vestido', 3));
+      conteudo.replaceChildren(espelho, resumo(heroi), ...armadura(heroi, mudou));
       return;
     }
     conteudo.replaceChildren(

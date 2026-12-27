@@ -20,7 +20,7 @@ export type PontoDeTeste =
 const NUMEROS = [1, 2, 3, 4, 5, 6] as const;
 
 export const PONTOS_DE_TESTE: Record<string, [string, PontoDeTeste][]> = {
-  Espadas: [['Todas as espadas', { onde: 'espadas' }]],
+  'Espadas e armaduras': [['Todas as espadas e armaduras', { onde: 'espadas' }]],
   'Fim do jogo': [
     ['Forja: falta entregar', { onde: 'forja' }],
     ['Torre: primeiro andar', { onde: 'torre' }],

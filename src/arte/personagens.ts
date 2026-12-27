@@ -2,6 +2,9 @@
 import type Phaser from 'phaser';
 import type { Ponto } from '../sistemas/espaco';
 import { cabecaDeElmo, ELMO_LUA } from './elmos';
+import { COURACAS, costasDeCasco, elmo, ombreiraDe, peitoral, type IdCouraca, type IdElmo } from './armaduras';
+import { RARIDADES } from '../dados/armas';
+import { PECAS, type IdPeca } from '../dados/pecas';
 import { ehLobo, type IdInimigo } from '../dados/inimigos';
 import { lobo } from './lobo';
 import { entre, volta } from './curva';
@@ -66,7 +69,18 @@ interface Figurino {
   /** O que só ele leva nas costas ou na frente do corpo. */
   costas?: (f: Folha, x: number, y: number, k: number) => void;
   frente?: (f: Folha, x: number, y: number, k: number) => void;
+  /** Só o Ren: peças que ele está vestindo e espaço no alto para o enfeite do elmo. */
+  veste?: Veste;
+  sobra?: number;
 }
+
+export interface Veste {
+  cabeca: IdPeca | null;
+  corpo: IdPeca | null;
+}
+
+/** Halo da peça vestida: força e grossura. As mais raras ainda pulsam. */
+const HALO = { comum: [0, 0], incomum: [0.35, 1], raro: [0.6, 1], epico: [0.75, 2], lendario: [0.85, 2], mitico: [1, 3] } as const;
 
 /** Meia passada: salto, queda e empurrão. A outra metade troca as pernas. */
 const PASSADA = [
@@ -267,13 +281,16 @@ function crescer(p: Pose, k: number, largura: number, altura: number): Pose {
 
 function boneco(original: Pose, r: Figurino): Folha {
   const k = r.tamanho ?? 1;
-  const f = new Folha(Math.round((L * k) / 2) * 2, Math.round(A * k) + (k > 1 ? 10 : 0));
+  const f = new Folha(Math.round((L * k) / 2) * 2, Math.round(A * k) + (k > 1 ? 10 : 0) + (r.sobra ?? 0));
   const p = crescer(original, k, f.largura, f.altura);
   const { quadril } = p;
   const pescoco = { x: quadril.x + p.inclina, y: quadril.y - 11 * k };
   const ombro = { x: pescoco.x, y: pescoco.y + 3 * k };
 
+  const cabeca = r.veste?.cabeca as IdElmo | null | undefined;
+  const corpo = r.veste?.corpo as IdCouraca | null | undefined;
   r.costas?.(f, pescoco.x, pescoco.y, k);
+  if (corpo === 'couracaCasco') costasDeCasco(f, pescoco.x, pescoco.y);
   if (r.capa) capa(f, pescoco.x, pescoco.y, p, r.capa, k);
   if (r.pano) pano(f, pescoco.x - 4 * k, pescoco.y + r.pano.altura, p, r.pano.tons, r.pano.tamanho);
   braco(f, { x: ombro.x + 2 * k, y: ombro.y }, p.maoTras, r, k, true);
@@ -284,7 +301,9 @@ function boneco(original: Pose, r: Figurino): Folha {
   f.membro(ombro.x, ombro.y + k, quadril.x, quadril.y - 2 * k, (4.6 + r.gordo) * k, (4 + r.gordo) * k, r.casaco);
   f.membro(quadril.x - 2 * k, quadril.y, quadril.x - 4 * k, quadril.y + 5 * k, 3.2 * k, 2.4 * k, r.casaco);
   f.membro(quadril.x + 2 * k, quadril.y, quadril.x + 3 * k, quadril.y + 3 * k, 3 * k, 2 * k, r.casaco);
-  if (r.placas) {
+  if (corpo) {
+    peitoral(corpo, f, pescoco, quadril, p.onda);
+  } else if (r.placas) {
     placas(f, pescoco, quadril, r, k);
   } else {
     for (let i = 0; i < 7 * k; i++) {
@@ -301,14 +320,29 @@ function boneco(original: Pose, r: Figurino): Folha {
   r.frente?.(f, quadril.x, quadril.y, k);
   if (typeof r.cabeca === 'function') r.cabeca(f, Math.round(pescoco.x), Math.round(pescoco.y + 1));
   else f.mapa(Math.round(pescoco.x + r.cabecaEm.x), Math.round(pescoco.y + r.cabecaEm.y), r.cabeca, r.cores);
+  if (cabeca) {
+    elmo(cabeca, f, pescoco.x, pescoco.y, 1, p.onda);
+    // A máscara de raposa continua presa do lado, agora por cima do elmo.
+    f.mapa(Math.round(pescoco.x + r.cabecaEm.x), Math.round(pescoco.y + r.cabecaEm.y), MASCARA, r.cores);
+  }
   if (r.pano && r.pano.altura >= 0) {
     f.membro(pescoco.x - 4 * k, pescoco.y + 1, pescoco.x + 4 * k, pescoco.y + 1, 2 * k, 1.7 * k, r.pano.tons);
   }
   const ombroFrente = { x: ombro.x - k, y: ombro.y + k };
   braco(f, ombroFrente, p.maoFrente, r, k, false);
   if (r.placas) ombreira(f, ombroFrente, r.placas, k);
+  if (corpo) ombreiraDe(corpo, f, ombroFrente, p.onda);
   f.contornar();
+  if (corpo) halo(f, corpo, p, quadril.x - 8, pescoco.y + 2, quadril.y + 9);
+  if (cabeca) halo(f, cabeca, p, pescoco.x - 12, 0, pescoco.y - 1);
   return f;
+}
+
+function halo(f: Folha, peca: IdPeca, p: Pose, x: number, y0: number, y1: number): void {
+  const { raridade } = PECAS[peca];
+  const [forca, voltas] = HALO[raridade];
+  const pulso = voltas > 1 ? 0.8 + Math.sin(p.onda * 0.6) * 0.2 : 1;
+  f.brilhar(RARIDADES[raridade].brilho, forca * pulso, voltas, x, y0, x + 26, y1);
 }
 
 /** Peito e saia de placas costuradas com cordão. */
@@ -393,7 +427,28 @@ const REN: Figurino = {
   pano: { tons: ['#7cc2ff', '#3f8df0', '#2a66c8', '#1e4a98'], tamanho: 24, altura: 1 },
   gordo: 0,
   folego: 1,
+  sobra: 12,
 };
+
+/** Só a máscara de raposa, tirada da cabeça do Ren. */
+const MASCARA = (REN.cabeca as readonly string[]).map((linha) => linha.slice(0, 6).replace(/[^wWPer]/g, '.'));
+
+const vestidos = new Map<string, Figurino>();
+
+function renCom(veste: Veste): Figurino {
+  const chave = `${veste.cabeca} ${veste.corpo}`;
+  let r = vestidos.get(chave);
+  if (!r) {
+    r = { ...REN, veste: { ...veste } };
+    if (veste.corpo) {
+      // Luvas e grevas acompanham a couraça.
+      const { tons, friso } = COURACAS[veste.corpo as IdCouraca];
+      Object.assign(r, { manga: tons.slice(1), canela: tons.slice(0, 3), sapato: [tons[2], tons[3]], gola: friso });
+    }
+    vestidos.set(chave, r);
+  }
+  return r;
+}
 
 /** Renegado do vale: coque alto, faixa na testa e pano no rosto. */
 function renegado(casaco: Tons, faixa: Tons): Figurino {
@@ -1371,19 +1426,40 @@ function desenharMovimento(cena: Phaser.Scene, nome: string, movimento: Moviment
     }
     const folha = registrar(cena, quadro, pose(movimento, i, figurino.folego), figurino);
     if (quadro.endsWith('_parado_0')) {
-      const k = figurino.tamanho ?? 1;
-      const lado = Math.round(20 * k) + 4;
-      const topo = folha.altura - 2 - Math.round(42 * k) - (k > 1.5 ? 8 : 0);
-      folha.recortar(Math.round(folha.largura / 2 - 2 * k - lado / 2), Math.max(0, topo), lado, lado).registrar(cena, `retrato_${nome}`);
+      retratoDe(folha, figurino.tamanho ?? 1).registrar(cena, `retrato_${nome}`);
     }
   }
+}
+
+function retratoDe(folha: Folha, k: number): Folha {
+  const lado = Math.round(20 * k) + 4;
+  const topo = folha.altura - 2 - Math.round(42 * k) - (k > 1.5 ? 8 : 0);
+  return folha.recortar(Math.round(folha.largura / 2 - 2 * k - lado / 2), Math.max(0, topo), lado, lado);
 }
 
 /** Os quadros fixos de Ren: retrato, introdução e queda. De pé ele é desenhado na hora, em ren.ts. */
 export function criarHeroi(cena: Phaser.Scene): void {
   for (const movimento of ['parado', 'cair'] as const) desenharMovimento(cena, 'heroi', movimento);
+  boneco(pose('parado', 0, 1), REN).registrar(cena, 'heroi_vestido');
 }
 
 export const LARGURA_DE_REN = L;
-export const ALTURA_DE_REN = A;
-export const desenharRen = (p: Pose): Folha => boneco(p, REN);
+export const ALTURA_DE_REN = A + REN.sobra!;
+export const desenharRen = (p: Pose, veste: Veste): Folha => boneco(p, renCom(veste));
+
+let vestidoAgora = '';
+
+/** Refaz os quadros fixos quando a roupa muda: caído, retrato e corpo inteiro para a bolsa. Diz se mudou. */
+export function vestirHeroi(texturas: Phaser.Textures.TextureManager, veste: Veste): boolean {
+  const chave = `${veste.cabeca} ${veste.corpo}`;
+  if (chave === vestidoAgora) return false;
+  vestidoAgora = chave;
+  const pintar = (nome: string, folha: Folha) => folha.pintarEm(texturas.get(nome) as Phaser.Textures.CanvasTexture);
+  const inteiro = desenharRen(pose('parado', 0, 1), veste);
+  pintar('heroi_vestido', inteiro);
+  pintar('retrato_heroi', retratoDe(inteiro, 1));
+  const caido = desenharRen(pose('dano', 0, 1), veste);
+  pintar('heroi_cair_3', caido.deitar(2));
+  pintar('heroi_cair_4', caido.deitar(0));
+  return true;
+}

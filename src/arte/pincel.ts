@@ -141,6 +141,21 @@ export class Folha {
     }
   }
 
+  /** Halo por fora do contorno, só entre os cantos (x0, y0) e (x1, y1). `forca` vai de 0 a 1; `voltas` é a grossura. */
+  brilhar(cor: string, forca: number, voltas: number, x0: number, y0: number, x1: number, y1: number): void {
+    const { largura: w, altura: h, dados } = this;
+    const [r, g, b] = rgb(cor);
+    for (let volta = 0; volta < voltas; volta++) {
+      const novos: number[] = [];
+      for (let y = Math.max(0, Math.round(y0)); y < Math.min(h, y1); y++) {
+        for (let x = Math.max(0, Math.round(x0)); x < Math.min(w, x1); x++) {
+          if (!this.cheio(x, y) && (this.cheio(x, y + 1) || this.cheio(x + 1, y) || this.cheio(x - 1, y) || this.cheio(x, y - 1))) novos.push((y * w + x) * 4);
+        }
+      }
+      for (const i of novos) dados.set([r, g, b, (255 * forca) / (volta + 1)], i);
+    }
+  }
+
   recortar(x: number, y: number, largura: number, altura: number): Folha {
     return this.copiar(largura, altura, (i, j) => [x + i, y + j]);
   }

@@ -957,6 +957,16 @@ body {
   flex: none;
 }
 
+/* Ren de corpo inteiro, com a armadura escolhida */
+.espelho {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid #1f1524;
+  border-radius: 4px;
+  background: linear-gradient(#3b3160, #1f1a38);
+}
+
 .elmoDaBolsa {
   display: grid;
   grid-template-columns: auto 1fr;
