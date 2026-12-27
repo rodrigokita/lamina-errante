@@ -76,6 +76,8 @@ export interface Inimigo {
 export interface EspacoArma {
   arma: IdArma | null;
   recarga: number;
+  /** Segundos que já esperou, pronta e com alvo, a vez de bater. */
+  fila: number;
   /** Preso pelo jogador: a melhor combinação não troca. */
   fixo: boolean;
   /** Habilidade Ritmo: ataques acumulados e segundos que faltam. */
@@ -125,10 +127,23 @@ export interface Rastro {
   sala: IdSala | null;
 }
 
+/** Revezamento das espadas: a da mão abre a luta e as outras vêm atrás, uma de cada vez. */
+export interface Luta {
+  aberta: boolean;
+  /** Segundos sem ninguém ao alcance. */
+  vazia: number;
+  /** Espaço que bateu por último, e há quantos segundos. */
+  ultimo: number | null;
+  desde: number;
+}
+
+export const semLuta = (): Luta => ({ aberta: false, vazia: 0, ultimo: null, desde: 0 });
+
 export interface Mundo {
   salas: Record<IdSala, DadosSala>;
   sala: IdSala;
   heroi: Heroi;
+  luta: Luta;
   inimigos: Record<IdSala, Inimigo[]>;
   /** Relógio de verdade, em segundos: o retorno conta com o jogo fechado. */
   agora: number;
@@ -225,6 +240,7 @@ export function criarMundo(
       golpesDados: 0,
       golpesResistidos: 0,
     },
+    luta: semLuta(),
     inimigos,
     agora,
     jogado: 0,
@@ -248,7 +264,7 @@ export function criarMundo(
 }
 
 export function espacoCom(arma: IdArma | null, fixo = false): EspacoArma {
-  return { arma, recarga: 0, fixo, ritmo: { vezes: 0, resta: 0 } };
+  return { arma, recarga: 0, fila: 0, fixo, ritmo: { vezes: 0, resta: 0 } };
 }
 
 export function criarInimigo(id: string, lugar: LugarInimigo, regiao: DadosRegiao, sorte: Sorte): Inimigo {

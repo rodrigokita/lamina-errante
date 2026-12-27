@@ -56,9 +56,20 @@ export interface DadosArma {
   segunda?: IdHabilidade;
 }
 
+// Ritmo de cada formato. Cada espada tem o seu, perto deste: duas iguais bateriam sempre juntas.
 const CURVA = { tipo: 'corte', recarga: 0.75, alcance: 38, forma: { jeito: 'arco', meioArco: 80 } } as const;
 const RETA = { tipo: 'perfuracao', recarga: 1, alcance: 70, forma: { jeito: 'linha', meiaLargura: 12 } } as const;
 const LARGA = { tipo: 'impacto', recarga: 1.35, alcance: 60, forma: { jeito: 'queda', raio: 34 } } as const;
+
+/** Como as espadas se revezam. */
+export const REVEZAMENTO = {
+  /** Segundos entre o golpe de uma espada e o da próxima. */
+  intervalo: 0.16,
+  /** Com muitas espadas rápidas o intervalo encolhe, para a fila nunca tomar mais que esta parte do tempo. */
+  ocupacao: 0.5,
+  /** Segundos sem ninguém por perto até a luta acabar; na próxima, a espada da mão abre de novo. */
+  descanso: 0.6,
+};
 
 export type IdArma =
   | 'laminaCurvaComum'
@@ -80,20 +91,20 @@ export type IdArma =
 export const ARMAS: Record<IdArma, DadosArma> = {
   laminaCurvaComum: { ...CURVA, nome: 'Lâmina Curva', raridade: 'comum', danoPorCopia: 10, habilidade: 'ritmo' },
   espadaRetaComum: { ...RETA, nome: 'Espada Reta', raridade: 'comum', danoPorCopia: 13, habilidade: 'olhoClinico' },
-  laminaCurvaIncomum: { ...CURVA, nome: 'Foice de Jade', raridade: 'incomum', danoPorCopia: 40, habilidade: 'sede' },
-  espadaRetaIncomum: { ...RETA, nome: 'Ferrão do Brejo', raridade: 'incomum', danoPorCopia: 52, habilidade: 'eco' },
+  laminaCurvaIncomum: { ...CURVA, nome: 'Foice de Jade', recarga: 0.82, raridade: 'incomum', danoPorCopia: 44, habilidade: 'sede' },
+  espadaRetaIncomum: { ...RETA, nome: 'Ferrão do Brejo', recarga: 0.92, raridade: 'incomum', danoPorCopia: 52, habilidade: 'eco' },
   espadaLargaIncomum: { ...LARGA, nome: 'Espada Larga', raridade: 'incomum', danoPorCopia: 72, habilidade: 'tremor' },
-  laminaCurvaRara: { ...CURVA, nome: 'Garra da Tempestade', raridade: 'raro', danoPorCopia: 130, habilidade: 'ritmo' },
-  espadaRetaRara: { ...RETA, nome: 'Agulha da Lua', raridade: 'raro', danoPorCopia: 170, habilidade: 'olhoClinico' },
+  laminaCurvaRara: { ...CURVA, nome: 'Garra da Tempestade', recarga: 0.68, raridade: 'raro', danoPorCopia: 130, habilidade: 'ritmo' },
+  espadaRetaRara: { ...RETA, nome: 'Agulha da Lua', recarga: 0.95, raridade: 'raro', danoPorCopia: 170, habilidade: 'olhoClinico' },
   // O plano dava 450 ao Épico: na Região 5 isso sumia perto da força absorvida.
-  laminaCurvaEpica: { ...CURVA, nome: 'Barbatana Negra', raridade: 'epico', danoPorCopia: 9000, habilidade: 'sede', segunda: 'olhoClinico' },
-  espadaRetaEpica: { ...RETA, nome: 'Atiçador', raridade: 'epico', danoPorCopia: 11_700, habilidade: 'eco', segunda: 'ritmo' },
-  espadaLargaEpica: { ...LARGA, nome: 'Remo do Silêncio', raridade: 'epico', danoPorCopia: 16_200, habilidade: 'tremor', segunda: 'eco' },
-  laminaCurvaLendaria: { ...CURVA, nome: 'Maré Dourada', raridade: 'lendario', danoPorCopia: 80_000, habilidade: 'ritmo', segunda: 'sede' },
-  espadaRetaLendaria: { ...RETA, nome: 'Fio do Amanhecer', raridade: 'lendario', danoPorCopia: 104_000, habilidade: 'olhoClinico', segunda: 'eco' },
-  espadaLargaLendaria: { ...LARGA, nome: 'Queda do Sino', raridade: 'lendario', danoPorCopia: 144_000, habilidade: 'tremor', segunda: 'ritmo' },
-  laminaCurvaMitica: { ...CURVA, nome: 'Lâmina de Rubro', raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'sede', segunda: 'ritmo' },
-  espadaRetaMitica: { ...RETA, nome: 'Alvorada', raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'olhoClinico', segunda: 'ritmo' },
+  laminaCurvaEpica: { ...CURVA, nome: 'Barbatana Negra', recarga: 0.78, raridade: 'epico', danoPorCopia: 9000, habilidade: 'sede', segunda: 'olhoClinico' },
+  espadaRetaEpica: { ...RETA, nome: 'Atiçador', recarga: 1.08, raridade: 'epico', danoPorCopia: 11_700, habilidade: 'eco', segunda: 'ritmo' },
+  espadaLargaEpica: { ...LARGA, nome: 'Remo do Silêncio', recarga: 1.25, raridade: 'epico', danoPorCopia: 16_200, habilidade: 'tremor', segunda: 'eco' },
+  laminaCurvaLendaria: { ...CURVA, nome: 'Maré Dourada', recarga: 0.72, raridade: 'lendario', danoPorCopia: 80_000, habilidade: 'ritmo', segunda: 'sede' },
+  espadaRetaLendaria: { ...RETA, nome: 'Fio do Amanhecer', recarga: 0.9, raridade: 'lendario', danoPorCopia: 104_000, habilidade: 'olhoClinico', segunda: 'eco' },
+  espadaLargaLendaria: { ...LARGA, nome: 'Queda do Sino', recarga: 1.5, raridade: 'lendario', danoPorCopia: 160_000, habilidade: 'tremor', segunda: 'ritmo' },
+  laminaCurvaMitica: { ...CURVA, nome: 'Lâmina de Rubro', recarga: 0.66, raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'sede', segunda: 'ritmo' },
+  espadaRetaMitica: { ...RETA, nome: 'Alvorada', recarga: 0.97, raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'olhoClinico', segunda: 'ritmo' },
 };
 
 /** Espaços da barra de baixo e como cada um abre. */

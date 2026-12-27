@@ -1,4 +1,4 @@
-import { ARMAS, EFEITO_HABILIDADE, EVOLUCAO, RARIDADES, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
+import { ARMAS, EFEITO_HABILIDADE, EVOLUCAO, RARIDADES, REVEZAMENTO, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
 import { CHANCE_CRITICO, MULT_CRITICO } from '../dados/balanceamento';
 import { ehLobo, INIMIGOS, tintaDe } from '../dados/inimigos';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
@@ -157,47 +157,85 @@ export function ganharCopia(heroi: Heroi, arma: IdArma): void {
 }
 
 export function atacarComHeroi(mundo: Mundo, dt: number, sorte: Sorte, eventos: Evento[]): void {
-  mundo.heroi.espacos.forEach((espaco, indice) => {
-    espaco.recarga = Math.max(0, espaco.recarga - dt * (mundo.arena?.regra?.armas ?? 1));
+  const { heroi } = mundo;
+  const pressa = mundo.arena?.regra?.armas ?? 1;
+  const alvos = heroi.espacos.map((espaco) => {
+    espaco.recarga = Math.max(0, espaco.recarga - dt * pressa);
     contarRitmo(espaco, dt);
-    if (!espaco.arma || espaco.recarga > 0) return;
-    const idArma = espaco.arma;
-    const arma = ARMAS[idArma];
-    const { heroi } = mundo;
-
-    let alvo: Inimigo | undefined;
-    let menor = arma.alcance;
-    for (const inimigo of inimigosAqui(mundo)) {
-      if (inimigo.estado === 'morto') continue;
-      const d = distancia(heroi, inimigo);
-      if (d <= menor) {
-        menor = d;
-        alvo = inimigo;
-      }
-    }
-    if (!alvo) return;
-
-    const tem = (qual: IdHabilidade) => habilidadeAberta(heroi, idArma, qual);
-    espaco.recarga = recargaDaArma(heroi, idArma) / (1 + espaco.ritmo.vezes * EFEITO_HABILIDADE.ritmo.porAtaque);
-    if (tem('ritmo')) {
-      const { maximo, duracao } = EFEITO_HABILIDADE.ritmo;
-      espaco.ritmo = { vezes: Math.min(maximo, espaco.ritmo.vezes + 1), resta: duracao };
-    }
-    if (indice === 0 && alvo.x !== heroi.x) heroi.lado = alvo.x > heroi.x ? 1 : -1;
-    const mira = angulo(heroi, alvo);
-    const centro = { x: alvo.x, y: alvo.y };
-    eventos.push({ tipo: 'ataque', espaco: indice, arma: idArma, x: heroi.x, y: heroi.y, angulo: mira, alvo: centro });
-
-    const atingidos = inimigosAqui(mundo)
-      .map((inimigo, i) => ({ inimigo, i }))
-      .filter(({ inimigo }) => inimigo.estado !== 'morto' && acerta(arma, heroi, mira, centro, inimigo));
-    for (const { inimigo, i } of atingidos) ferirInimigo(mundo, inimigo, i, idArma, 1, sorte, eventos);
-    if (tem('eco') && sorte() < EFEITO_HABILIDADE.eco.chance) {
-      for (const { inimigo, i } of atingidos) {
-        if (inimigo.vida > 0) ferirInimigo(mundo, inimigo, i, idArma, EFEITO_HABILIDADE.eco.dano, sorte, eventos);
-      }
-    }
+    return espaco.arma ? maisPerto(mundo, ARMAS[espaco.arma].alcance) : undefined;
   });
+  const { luta } = mundo;
+  luta.desde += dt;
+  luta.vazia = alvos.some(Boolean) ? 0 : luta.vazia + dt;
+  if (luta.vazia >= REVEZAMENTO.descanso) luta.aberta = false;
+
+  // Quem abre é a espada da mão; sem nenhuma na mão, a primeira que houver.
+  const abre = heroi.espacos.findIndex((e) => e.arma);
+  const prontos = heroi.espacos.flatMap((espaco, i) => {
+    const pronto = espaco.arma && espaco.recarga <= 0 && alvos[i] && (luta.aberta || i === abre);
+    espaco.fila = pronto ? espaco.fila + dt : 0;
+    return pronto ? [i] : [];
+  });
+  // Quem espera há mais tempo vai primeiro; no empate, a ordem dos espaços.
+  const vez = prontos.sort((a, b) => heroi.espacos[b].fila - heroi.espacos[a].fila || a - b)[0];
+  if (vez === undefined) return;
+  if (luta.aberta && luta.ultimo !== vez && luta.desde < intervaloEntreEspadas(heroi, pressa)) return;
+  heroi.espacos[vez].fila = 0;
+  Object.assign(luta, { aberta: true, ultimo: vez, desde: 0 });
+  golpear(mundo, vez, alvos[vez]!, sorte, eventos);
+}
+
+function intervaloEntreEspadas(heroi: Heroi, pressa: number): number {
+  const golpesPorSegundo = heroi.espacos.reduce(
+    (soma, { arma, ritmo }) => soma + (arma ? (pressa * acelerada(ritmo.vezes)) / recargaDaArma(heroi, arma) : 0),
+    0,
+  );
+  return Math.min(REVEZAMENTO.intervalo, REVEZAMENTO.ocupacao / golpesPorSegundo);
+}
+
+/** Quanto a habilidade Ritmo acelera a espada. */
+const acelerada = (vezes: number): number => 1 + vezes * EFEITO_HABILIDADE.ritmo.porAtaque;
+
+function maisPerto(mundo: Mundo, alcance: number): Inimigo | undefined {
+  let alvo: Inimigo | undefined;
+  let menor = alcance;
+  for (const inimigo of inimigosAqui(mundo)) {
+    if (inimigo.estado === 'morto') continue;
+    const d = distancia(mundo.heroi, inimigo);
+    if (d <= menor) {
+      menor = d;
+      alvo = inimigo;
+    }
+  }
+  return alvo;
+}
+
+function golpear(mundo: Mundo, indice: number, alvo: Inimigo, sorte: Sorte, eventos: Evento[]): void {
+  const { heroi } = mundo;
+  const espaco = heroi.espacos[indice];
+  const idArma = espaco.arma!;
+  const arma = ARMAS[idArma];
+
+  const tem = (qual: IdHabilidade) => habilidadeAberta(heroi, idArma, qual);
+  espaco.recarga = recargaDaArma(heroi, idArma) / acelerada(espaco.ritmo.vezes);
+  if (tem('ritmo')) {
+    const { maximo, duracao } = EFEITO_HABILIDADE.ritmo;
+    espaco.ritmo = { vezes: Math.min(maximo, espaco.ritmo.vezes + 1), resta: duracao };
+  }
+  if (indice === 0 && alvo.x !== heroi.x) heroi.lado = alvo.x > heroi.x ? 1 : -1;
+  const mira = angulo(heroi, alvo);
+  const centro = { x: alvo.x, y: alvo.y };
+  eventos.push({ tipo: 'ataque', espaco: indice, arma: idArma, x: heroi.x, y: heroi.y, angulo: mira, alvo: centro });
+
+  const atingidos = inimigosAqui(mundo)
+    .map((inimigo, i) => ({ inimigo, i }))
+    .filter(({ inimigo }) => inimigo.estado !== 'morto' && acerta(arma, heroi, mira, centro, inimigo));
+  for (const { inimigo, i } of atingidos) ferirInimigo(mundo, inimigo, i, idArma, 1, sorte, eventos);
+  if (tem('eco') && sorte() < EFEITO_HABILIDADE.eco.chance) {
+    for (const { inimigo, i } of atingidos) {
+      if (inimigo.vida > 0) ferirInimigo(mundo, inimigo, i, idArma, EFEITO_HABILIDADE.eco.dano, sorte, eventos);
+    }
+  }
 }
 
 function contarRitmo({ ritmo }: EspacoArma, dt: number): void {
