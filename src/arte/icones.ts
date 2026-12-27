@@ -111,6 +111,19 @@ export function criarEfeitos(cena: Phaser.Scene): void {
   }, true);
   criar(cena, 'faisca', 2, 2, (p) => p(0, 0, 2, 2, '#ffffff'));
 
+  // Vento das flutuantes: o disco de quando giram e o anel da espada larga antes de cair.
+  for (const [nome, vazio] of [['disco', 0], ['anel', 27]] as const) {
+    criar(cena, nome, 61, 61, (_, ctx) => {
+      ctx.fillStyle = '#ffffff';
+      for (let y = -30; y <= 30; y++) {
+        for (let x = -30; x <= 30; x++) {
+          const longe = Math.hypot(x, y);
+          if (longe <= 30 && longe >= vazio) ctx.fillRect(x + 30, y + 30, 1, 1);
+        }
+      }
+    });
+  }
+
   // Meia-lua branca do golpe, apontada para a direita.
   criar(cena, 'arco', 44, 76, (_, ctx) => {
     for (let y = 0; y < 76; y++) {

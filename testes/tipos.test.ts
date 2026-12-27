@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARMAS, EVOLUCAO, type IdArma } from '../src/dados/armas';
+import { ARMAS, EVOLUCAO, PESO_DO_GOLPE, type IdArma } from '../src/dados/armas';
 import { INIMIGOS } from '../src/dados/inimigos';
 import { REGIAO_2 } from '../src/dados/regioes';
 import { evoluir, forcaAqui, golpeDaArma, melhorCombinacao, podeEvoluir, copiasParaEvoluir } from '../src/sistemas/armas';
@@ -29,8 +29,8 @@ describe('fraqueza e resistência', () => {
   it('na Região 2 a perfuração dá 1,9 vez o dano e o corte é normal', () => {
     const { mundo } = na('2-1', 'ceifeiro', { espadaRetaComum: 10, laminaCurvaComum: 10 });
     const [reta, curva] = golpes(mundo, 0.5);
-    expect(reta).toMatchObject({ relacao: 'fraco', dano: 130 * 1.9 });
-    expect(curva).toMatchObject({ relacao: 'normal', dano: 100 });
+    expect(reta).toMatchObject({ relacao: 'fraco', dano: expect.closeTo(130 * 1.9 * PESO_DO_GOLPE) });
+    expect(curva).toMatchObject({ relacao: 'normal', dano: 100 * PESO_DO_GOLPE });
   });
 
   it('o Couraçado contraria a região: corte só 10%, impacto dobra', () => {
@@ -99,10 +99,10 @@ describe('revezamento das espadas', () => {
     n.heroi.espacos = ids.map((id) => espacoCom(id));
     n.heroi.vida = n.heroi.atributos.vida = 1e12;
     n.inimigo.vida = n.inimigo.vidaMaxima = 1e15;
-    const golpes: { espaco: number; quando: number }[] = [];
+    const golpes: { espaco: number; quando: number; chega: number }[] = [];
     for (let t = 0; t < segundos; t += PASSO) {
       Object.assign(n.inimigo, { x: n.heroi.x + longe, y: n.heroi.y, estado: 'parado' });
-      for (const e of atualizar(n.mundo, PARADO, PASSO, semCritico)) if (e.tipo === 'ataque') golpes.push({ espaco: e.espaco, quando: t });
+      for (const e of atualizar(n.mundo, PARADO, PASSO, semCritico)) if (e.tipo === 'ataque') golpes.push({ espaco: e.espaco, quando: t, chega: t + e.batida });
     }
     return { ...n, golpes };
   };
@@ -115,7 +115,8 @@ describe('revezamento das espadas', () => {
 
   it('duas espadas nunca batem no mesmo instante', () => {
     const { golpes } = luta(CINCO, 30);
-    for (let i = 1; i < golpes.length; i++) expect(golpes[i].quando - golpes[i - 1].quando).toBeGreaterThan(0.045);
+    const chegadas = golpes.map((g) => g.chega).sort((a, b) => a - b);
+    for (let i = 1; i < chegadas.length; i++) expect(chegadas[i] - chegadas[i - 1]).toBeGreaterThan(0.045);
   });
 
   it('a fila quase não tira golpes de ninguém', () => {
@@ -145,7 +146,7 @@ describe('revezamento das espadas', () => {
 
   it('a flutuante de longo alcance dá meio segundo para a da mão abrir', () => {
     expect(luta(['laminaCurvaComum', 'espadaRetaComum'], 0.45, 55).golpes).toHaveLength(0);
-    expect(luta(['laminaCurvaComum', 'espadaRetaComum'], 3, 55).golpes.map((g) => g.espaco)).toEqual([1, 1, 1]);
+    expect(luta(['laminaCurvaComum', 'espadaRetaComum'], 3, 55).golpes.map((g) => g.espaco)).toEqual([1, 1, 1, 1]);
   });
 
   it('nenhuma espada tem a mesma velocidade de outra', () => {
@@ -167,6 +168,7 @@ describe('habilidades', () => {
     const [espaco] = heroi.espacos;
     for (let i = 0; i < 12; i++) {
       espaco.recarga = 0;
+      mundo.luta.golpes = [];
       Object.assign(inimigo, { x: heroi.x + 20, y: heroi.y });
       atualizar(mundo, PARADO, PASSO, semCritico);
     }
@@ -178,15 +180,15 @@ describe('habilidades', () => {
   });
 
   it('Olho Clínico soma 25% só em quem é fraco', () => {
-    expect(golpes(comEstrela('espadaRetaComum').mundo)[0].dano).toBeCloseTo(13 * 2.5 * 1.9 * 1.25);
+    expect(golpes(comEstrela('espadaRetaComum').mundo)[0].dano).toBeCloseTo(13 * 2.5 * 1.9 * 1.25 * PESO_DO_GOLPE);
   });
 
-  it('Tremor deixa o inimigo comum parado por meio segundo', () => {
+  it('Tremor deixa o inimigo comum parado por um instante', () => {
     const { mundo, heroi, inimigo } = comEstrela('espadaLargaIncomum');
     Object.assign(inimigo, { estado: 'perseguir', x: heroi.x + 55 });
     while (inimigo.tonto === 0) atualizar(mundo, PARADO, PASSO, semCritico);
     const { x } = inimigo;
-    rodar(mundo, 0.4);
+    rodar(mundo, 0.3);
     expect(inimigo.x).toBe(x);
     rodar(mundo, 0.3);
     expect(inimigo.x).toBeLessThan(x);

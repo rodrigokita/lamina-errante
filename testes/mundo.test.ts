@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARMAS } from '../src/dados/armas';
+import { ARMAS, PESO_DO_GOLPE } from '../src/dados/armas';
 import { ATRIBUTOS_INICIAIS, FOLEGO, HEROI, RETORNO } from '../src/dados/balanceamento';
 import { INIMIGOS } from '../src/dados/inimigos';
 import { ORDEM_SALAS, REGIAO_1, SALAS, SANTUARIO, type IdSala } from '../src/dados/regioes';
@@ -81,8 +81,8 @@ describe('armas', () => {
     rodar(mundo, UM_GOLPE);
     expect(mundo.heroi.armas.laminaCurvaComum).toBe(2);
     expect(mundo.heroi.atributos).toEqual(ATRIBUTOS_INICIAIS);
-    expect(golpeDaArma(mundo.heroi, 'laminaCurvaComum')).toBe(20);
-    expect(dpsDoHeroi(mundo.heroi)).toBeCloseTo(20 / ARMAS.laminaCurvaComum.recarga);
+    expect(golpeDaArma(mundo.heroi, 'laminaCurvaComum')).toBe(20 * PESO_DO_GOLPE);
+    expect(dpsDoHeroi(mundo.heroi)).toBeCloseTo((20 * PESO_DO_GOLPE) / ARMAS.laminaCurvaComum.recarga);
   });
 
   it('equipar troca de lugar e recusa o que o herói não tem', () => {
@@ -216,7 +216,7 @@ describe('chefe', () => {
     eventos.push(...rodar(mundo, 6, { x: -0.6, y: 0 }));
     const jeitos = new Set(eventos.flatMap((e) => (e.tipo === 'chefeGolpeou' ? [e.jeito] : [])));
     expect(jeitos).toEqual(new Set(['giro', 'investida']));
-    expect(eventos.find((e) => e.tipo === 'golpe' && e.inimigo === 2)).toMatchObject({ dano: 5, relacao: 'resisteLeve' });
+    expect(eventos.find((e) => e.tipo === 'golpe' && e.inimigo === 2)).toMatchObject({ dano: 5 * PESO_DO_GOLPE, relacao: 'resisteLeve' });
   });
 
   it('vencer abre a Arma 2 com a espada reta, só na primeira vez', () => {

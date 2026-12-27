@@ -11,7 +11,7 @@ import { LUGAR_DA_FORJA, LUGAR_DAS_ARMAS } from '../dados/missoes';
 import { criarTeste, type PontoDeTeste } from '../sistemas/teste';
 import { INIMIGOS, RAIO_PANCADA, type IdInimigo } from '../dados/inimigos';
 import { FALAS, FALAS_DA_SALA, TEXTOS } from '../dados/textos';
-import { ArmaFlutuante, fileira, type Vento } from '../entidades/ArmaFlutuante';
+import { ArmaFlutuante, fileira } from '../entidades/ArmaFlutuante';
 import { Heroi } from '../entidades/Heroi';
 import { Inimigo } from '../entidades/Inimigo';
 import { Pessoa } from '../entidades/Pessoa';
@@ -46,6 +46,8 @@ const MUSICA = { 1: 'vale', 2: 'campos', 3: 'passo', 4: 'bambuzal', 5: 'termas',
 const NO_VENTO: Record<IdRegiao, string> = { 1: 'petala', 2: 'semente', 3: 'fagulha', 4: 'folhaDeBambu', 5: 'brasinha', 6: 'vagalume', 7: 'petala', 8: 'cinza' };
 /** Quanto dura a marca do golpe no inimigo, em milésimos. */
 const DURACAO_DA_MARCA = 190;
+/** Segundos sem inimigo por perto até as flutuantes voltarem para as costas. */
+const VOLTA_DAS_FLUTUANTES = 0.2;
 /** O que sobe do chão ou cai do céu no golpe de longe de cada chefe. Quem não está aqui usa o raio. */
 const COLUNA: Partial<Record<IdInimigo, { imagem: string; som: 'fogo' | 'agua' }>> = {
   ogro: { imagem: 'coluna_fogo', som: 'fogo' },
@@ -160,7 +162,7 @@ export class Jogo extends Phaser.Scene {
     for (const arco of this.arcos) {
       arco.setPosition(encaixar(this.mundo.heroi.x, this.tela.escala), encaixar(this.mundo.heroi.y, this.tela.escala) - 16);
     }
-    for (const arma of this.flutuantes) arma?.atualizar(this.mundo.heroi, this.mundo.luta.aberta, dt);
+    for (const arma of this.flutuantes) arma?.atualizar(this.mundo.heroi, this.mundo.luta.aberta && this.mundo.luta.vazia < VOLTA_DAS_FLUTUANTES, dt);
     inimigosAqui(this.mundo).forEach((dados, i) => this.inimigos[i].atualizar(dados, dt));
     for (const pessoa of this.pessoas) pessoa.atualizar(this.mundo.heroi, temNovidade(this.mundo, pessoa.quem), dt);
     this.mostrarBau();
@@ -480,8 +482,11 @@ export class Jogo extends Phaser.Scene {
           this.heroi.atacar();
           this.mostrarGolpe(evento);
         } else {
-          const vento = this.flutuantes[evento.espaco]?.atacar(this.mundo.heroi, evento.alvo);
-          if (vento) this.mostrarVento(vento, evento);
+          this.flutuantes[evento.espaco]?.atacar(this.mundo.heroi, evento.alvo);
+          const { forma } = ARMAS[evento.arma];
+          if (forma.jeito === 'queda') {
+            for (const parte of [1, 0.6]) this.mostrarOnda(evento.alvo.x, evento.alvo.y, forma.raio * parte, evento.batida * 1000, VISUAL[evento.arma].rastro);
+          }
         }
         break;
       case 'golpe':
@@ -646,17 +651,6 @@ export class Jogo extends Phaser.Scene {
     if (forma.jeito === 'queda') this.mostrarOnda(alvo.x, alvo.y, forma.raio, batida * 1000, rastro);
   }
 
-  /** O vento das flutuantes nasce onde a lâmina passa, não no herói. */
-  private mostrarVento({ jeito, x, y, direcao, alcance }: Vento, { arma, alvo, batida }: Extract<Evento, { tipo: 'ataque' }>): void {
-    const { forma } = ARMAS[arma];
-    const { rastro } = VISUAL[arma];
-    if (jeito === 'arco') this.mostrarArco(x, y, direcao, rastro, batida, alcance);
-    else if (jeito === 'linha') this.mostrarRisco(x, y, direcao, alcance, rastro, batida);
-    else if (forma.jeito === 'queda') {
-      this.mostrarOnda(alvo.x, alvo.y, forma.raio, batida * 1000, rastro);
-    }
-  }
-
   /** Anel de poeira de quem bate no chão. */
   private mostrarOnda(x: number, y: number, raio: number, atraso = 0, cor = 0xffffff): void {
     const onda = this.add.ellipse(x, y, raio * 2, (raio * 2) / 1.5).setStrokeStyle(1, cor, 0.6).setScale(0.25).setDepth(2).setVisible(false);
@@ -672,7 +666,7 @@ export class Jogo extends Phaser.Scene {
     });
   }
 
-  private mostrarArco(x: number, y: number, direcao: number, cor: number, batida: number, alcance?: number): Phaser.GameObjects.Image {
+  private mostrarArco(x: number, y: number, direcao: number, cor: number, batida: number): Phaser.GameObjects.Image {
     const arco = this.add
       .image(Math.round(x), Math.round(y), 'arco')
       .setOrigin(0.05, 0.5)
@@ -680,7 +674,6 @@ export class Jogo extends Phaser.Scene {
       .setDepth(y + 2)
       .setAlpha(0.6)
       .setTint(cor);
-    if (alcance) arco.setScale(alcance / arco.width).setAlpha(0.28);
     // O risco só aparece quando a lâmina desce, não na hora em que ela é erguida.
     arco.setVisible(false);
     this.tweens.add({

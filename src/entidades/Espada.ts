@@ -48,7 +48,7 @@ export class Espada {
     if (!efeito.aura) return;
     const pulso = Math.sin(this.relogio * 3.2);
     this.copiar(this.aura, `aura_${this.id}`, -0.01);
-    this.aura.setAlpha((efeito.jeito === 'raios' ? 0.55 : 0.36) + pulso * 0.16);
+    this.aura.setAlpha(((efeito.jeito === 'raios' ? 0.55 : 0.36) + pulso * 0.16) * this.imagem.alpha);
     this.proxima -= dt;
     if (dt > 0 && this.proxima <= 0) {
       this.proxima = this.espera * (0.7 + Math.random() * 0.6);
@@ -57,8 +57,8 @@ export class Espada {
   }
 
   private copiar(copia: Phaser.GameObjects.Image, textura: string, frente: number): void {
-    const { x, y, originX, originY, flipX, rotation, scaleX, scaleY, depth } = this.imagem;
-    copia.setTexture(textura).setPosition(x, y).setOrigin(originX, originY).setFlipX(flipX).setScale(scaleX, scaleY).setRotation(rotation).setDepth(depth + frente);
+    const { x, y, originX, originY, flipX, rotation, scaleX, scaleY, depth, alpha } = this.imagem;
+    copia.setTexture(textura).setPosition(x, y).setOrigin(originX, originY).setFlipX(flipX).setScale(scaleX, scaleY).setRotation(rotation).setDepth(depth + frente).setAlpha(alpha);
   }
 
   /** Gota, brasa, pétala ou faísca que se desprende da lâmina. */
