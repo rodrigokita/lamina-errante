@@ -52,21 +52,3 @@ export const ELMO_LUA: Elmo = {
   chifre: 2,
   lua: true,
 };
-
-export const ELMO_SEDA: Elmo = {
-  elmo: ['#c9a8f0', '#9470cc', '#694a9c', '#46306e'],
-  rosto: ['#d8b49c', '#ac8878', '#7c6060'],
-  mascara: ['#f4eef8', '#c8bcd8', '#9488a8', '#645a7a'],
-  olho: '#ffd0f0',
-  crista: ['#ffffff', '#f0c8ff', '#b888d8'],
-  chifre: 6,
-};
-
-export const ELMO_MARE: Elmo = {
-  elmo: ['#8ce0cc', '#48a498', '#2c746f', '#1b4c4e'],
-  rosto: ['#d8b49c', '#ac8878', '#7c6060'],
-  mascara: ['#4f7c80', '#335a60', '#203e46', '#13272e'],
-  olho: '#ffd070',
-  crista: ['#fff0b8', '#ffc850', '#c07c30'],
-  chifre: 8,
-};

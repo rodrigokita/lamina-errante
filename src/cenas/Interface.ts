@@ -148,7 +148,7 @@ export class Interface extends Phaser.Scene {
     const caido = heroi.caido > 0;
     const p = this.jogo.naTela(heroi.x, heroi.y - 40);
     if (caido) this.barraHeroi.esconder();
-    else this.barraHeroi.mostrar(p.x, p.y - 9 * d, heroi.vida, vidaMaxima(heroi));
+    else this.barraHeroi.mostrar(p.x, p.y - (heroi.cabeca ? 19 : 9) * d, heroi.vida, vidaMaxima(heroi));
 
     this.painel.atualizar(mundo);
     this.queda.setVisible(caido);

@@ -8,6 +8,11 @@ export function usarTexturas(gerente: Phaser.Textures.TextureManager): void {
   texturas = gerente;
 }
 
+/** Chamar quando o desenho de uma textura mudar. */
+export function esquecer(...nomes: string[]): void {
+  for (const nome of nomes) prontas.delete(nome);
+}
+
 function endereco(nome: string): string {
   let pronto = prontas.get(nome);
   if (!pronto) {

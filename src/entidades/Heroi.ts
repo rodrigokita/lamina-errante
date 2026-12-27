@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import { medidasDaArma } from '../arte/espadas';
 import { PEGADA, type Jeito } from '../arte/pegadas';
-import { ALTURA_DE_REN, desenharRen, LARGURA_DE_REN, type Pose } from '../arte/personagens';
-import { CHAO_POR_VOLTA, posturaDeRen, renCaindo, type Postura } from '../arte/ren';
+import { ALTURA_DE_REN, desenharRen, LARGURA_DE_REN, type Pose, type Veste } from '../arte/personagens';
+import { CHAO as CHAO_DE_REN, CHAO_POR_VOLTA, posturaDeRen, renCaindo, type Postura } from '../arte/ren';
 import { ARMAS } from '../dados/armas';
 import { HEROI } from '../dados/balanceamento';
 import type { Heroi as DadosHeroi } from '../sistemas/estado';
@@ -27,6 +27,7 @@ export class Heroi extends Boneco {
   private dor = 0;
   private golpe: { passou: number; de: Postura } | null = null;
   private ultima: Postura;
+  private veste: Veste = { cabeca: null, corpo: null };
 
   constructor(cena: Phaser.Scene) {
     if (!cena.textures.exists(TEXTURA)) cena.textures.createCanvas(TEXTURA, LARGURA_DE_REN, ALTURA_DE_REN);
@@ -56,6 +57,7 @@ export class Heroi extends Boneco {
     const jeito = naMao ? ARMAS[naMao].forma.jeito : 'arco';
     if (jeito !== this.jeito) this.golpe = null;
     this.jeito = jeito;
+    this.veste = dados;
     this.posicionar(dados.x, dados.y, dados.lado, dt);
 
     const rumo = dados.andando ? 1 : -1;
@@ -78,7 +80,7 @@ export class Heroi extends Boneco {
     this.espada.imagem.clearTint().setVisible(naMao !== null);
     if (naMao) {
       this.espada.trocar(naMao);
-      const mao = { x: pose.maoFrente.x - LARGURA_DE_REN / 2, y: pose.maoFrente.y - (ALTURA_DE_REN - 2) };
+      const mao = { x: pose.maoFrente.x - LARGURA_DE_REN / 2, y: pose.maoFrente.y - CHAO_DE_REN };
       this.segurar(this.espada.imagem, mao, giro, dados.lado, medidasDaArma(naMao).pega, fio, alonga);
     }
     this.espada.acompanhar(dt);
@@ -91,7 +93,7 @@ export class Heroi extends Boneco {
   }
 
   private pintar(pose: Pose): void {
-    desenharRen(pose).pintarEm(this.tela);
+    desenharRen(pose, this.veste).pintarEm(this.tela);
     this.corpo.setTexture(TEXTURA);
   }
 
