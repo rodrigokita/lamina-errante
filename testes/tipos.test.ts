@@ -28,7 +28,7 @@ const golpes = (mundo: Mundo, segundos = PASSO) =>
 describe('fraqueza e resistência', () => {
   it('na Região 2 a perfuração dá 1,9 vez o dano e o corte é normal', () => {
     const { mundo } = na('2-1', 'ceifeiro', { espadaRetaComum: 10, laminaCurvaComum: 10 });
-    const [reta, curva] = golpes(mundo);
+    const [reta, curva] = golpes(mundo, 0.3);
     expect(reta).toMatchObject({ relacao: 'fraco', dano: 130 * 1.9 });
     expect(curva).toMatchObject({ relacao: 'normal', dano: 100 });
   });
@@ -90,6 +90,48 @@ describe('evolução', () => {
       heroi.estrelas[id] = EVOLUCAO.maximo;
       expect(evoluir(heroi, id)).toBe(false);
     }
+  });
+});
+
+describe('revezamento das espadas', () => {
+  const luta = (ids: IdArma[], segundos: number, longe = 20) => {
+    const n = na('2-1', 'ceifeiro', Object.fromEntries(ids.map((id) => [id, 1])));
+    n.heroi.espacos = ids.map((id) => espacoCom(id));
+    n.heroi.vida = n.heroi.atributos.vida = 1e12;
+    n.inimigo.vida = n.inimigo.vidaMaxima = 1e15;
+    const golpes: { espaco: number; quando: number }[] = [];
+    for (let t = 0; t < segundos; t += PASSO) {
+      Object.assign(n.inimigo, { x: n.heroi.x + longe, y: n.heroi.y, estado: 'parado' });
+      for (const e of atualizar(n.mundo, PARADO, PASSO, semCritico)) if (e.tipo === 'ataque') golpes.push({ espaco: e.espaco, quando: t });
+    }
+    return { ...n, golpes };
+  };
+  const CINCO: IdArma[] = ['espadaLargaLendaria', 'laminaCurvaMitica', 'espadaRetaMitica', 'laminaCurvaLendaria', 'laminaCurvaRara'];
+
+  it('a da mão abre, mesmo sendo a mais lenta, e as outras vêm em ordem', () => {
+    const { golpes } = luta(CINCO, 5);
+    expect(golpes.slice(0, 5).map((g) => g.espaco)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('duas espadas nunca batem no mesmo instante', () => {
+    const { golpes } = luta(CINCO, 30);
+    for (let i = 1; i < golpes.length; i++) expect(golpes[i].quando - golpes[i - 1].quando).toBeGreaterThan(0.045);
+  });
+
+  it('a fila quase não tira golpes de ninguém', () => {
+    const { golpes, heroi } = luta(['espadaLargaLendaria', 'espadaRetaMitica', 'espadaRetaRara', 'laminaCurvaEpica', 'espadaLargaEpica'], 60);
+    heroi.espacos.forEach(({ arma }, i) => {
+      expect(golpes.filter((g) => g.espaco === i).length, arma!).toBeGreaterThan((60 / ARMAS[arma!].recarga) * 0.85);
+    });
+  });
+
+  it('a flutuante de longo alcance espera a da mão', () => {
+    expect(luta(['laminaCurvaComum', 'espadaRetaComum'], 3, 55).golpes).toHaveLength(0);
+  });
+
+  it('nenhuma espada tem a mesma velocidade de outra', () => {
+    const recargas = Object.values(ARMAS).map((a) => a.recarga);
+    expect(new Set(recargas).size).toBe(recargas.length);
   });
 });
 

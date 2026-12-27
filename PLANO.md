@@ -136,7 +136,8 @@ A arma verde do caso de DPS (85 por cópia, recarga 1,9 s) foi estimada.
 
 - A arma do espaço 1 aparece na mão do herói. As outras flutuam atrás dele, balançando devagar.
 - Ao atacar, a arma voa até o alvo, faz o golpe do tipo dela e volta.
-- Cada arma tem a própria recarga. Mais armas = mais golpes.
+- Cada espada tem a própria recarga, perto da do formato dela. Mais armas = mais golpes.
+- A espada da mão sempre dá o primeiro golpe da luta. As flutuantes entram em seguida, na ordem dos espaços, e daí cada uma segue o próprio ritmo. Duas nunca batem no mesmo instante.
 
 ### Sensação de impacto
 

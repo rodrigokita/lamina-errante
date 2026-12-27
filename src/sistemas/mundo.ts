@@ -7,7 +7,7 @@ import { santuarioDe } from '../dados/regioes';
 import { atualizarArena } from './arena';
 import { atacarComHeroi } from './armas';
 import type { Ponto } from './espaco';
-import { prenderNoChao, salaAtual, type Evento, type Heroi, type Mundo, type Sorte } from './estado';
+import { prenderNoChao, salaAtual, type Evento, type Heroi, type Mundo, type Sorte, semLuta } from './estado';
 import { atualizarInimigos } from './inimigos';
 import { bonus, vidaMaxima } from './livro';
 import { entrarNaSala, verBau, verPassagens } from './mapa';
@@ -49,7 +49,8 @@ export function renascer(mundo: Mundo, sorte: Sorte, eventos: Evento[]): void {
   heroi.lado = 1;
   heroi.vida = vidaMaxima(heroi);
   heroi.caido = 0;
-  for (const espaco of heroi.espacos) espaco.recarga = 0;
+  for (const espaco of heroi.espacos) espaco.recarga = espaco.fila = 0;
+  mundo.luta = semLuta();
   heroi.golpesParado = 0;
   heroi.golpesAndando = 0;
   heroi.golpesDados = 0;
