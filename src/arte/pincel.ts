@@ -145,6 +145,18 @@ export class Folha {
     return this.copiar(largura, altura, (i, j) => [x + i, y + j]);
   }
 
+  /** Só a parte desenhada, sem sobra em volta. */
+  aparar(): Folha {
+    let [x0, y0, x1, y1] = [this.largura, this.altura, 0, 0];
+    for (let y = 0; y < this.altura; y++) {
+      for (let x = 0; x < this.largura; x++) {
+        if (!this.cheio(x, y)) continue;
+        [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+      }
+    }
+    return this.recortar(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+  }
+
   /** Vira o desenho de costas no chão, sem perder nenhum pixel. */
   deitar(folga: number): Folha {
     const { largura: w, altura: h } = this;

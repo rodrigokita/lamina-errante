@@ -134,7 +134,7 @@ A arma verde do caso de DPS (85 por cópia, recarga 1,9 s) foi estimada.
 
 ### Armas flutuantes
 
-- A arma do espaço 1 aparece na mão do herói. As outras têm uma fileira: andando, vão em pé nas costas; na luta, deitam em paralelo acima da cabeça.
+- A arma do espaço 1 aparece na mão do herói. As outras têm uma fileira: andando, abrem em leque nas costas, com espaço conforme a grossura de cada uma; na luta, deitam em paralelo acima da cabeça.
 - Na vez dela, a arma se ergue, faz o golpe do tipo dela (curva gira de cima para baixo, reta estoca, larga cai de ponta) e volta para o mesmo lugar da fileira. O dano sai quando a lâmina encosta.
 - Os números de um mesmo inimigo formam uma coluna: o novo entra embaixo e empurra os outros.
 - Cada espada tem a própria recarga, perto da do formato dela. Mais armas = mais golpes.
@@ -454,7 +454,7 @@ Missão dos lobos, desvio, espaço de cabeça, defesa por tipo, Livro das Técni
 Espaços restantes, conteúdo final, ajuste geral.
 
 ### Antes da Fase 7: espadas com vida
-Cada formato tem postura, corrida e golpe próprios (`src/arte/pegadas.ts`): curva baixa com uma mão, reta em guarda de esgrima, larga no ombro com duas mãos. Ren respira parado, e as espadas flutuam em leque. Quanto mais rara, mais trabalhada (`src/arte/espadas.ts`): reflexo na rara, halo e runas na épica e na lendária, cabo de cabeça de dragão e raios na mítica. Cada espada deixa a própria marca no inimigo.
+Cada formato tem postura, corrida e golpe próprios (`src/arte/pegadas.ts`): curva baixa com uma mão, reta em guarda de esgrima, larga no ombro com duas mãos. Ren respira parado, A silhueta diz o tipo de dano em qualquer raridade: corte é katana comprida e estreita, perfuração é espada reta de dois fios, esmagamento é lâmina larguíssima e pesada. Quanto mais rara, mais trabalhada (`src/arte/espadas.ts`): reflexo na rara, halo e runas na épica e na lendária, cabo de cabeça de dragão e raios na mítica. Cada espada deixa a própria marca no inimigo.
 
 ### Antes da Fase 7: movimento contínuo e caminhos
 Ren é desenhado de novo a cada quadro da tela, misturando as poses (`src/arte/ren.ts`), e as armas nunca pulam de um lugar para outro: a fluidez é a que o aparelho permitir, 60 ou 120 quadros por segundo. As regiões ganharam doze salas, com bifurcações, atalhos e baús, e o mapa mostra as fileiras.
