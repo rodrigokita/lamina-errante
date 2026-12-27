@@ -13,6 +13,9 @@ export const FOLEGO = { planta: 0.7, comum: 2.8, forte: 4 / 3 };
 /** De quanto em quanto tempo a regeneração inteira é somada à vida. */
 export const INTERVALO_REGENERACAO = 0.5;
 
+/** Parte da vida que volta por segundo quando ninguém está lutando com o herói. */
+export const DESCANSO = 0.06;
+
 export const ATRIBUTOS_INICIAIS: Atributos = {
   vida: 100,
   regeneracao: 0.5,
@@ -33,7 +36,7 @@ export const REGENERACAO_POR_VIDA = 0.02;
 export const DEFESA_POR_DANO = 0.5;
 
 /** Segundos até o inimigo voltar. */
-export const RETORNO = { comum: 45, armado: 180, elite: 300, chefe: 600 };
+export const RETORNO = { comum: 45, elite: 180, chefe: 600 };
 /** O inimigo espera para voltar se o herói estiver mais perto que isto. */
 export const DISTANCIA_SEGURA_RETORNO = 60;
 

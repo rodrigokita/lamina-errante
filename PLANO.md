@@ -30,7 +30,7 @@ Você anda por salas ligadas entre si, as armas atacam sozinhas, e **cada inimig
 
 1. Entrar numa sala e ler a fraqueza da região.
 2. Matar inimigos e absorver atributos.
-3. Matar inimigos armados para ganhar cópias de armas.
+3. Matar elites para ganhar cópias de armas e peças.
 4. Equipar o tipo certo.
 5. Vencer o chefe, abrir região ou espaço novo.
 
@@ -81,7 +81,7 @@ As regras em `sistemas/` devem ser funções puras, sem depender do Phaser, para
 
 - Um dedo: controle virtual que aparece onde tocar. Também aceitar WASD e setas.
 - Não existe botão de ataque. Cada arma ataca sozinha quando há inimigo no alcance.
-- O herói pode atacar andando. Andar é a forma de levar menos dano.
+- O herói pode atacar andando. Andar serve para escolher a luta e sair da área vermelha dos chefes.
 
 ### Fórmulas
 
@@ -156,7 +156,7 @@ A arma verde do caso de DPS (85 por cópia, recarga 1,9 s) foi estimada.
 - Aparece "+4" com o ícone perto do herói.
 - Plantas e objetos cortáveis também dão atributo. São seguros e ensinam a mecânica.
 - Atributos absorvíveis: vida, regeneração, dano dos três tipos, defesa dos três tipos.
-- Inimigo armado mostra o ícone de uma arma no lugar do número: dá **uma cópia** dessa arma.
+- Elite mostra o ícone de uma arma ou peça no lugar do número: dá **uma cópia** dela. Só elites e chefes deixam itens.
 
 Ao lado da barra do inimigo ficam os ícones de tipo: verde se é fraco, vermelho se resiste. Tipo normal não aparece.
 
@@ -263,8 +263,7 @@ Onde morreu um grupo fica uma bandeira com contador.
 | O quê | Volta em |
 |---|---|
 | Plantas e inimigos comuns | 45 s |
-| Inimigo armado | 3 min |
-| Elite | 5 min |
+| Elite | 3 min |
 | Chefe já vencido | 10 min |
 
 O tempo conta com o jogo fechado. No original chega a horas; aqui nunca passa de 10 minutos.
@@ -280,8 +279,9 @@ O tempo conta com o jogo fechado. No original chega a horas; aqui nunca passa de
 | 5 | 110.000 | 15.000 | 1.400 | 14.000 | Raro e Épico |
 | 6 | 750.000 | 97.000 | 9.000 | 90.000 | Épico |
 
-- Elite: 4x a vida, 1,5x o ataque, 3x a absorção.
-- Chefe: 40x a vida, 2x o ataque, 25x a absorção, uma arma garantida.
+- Raro: 1,8x a vida, 1,25x o ataque, 5x a absorção. Um em cada oito inimigos normais nasce raro.
+- Elite: 4x a vida, 1,3x o ataque, uma cópia de arma ou peça e nenhum atributo.
+- Chefe: 100x a 420x a vida, 5x o ataque, 25x a absorção, uma arma garantida.
 - Regeneração absorvida: 2% da vida absorvida. Defesa absorvida: metade do dano absorvido.
 - Metade dos inimigos dá dano, um terço dá vida, o resto divide regeneração e defesa.
 
@@ -289,23 +289,38 @@ O tempo conta com o jogo fechado. No original chega a horas; aqui nunca passa de
 
 Tamanho do herói e dos comuns: cerca de 40 pixels de altura. Elite: 50. Chefe: 70 a 90.
 
+### Troca direta de golpes [pedido do dono do jogo]
+
+Vence quem tem mais dano, vida e defesa. Inimigo chega perto e bate no próprio ritmo, sem aviso no chão, e o golpe começado sempre pega. Quem foge atirando é perseguido cada vez mais depressa. `testes/ritmo.test.ts` garante que ninguém vence um chefe só na paciência. Quando ninguém está lutando com Ren, a vida dele volta depressa (6% por segundo).
+
+### As quatro classes
+
+| Classe | Como se reconhece | O que dá |
+|---|---|---|
+| Normal | tamanho do Ren | atributo |
+| Raro | roupa azul, um pouco maior, luz azul no chão | cinco vezes mais atributo |
+| Elite | maior, luz roxa no chão, barra larga | uma cópia de arma ou peça |
+| Chefe | enorme, barra no topo | muita força e os melhores itens |
+
+A cor também aparece na moldura da barra e no mapa.
+
 ### Comportamentos
 
 | Tipo | Como age |
 |---|---|
 | Planta | parada, não ataca |
-| Espadachim | persegue, prepara o golpe por 0,4 s |
-| Lanceiro | mantém distância, estocada em linha |
-| Bruto | lento, pancada em área com aviso no chão |
-| Arqueiro | foge e atira |
-| Veloz | circula, 40% de chance de desvio |
-
-Todo golpe forte tem aviso visível antes. O jogador precisa entender por que morreu.
+| Espadachim | persegue e bate |
+| Lanceiro | bate de um pouco mais longe |
+| Bruto | lento, golpe mais forte |
+| Arqueiro | atira de longe, aguenta pouco |
+| Veloz | rápido, 40% de chance de desvio |
 
 ### Chefes
 
 - Barra de vida grande no topo com nome e ícones de tipo.
-- Dois ou três ataques com aviso, e fase mais agressiva abaixo de 50% da vida.
+- Troca golpes como os outros e, a cada 7 s, solta um **especial** avisado com uma área vermelha, 2,5x mais forte. Sair dela ajuda em luta parelha, mas não substitui força. Abaixo de 50% da vida tudo fica mais rápido.
+- Capitão: giro. Lanceiro do Brejo: salto. Guardião, Tecelã, Ogro e Barqueiro: raio, teia, fogo e água em cima do herói (três na fúria). Rubro: investida.
+- Ao perder, a tela diz quanto faltou da vida dele.
 - Se o herói sair da sala ou morrer, o chefe recupera a vida.
 - Ao vencer: câmera lenta, cena em silhueta preta sobre papel claro por 1,5 s, faixa com o prêmio.
 
@@ -341,7 +356,7 @@ Todo golpe forte tem aviso visível antes. O jogador precisa entender por que mo
 
 ### Livro das Técnicas
 
-- Encontrado apagado; restaura com Tinta Rara, que cai do primeiro elite da Região 4.
+- Encontrado apagado; restaura com Tinta Rara, que cai do Guarda-Lua, elite da Região 4.
 - Tinta comum cai de qualquer inimigo e compra técnicas permanentes.
 - Três caminhos com 6 técnicas cada: Lâmina (crítico, velocidade), Sangue (vida, cura), Vento (desvio, andar mais rápido).
 - Custo da técnica: 20 x 1,6 ^ nível.

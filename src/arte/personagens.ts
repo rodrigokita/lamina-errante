@@ -78,7 +78,7 @@ const QUADROS_POR_PASSADA = QUADROS.andar / 6;
 /** Chão percorrido a cada quadro da corrida; menor que isso, o pé escorrega. */
 export function chaoPorQuadro(quem: string): number {
   if (ehLobo(quem as IdInimigo)) return (quem === 'loboAlfa' ? 21 : 15) / QUADROS_POR_PASSADA;
-  const { folego, tamanho = 1 } = FIGURINOS[quem];
+  const { folego, tamanho = 1 } = figurinoDe(quem);
   return (12.5 * folego * tamanho) / QUADROS_POR_PASSADA;
 }
 
@@ -1031,12 +1031,12 @@ const UMI: Figurino = {
 
 const FIGURINOS: Record<string, Figurino> = {
   foguista: foguista(['#d86c44', '#ac4838', '#7c3034', '#54222c'], ['#fff4e4', '#dcc4b0', '#a48c80']),
-  foguistaArmado: foguista(['#7c5c94', '#5c4274', '#422e56', '#2e203e'], ['#ffe08a', '#e8a848', '#a06430']),
+  foguistaArmado: { ...foguista(['#7c5c94', '#5c4274', '#422e56', '#2e203e'], ['#ffe08a', '#e8a848', '#a06430']), tamanho: 1.2 },
   cinzento: CINZENTO,
   caldeireiro: CALDEIREIRO,
   ogro: OGRO,
   pescador: pescador(['#4f98a0', '#36747e', '#25545e', '#193a43'], ['#ffe08a', '#e8a848', '#a06430']),
-  pescadorArmado: pescador(['#e0c890', '#b89a68', '#867048', '#5c4c36'], ['#ff9a7c', '#d05c4c', '#8c343c']),
+  pescadorArmado: { ...pescador(['#e0c890', '#b89a68', '#867048', '#5c4c36'], ['#ff9a7c', '#d05c4c', '#8c343c']), tamanho: 1.2 },
   zarabatana: ZARABATANA,
   afogado: AFOGADO,
   barqueiro: BARQUEIRO,
@@ -1046,12 +1046,12 @@ const FIGURINOS: Record<string, Figurino> = {
   tomo: TOMO,
   umi: UMI,
   sentinela: SENTINELA,
-  sentinelaArmada: SENTINELA_ARMADA,
+  sentinelaArmada: { ...SENTINELA_ARMADA, tamanho: 1.2 },
   arqueiro: ARQUEIRO,
   monge: MONGE,
   guardiao: GUARDIAO,
   vulto: vulto(['#5c74b0', '#40548c', '#2c3c68', '#1c2848'], ['#a8fff0', '#5fd0c0', '#348c8c']),
-  vultoArmado: vulto(['#e8ecf8', '#b4bcd8', '#8088ac', '#565e80'], ['#ffc0e0', '#e070a8', '#9c3c74']),
+  vultoArmado: { ...vulto(['#e8ecf8', '#b4bcd8', '#8088ac', '#565e80'], ['#ffc0e0', '#e070a8', '#9c3c74']), tamanho: 1.2 },
   maceiro: MACEIRO,
   guardaLua: GUARDA_LUA,
   tecela: TECELA,
@@ -1059,16 +1059,36 @@ const FIGURINOS: Record<string, Figurino> = {
   corujao: CORUJAO,
   ceifeiro: CEIFEIRO,
   lanceiro: lanceiro(['#6fa8dc', '#4a80b8', '#335a88', '#243f62'], ['#e0685c', '#bd443f', '#8f2f35']),
-  batedor: lanceiro(['#ffd76a', '#dba53c', '#a37228', '#74501f'], ['#4fc0b4', '#2f968f', '#22716f']),
+  batedor: { ...lanceiro(['#ffd76a', '#dba53c', '#a37228', '#74501f'], ['#4fc0b4', '#2f968f', '#22716f']), tamanho: 1.2 },
   couracado: COURACADO,
   brejeiro: BREJEIRO,
   heroi: REN,
   espadachim: renegado(['#e0685c', '#bd443f', '#8f2f35', '#66222c'], ['#f4e9d8', '#cbb79c', '#9a836c']),
-  armado: renegado(['#4fc0b4', '#2f968f', '#22716f', '#195254'], ['#ffd76a', '#dba53c', '#a37228']),
+  armado: { ...renegado(['#4fc0b4', '#2f968f', '#22716f', '#195254'], ['#ffd76a', '#dba53c', '#a37228']), tamanho: 1.2 },
   elite: VETERANO,
   capitao: CAPITAO,
   rubro: RUBRO,
 };
+
+/** O raro veste azul vivo com dourado e é um pouco maior que os iguais a ele. */
+const SUFIXO_RARO = '_raro';
+export const nomeDoRaro = (especie: IdInimigo): string => especie + SUFIXO_RARO;
+const AZUL: Tons = ['#8ac4ff', '#3f86f4', '#2456bc', '#18397e'];
+const OURO: Tons = ['#fff0a8', '#ffcf5c', '#c08a30', '#7c5420'];
+
+function figurinoDe(nome: string): Figurino {
+  if (!nome.endsWith(SUFIXO_RARO)) return FIGURINOS[nome];
+  const base = FIGURINOS[nome.slice(0, -SUFIXO_RARO.length)];
+  return {
+    ...base,
+    casaco: AZUL,
+    manga: base.manga === base.pele ? base.manga : AZUL,
+    gola: OURO[0],
+    faixa: OURO,
+    pano: base.pano && { ...base.pano, tons: OURO },
+    tamanho: (base.tamanho ?? 1) * 1.14,
+  };
+}
 
 const maos = new Map<string, Ponto>();
 
@@ -1100,7 +1120,7 @@ function registrar(cena: Phaser.Scene, quadro: string, p: Pose, figurino: Figuri
 function desenharMovimento(cena: Phaser.Scene, nome: string, movimento: Movimento): void {
   // No golpe há um quadro entre cada pose e a seguinte.
   if (movimento === 'atacar' && !ehLobo(nome as IdInimigo)) {
-    for (let i = 0.5; i < QUADROS.atacar - 1; i++) registrar(cena, `${nome}_atacar_${i}`, pose('atacar', i, 1), FIGURINOS[nome]);
+    for (let i = 0.5; i < QUADROS.atacar - 1; i++) registrar(cena, `${nome}_atacar_${i}`, pose('atacar', i, 1), figurinoDe(nome));
   }
   for (let i = 0; i < QUADROS[movimento]; i++) {
     const quadro = `${nome}_${movimento}_${i}`;
@@ -1108,7 +1128,7 @@ function desenharMovimento(cena: Phaser.Scene, nome: string, movimento: Moviment
       lobo(movimento, i, nome).registrar(cena, quadro);
       continue;
     }
-    const figurino = FIGURINOS[nome];
+    const figurino = figurinoDe(nome);
     if (movimento === 'cair' && i >= 3) {
       boneco(pose('dano', 0, 1), figurino).deitar(i === 3 ? 2 : 0).registrar(cena, quadro);
       continue;

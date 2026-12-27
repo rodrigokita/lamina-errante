@@ -62,6 +62,18 @@ export function criarEfeitos(cena: Phaser.Scene): void {
     ctx.fill();
   });
 
+  // Marca no chão de raros e elites, tingida com a cor da classe.
+  criar(cena, 'aura', 46, 20, (_, ctx) => {
+    ctx.scale(1, 20 / 46);
+    const luz = ctx.createRadialGradient(23, 23, 6, 23, 23, 23);
+    luz.addColorStop(0, 'rgba(255,255,255,0.15)');
+    luz.addColorStop(0.72, 'rgba(255,255,255,0.5)');
+    luz.addColorStop(0.82, 'rgba(255,255,255,1)');
+    luz.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = luz;
+    ctx.fillRect(0, 0, 46, 46);
+  });
+
   criar(cena, 'luz', 5, 5, (p) => {
     p(1, 0, 3, 5, '#e4d4ff');
     p(0, 1, 5, 3, '#e4d4ff');

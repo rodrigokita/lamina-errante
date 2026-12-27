@@ -35,27 +35,14 @@ function falar(mundo: Mundo, sala: IdSala): string | undefined {
 }
 
 describe('inimigos novos', () => {
-  it('o arqueiro marca a linha da flecha, acerta quem fica e erra quem sai', () => {
-    const parado = comInimigo('arqueiro', 100);
-    expect(rodar(parado, 3).some((e) => e.tipo === 'heroiFerido')).toBe(true);
-
-    const esperto = comInimigo('arqueiro', 100);
-    const [arqueiro] = inimigosAqui(esperto);
-    for (let t = 0; t < 2 && arqueiro.estado !== 'preparar'; t += PASSO) atualizar(esperto, PARADO, PASSO, semCritico);
-    expect(arqueiro.golpeAvisado?.jeito).toBe('flecha');
-    expect(rodar(esperto, 0.9, { x: 0, y: 1 }).some((e) => e.tipo === 'heroiFerido')).toBe(false);
+  it('o arqueiro acerta de longe, sem chegar perto', () => {
+    const mundo = comInimigo('arqueiro', 100);
+    expect(rodar(mundo, 3).some((e) => e.tipo === 'heroiFerido')).toBe(true);
+    expect(inimigosAqui(mundo)[0].x - mundo.heroi.x).toBeGreaterThan(90);
   });
 
-  it('o arqueiro foge de quem encosta', () => {
-    const mundo = comInimigo('arqueiro', 45);
-    const [arqueiro] = inimigosAqui(mundo);
-    rodar(mundo, 2.3);
-    expect(arqueiro.x - mundo.heroi.x).toBeGreaterThan(60);
-  });
-
-  it('o vulto esquiva de 40% dos golpes, rodeia e dá o bote', () => {
+  it('o vulto esquiva de 40% dos golpes', () => {
     const mundo = comInimigo('vulto', 30);
-    const jeitos = new Set<string>();
     let golpes = 0;
     let desvios = 0;
     let semente = 1;
@@ -64,10 +51,8 @@ describe('inimigos novos', () => {
       for (const e of atualizar(mundo, PARADO, PASSO, sorte)) {
         if (e.tipo === 'golpe') golpes++;
         if (e.tipo === 'desviou' && e.quem === 'inimigo') desvios++;
-        if (e.tipo === 'inimigoGolpeou') jeitos.add(e.jeito);
       }
     }
-    expect(jeitos).toEqual(new Set(['bote']));
     expect(golpes + desvios).toBeGreaterThan(80);
     expect(desvios / (golpes + desvios)).toBeCloseTo(INIMIGOS.vulto.desvio!, 1);
   });
@@ -78,7 +63,6 @@ describe('inimigos novos', () => {
     chefe.vida = 4e8;
     const quantos: number[] = [];
     for (let t = 0; t < 20; t += PASSO) {
-      mundo.heroi.x = chefe.x - 100;
       for (const e of atualizar(mundo, PARADO, PASSO, semCritico)) {
         if (e.tipo === 'chefeGolpeou' && e.jeito === 'raio') quantos.push(e.lugares.length);
       }
@@ -173,7 +157,7 @@ describe('Livro das Técnicas', () => {
   });
 
   it('inimigo deixa tinta, planta não', () => {
-    for (const [especie, tinta] of [['cardo', 0], ['espadachim', 1], ['monge', 5]] as const) {
+    for (const [especie, tinta] of [['cardo', 0], ['espadachim', 1], ['monge', 3]] as const) {
       const mundo = comInimigo(especie, 25);
       inimigosAqui(mundo)[0].vida = 0.1;
       rodar(mundo, 0.2);

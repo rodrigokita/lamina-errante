@@ -23,21 +23,21 @@ export const TEXTOS = {
 };
 
 export const DICAS: Record<Dica, string> = {
-  parado: 'Quando o inimigo erguer a espada,\nande para longe: o golpe erra.',
-  fraco: 'Absorva mais força antes de voltar:\nplantas e espadachins sempre renascem.',
+  fraco: 'Ele tem mais dano ou mais vida que você.\nOs de azul dão muito mais força.',
   tipo: 'Suas armas causaram só 10% do dano.\nTroque o tipo na bolsa.',
   defesa: 'Os inimigos daqui mudaram de tipo.\nQuem mostra o escudo azul dá defesa.',
-  chefe: 'Saia da área vermelha antes do golpe\ne junte mais força antes de voltar.',
+  chefe: 'Junte mais dano, vida e defesa.',
 };
 
+/** Uma linha só: embaixo vai quanto faltou da vida dele. */
 export const DICA_DO_CHEFE: Partial<Record<IdInimigo, string>> = {
-  capitao: 'O Capitão resiste a corte. Saia da área\nvermelha e junte mais cópias da lâmina.',
-  brejeiro: 'Ele é fraco a perfuração. Quando ele pular,\ncorra para fora do círculo vermelho.',
-  guardiao: 'Ele é fraco a impacto. O raio cai onde\nvocê está: não fique parado.',
-  tecela: 'Ela é fraca a corte. A teia cai onde\nvocê está: não fique parado.',
-  ogro: 'Ele é fraco a perfuração. O fogo sobe\nonde você está: não fique parado.',
-  barqueiro: 'Ele é fraco a corte. A água sobe onde\nvocê está: não fique parado.',
-  rubro: 'Rubro não tem fraqueza. Leve suas\narmas mais fortes e saia do vermelho.',
+  capitao: 'Resiste a corte. Junte cópias da lâmina.',
+  brejeiro: 'Fraco a perfuração. Saia do vermelho.',
+  guardiao: 'Fraco a impacto. Saia do vermelho.',
+  tecela: 'Fraca a corte. Saia do vermelho.',
+  ogro: 'Fraco a perfuração. Saia do vermelho.',
+  barqueiro: 'Fraco a corte. Saia do vermelho.',
+  rubro: 'Sem fraqueza. Leve as armas mais fortes.',
 };
 
 /** O que a janela de vitória conta na primeira vez. */
@@ -62,7 +62,7 @@ export const FALAS = {
     { ...REN, texto: 'A espada está puxando a força das plantas. E passando para mim!' },
   ],
   campos: [
-    { ...REN, texto: 'O vento aqui corta. Esses lanceiros atacam de longe, em linha reta.' },
+    { ...REN, texto: 'O vento aqui corta. Esses lanceiros já batem de mais longe.' },
     { ...REN, texto: 'Ícone verde ao lado da vida: fraco. Vermelho: resiste. Preciso escolher a arma certa.' },
   ],
   brejeiro: [
@@ -70,21 +70,21 @@ export const FALAS = {
   ],
   passo: [
     { ...REN, texto: 'Trovão sem chuva... Aqui os inimigos furam em vez de cortar.' },
-    { ...REN, texto: 'Os arqueiros marcam a linha da flecha no chão. É só sair dela.' },
+    { ...REN, texto: 'Arqueiros acertam de longe. Melhor chegar logo e acabar com eles.' },
   ],
   guardiao: [
     { quem: 'Guardião de Bronze', retrato: 'retrato_guardiao', texto: 'Mil anos de sino. Ninguém passou. Ninguém passará.' },
   ],
   bambuzal: [
     { ...REN, texto: 'A lua não se mexe neste lugar. E tem coisa rápida demais entre os bambus.' },
-    { ...REN, texto: 'Quando aparecer "Desvio", o golpe não pegou. Melhor bater quando o vulto para.' },
+    { ...REN, texto: 'Quando aparecer "Desvio", o golpe não pegou. Um vulto dura mais do que parece.' },
   ],
   tecela: [
     { quem: 'Tecelã Noturna', retrato: 'retrato_tecela', texto: 'Cada passo seu já estava no meu tear, menino.' },
   ],
   termas: [
     { ...REN, texto: 'Que calor... Até as flores queimam. E eles voltaram a usar corte.' },
-    { ...REN, texto: 'Os de cinza são ligeiros. Espero parar e bato.' },
+    { ...REN, texto: 'Os de cinza são ligeiros e desviam muito.' },
   ],
   ogro: [{ quem: 'Ogro das Caldeiras', retrato: 'retrato_ogro', texto: 'Carne nova! Põe mais lenha que hoje tem sopa.' }],
   mangue: [
@@ -137,7 +137,7 @@ export const CONVERSAS: Record<Assunto, Fala[]> = {
     { ...KIBA, texto: 'Os lobos do Passo fugiam de alguma coisa. Achei: ela anda entre os bambus.' },
     { ...KIBA, texto: 'São três sombras e um alfa. Cada uma que cair te deixa mais forte.' },
   ],
-  sombrasAtiva: [{ ...KIBA, texto: 'Elas desviam muito. Espere o bote passar e bata.' }],
+  sombrasAtiva: [{ ...KIBA, texto: 'Elas desviam muito. Só vá com força de sobra.' }],
   sombrasPronta: [
     { ...KIBA, texto: 'O alfa caiu? Então a caçada acabou de verdade.' },
     { ...KIBA, texto: 'Fique com a presa dele. Dona Tomo, lá do Vale, sabe o que fazer com isso.' },
@@ -173,7 +173,7 @@ export const CONVERSAS: Record<Assunto, Fala[]> = {
   torreVencida: [{ ...CORUJAO, texto: 'O topo está vazio e o vale, em paz. Hu... quem diria.' }],
   tomoNova: [
     { ...TOMO, texto: 'Ei, garoto! Essa lâmina bebe a força de quem cai. Só vi uma igual.' },
-    { ...TOMO, texto: 'Quem tem uma arma sobre a cabeça entrega uma cópia. Junte cópias iguais!' },
+    { ...TOMO, texto: 'Os de luz roxa são elites: deixam a arma que está sobre a cabeça. Os de azul são raros e dão muita força.' },
     { ...TOMO, texto: 'Com cópias bastantes, toque em Evoluir na bolsa. Vença o Capitão e volte.' },
   ],
   tomoConselho: [{ ...TOMO, texto: 'O ícone verde ao lado da vida diz qual arma usar. Troque sem dó.' }],

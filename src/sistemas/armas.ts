@@ -1,6 +1,6 @@
 import { ALCANCE_FLUTUANTE, ARMAS, BATIDA, EFEITO_HABILIDADE, EVOLUCAO, PESO_DO_GOLPE, RARIDADES, REVEZAMENTO, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
 import { CHANCE_CRITICO, MULT_CRITICO } from '../dados/balanceamento';
-import { ehLobo, INIMIGOS, tintaDe } from '../dados/inimigos';
+import { ehLobo, INIMIGOS, TINTA, TINTA_DO_LOBO } from '../dados/inimigos';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
 import { absorver } from './absorcao';
 import { ataqueDaArma, danoCausado, danoComEstrelas, dps, golpe, relacaoCom } from './combate';
@@ -337,7 +337,7 @@ function derrotar(mundo: Mundo, inimigo: Inimigo, indice: number, sorte: Sorte, 
   inimigo.golpeAvisado = null;
   inimigo.voltaEm = mundo.agora + dados.retorno;
   eventos.push({ tipo: 'morte', inimigo: indice, x: inimigo.x, y: inimigo.y, premio, arma, peca });
-  mundo.tinta += tintaDe(inimigo.especie);
+  mundo.tinta += ehLobo(inimigo.especie) ? TINTA_DO_LOBO : TINTA[inimigo.classe];
   if (mundo.arena?.tipo === 'cacada') mundo.arena.pontos += mundo.arena.regra?.vale ?? 1;
 
   if (premio) {

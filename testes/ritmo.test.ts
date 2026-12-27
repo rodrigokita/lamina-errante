@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cacar, jogarAte, jogarRegiao1, jogarTudo, sorteFixa, subirTorre, type Jogador, type Resultado } from '../ferramentas/robo';
+import { cacar, enfrentarSemTreino, jogarAte, jogarRegiao1, jogarTudo, sorteFixa, subirTorre, type Jogador, type Resultado } from '../ferramentas/robo';
 import { FOLEGO } from '../src/dados/balanceamento';
 import { REGIOES } from '../src/dados/regioes';
 import { golpeDaArma } from '../src/sistemas/armas';
@@ -61,6 +61,23 @@ describe.each([[3, 15, 35], [4, 12, 35], [5, 12, 40], [6, 12, 40]] as const)('ri
     expect(media(partidas, 'minutos')).toBeGreaterThan(minimo);
     expect(media(partidas, 'minutos')).toBeLessThan(maximo);
   }, 40_000);
+});
+
+describe('força contra paciência', () => {
+  it('quem acabou de chegar a uma região não vence o chefe dela só desviando ou fugindo', () => {
+    const linhas: string[] = [];
+    let vitorias = 0;
+    jogarTudo({ desvio: 0.6, voltas: 5 }, 2, (regiao, mundo) => {
+      if (regiao === 6) return;
+      for (const correndo of [false, true]) {
+        const lutas = [1, 2, 3, 4].map((s) => enfrentarSemTreino(mundo, (regiao + 1) as 2, correndo, s));
+        vitorias += lutas.filter((l) => l.venceu).length;
+        linhas.push(`chefe ${regiao + 1}${correndo ? ' correndo' : ''}: ${lutas.map((l) => `${l.segundos.toFixed(0)} s, faltou ${(l.faltou * 100).toFixed(0)}%`).join(' | ')}`);
+      }
+    });
+    console.log(linhas.join('\n'));
+    expect(vitorias).toBe(0);
+  }, 60_000);
 });
 
 describe('Torre e Caçada', () => {

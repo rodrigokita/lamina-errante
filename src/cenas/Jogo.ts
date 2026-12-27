@@ -448,7 +448,7 @@ export class Jogo extends Phaser.Scene {
     }
   }
 
-  /** Área vermelha no chão: vai enchendo até o golpe do chefe sair. */
+  /** Área vermelha no chão: vai enchendo até o golpe especial do chefe sair. */
   private desenharPerigo(): void {
     this.perigo.clear();
     for (const inimigo of inimigosAqui(this.mundo)) {
@@ -550,14 +550,18 @@ export class Jogo extends Phaser.Scene {
         if (evento.jeito !== 'investida' && preferencias.tremor) this.balanco = BALANCO.duracao;
         break;
       case 'inimigoGolpeou':
-        if (evento.jeito === 'pancada') {
-          tocar('pancada');
-          this.mostrarOnda(evento.lugares[0].x, evento.lugares[0].y, RAIO_PANCADA);
-        } else if (evento.jeito === 'flecha') {
-          tocar('flecha');
-          this.voarFlecha(evento.de, evento.lugares[0], evento.especie === 'zarabatana' ? 'dardo' : 'flecha');
-        } else {
-          tocar(evento.jeito === 'bote' ? 'investida' : 'perfuracao');
+        switch (INIMIGOS[evento.especie].comportamento) {
+          case 'bruto':
+          case 'chefe':
+            tocar('pancada');
+            this.mostrarOnda(evento.ate.x, evento.ate.y, RAIO_PANCADA);
+            break;
+          case 'arqueiro':
+            tocar('flecha');
+            this.voarFlecha(evento.de, evento.ate, evento.especie === 'zarabatana' ? 'dardo' : 'flecha');
+            break;
+          case 'lanceiro':
+            tocar('perfuracao');
         }
         break;
       case 'desviou':

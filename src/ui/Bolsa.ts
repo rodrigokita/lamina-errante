@@ -262,7 +262,7 @@ const COMO_ABRE: Record<LugarPeca, string> = {
 function armadura(heroi: Heroi, mudou: () => void): HTMLElement[] {
   const ids = (Object.keys(PECAS) as IdPeca[]).filter((id) => heroi.pecas[id]);
   if (!ids.length) {
-    return [criar('div', 'papel', 'Nenhuma peça ainda. Os vultos armados da Região 4 carregam elmos.')];
+    return [criar('div', 'papel', 'Nenhuma peça ainda. Os elites da Região 4 carregam elmos.')];
   }
   const paineis = ids.map((id) => {
     const dados = PECAS[id];
