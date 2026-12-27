@@ -72,115 +72,115 @@ const PRATA: Tons = ['#ffffff', '#c4d0e8', '#8494b8', '#4c5878'];
 export const VISUAL: Record<IdArma, VisualDaArma> = {
   laminaCurvaComum: {
     corpo: 'curva',
-    lamina: { comprimento: 41, largura: 3, tons: ['#ffffff', '#c8d4e8', '#8c9cbc', '#5c6c90'], arco: 3.2 },
-    cabo: { fita: ['#3f7fd8', '#1e3a70'], metal: LATAO, comprimento: 15, guarda: 'tsuba' },
+    lamina: { comprimento: 27, largura: 2, tons: ['#ffffff', '#c8d4e8', '#8c9cbc', '#5c6c90'], arco: 2 },
+    cabo: { fita: ['#3f7fd8', '#1e3a70'], metal: LATAO, comprimento: 9, guarda: 'tsuba' },
     marca: { riscos: [-35], particula: 'lasca', quantas: 4, cor: '#a8c4f0', clara: '#ffffff' },
     rastro: 0xffffff,
   },
   laminaCurvaIncomum: {
     corpo: 'curva',
-    lamina: { comprimento: 44, largura: 3, tons: ['#f0fff4', '#98e8bc', '#48a07c', '#246454'], arco: 4.6 },
-    cabo: { fita: ['#b07840', '#6c4028'], metal: LATAO, comprimento: 16, guarda: 'tsuba' },
+    lamina: { comprimento: 28, largura: 2, tons: ['#f0fff4', '#98e8bc', '#48a07c', '#246454'], arco: 2.8 },
+    cabo: { fita: ['#b07840', '#6c4028'], metal: LATAO, comprimento: 9, guarda: 'tsuba' },
     marca: { riscos: [-60], particula: 'folha', quantas: 6, cor: '#54b07c', clara: '#c8ffd8' },
     rastro: 0xa8f0c4,
   },
   laminaCurvaRara: {
     corpo: 'curva',
-    lamina: { comprimento: 48, largura: 3, tons: ['#ffffff', '#ffec80', '#6478b8', '#343c70'], arco: 3.6 },
-    cabo: { fita: ['#4c5cb0', '#282c64'], metal: OURO, comprimento: 17, guarda: 'tsuba', gema: '#ffe45c' },
+    lamina: { comprimento: 30, largura: 2, tons: ['#ffffff', '#ffec80', '#6478b8', '#343c70'], arco: 2.2 },
+    cabo: { fita: ['#4c5cb0', '#282c64'], metal: OURO, comprimento: 9, guarda: 'tsuba', gema: '#ffe45c' },
     efeito: { jeito: 'brilho', cor: '#ffe45c', clara: '#ffffff' },
     marca: { riscos: [-50, -50, -50], particula: 'raio', quantas: 3, cor: '#ffd23c', clara: '#fffbd0' },
     rastro: 0xffec90,
   },
   laminaCurvaEpica: {
     corpo: 'curva',
-    lamina: { comprimento: 52, largura: 3.4, tons: ['#d8fff8', '#48d8cc', '#1c3c50', '#101c30'], arco: 4, runas: '#2c9ca4' },
-    cabo: { fita: ['#2c8c94', '#143c50'], metal: PRATA, comprimento: 18, guarda: 'tsuba', gema: '#5cf0dc' },
+    lamina: { comprimento: 31, largura: 2, tons: ['#d8fff8', '#48d8cc', '#1c3c50', '#101c30'], arco: 2.3, runas: '#2c9ca4' },
+    cabo: { fita: ['#2c8c94', '#143c50'], metal: PRATA, comprimento: 10, guarda: 'tsuba', gema: '#5cf0dc' },
     efeito: { jeito: 'runas', cor: '#3ce0d0', clara: '#d8fff8', aura: '#2cc0c4' },
     marca: { riscos: [-25, 155], particula: 'gota', quantas: 9, cor: '#38b8c8', clara: '#d0fff8' },
     rastro: 0x7cf0e4,
   },
   laminaCurvaLendaria: {
     corpo: 'curva',
-    lamina: { comprimento: 56, largura: 3.6, tons: ['#ffffff', '#ffd24c', '#c4d4f0', '#5c74b0'], arco: 4.2, runas: '#3c84e8' },
-    cabo: { fita: ['#3c84e8', '#1c3c8c'], metal: OURO, comprimento: 19, guarda: 'tsuba', gema: '#58b8ff' },
+    lamina: { comprimento: 33, largura: 2, tons: ['#ffffff', '#ffd24c', '#c4d4f0', '#5c74b0'], arco: 2.4, runas: '#3c84e8' },
+    cabo: { fita: ['#3c84e8', '#1c3c8c'], metal: OURO, comprimento: 10, guarda: 'tsuba', gema: '#58b8ff' },
     efeito: { jeito: 'runas', cor: '#ffe070', clara: '#ffffff', aura: '#ffb830' },
     marca: { riscos: [-20, 200, 90], particula: 'gota', quantas: 12, cor: '#ffc040', clara: '#fff8d0' },
     rastro: 0xffd860,
   },
   laminaCurvaMitica: {
     corpo: 'curva',
-    lamina: { comprimento: 60, largura: 4, tons: ['#ffe8e0', '#ff3c48', '#48141f', '#1c0c14'], arco: 4.6, runas: '#c82838' },
-    cabo: { fita: ['#50404c', '#201824'], metal: OURO, comprimento: 20, guarda: 'tsuba', dragao: ['#c05060', '#702c40', '#341424', '#ffe060'] },
+    lamina: { comprimento: 35, largura: 2, tons: ['#ffe8e0', '#ff3c48', '#48141f', '#1c0c14'], arco: 2.6, runas: '#c82838' },
+    cabo: { fita: ['#50404c', '#201824'], metal: OURO, comprimento: 10, guarda: 'tsuba', dragao: ['#c05060', '#702c40', '#341424', '#ffe060'] },
     efeito: { jeito: 'raios', cor: '#ff5060', clara: '#ffe8e8', aura: '#ff2840' },
     marca: { riscos: [-45, 45, 0], particula: 'raio', quantas: 7, cor: '#ff3848', clara: '#ffe0dc' },
     rastro: 0xff5058,
   },
   espadaRetaComum: {
     corpo: 'reta',
-    lamina: { comprimento: 33, largura: 5, tons: ['#ffffff', '#ccd8ec', '#98a8c8', '#647498'], sulco: '#70819f' },
-    cabo: { fita: ['#3a9a7a', '#22665a'], metal: LATAO, comprimento: 7, guarda: 'cruz' },
+    lamina: { comprimento: 21, largura: 4, tons: ['#ffffff', '#ccd8ec', '#98a8c8', '#647498'], sulco: '#70819f' },
+    cabo: { fita: ['#3a9a7a', '#22665a'], metal: LATAO, comprimento: 5, guarda: 'cruz' },
     marca: { pontas: 4, particula: 'lasca', quantas: 3, cor: '#a8c4f0', clara: '#ffffff' },
     rastro: 0xffffff,
   },
   espadaRetaIncomum: {
     corpo: 'reta',
-    lamina: { comprimento: 36, largura: 5, tons: ['#f4ffd8', '#b8d874', '#78a848', '#466c34'], sulco: '#3c6c34' },
-    cabo: { fita: ['#b8743c', '#7a4a2c'], metal: LATAO, comprimento: 7, guarda: 'garra' },
+    lamina: { comprimento: 23, largura: 4, tons: ['#f4ffd8', '#b8d874', '#78a848', '#466c34'], sulco: '#3c6c34' },
+    cabo: { fita: ['#b8743c', '#7a4a2c'], metal: LATAO, comprimento: 5, guarda: 'garra' },
     marca: { pontas: 5, particula: 'bolha', quantas: 7, cor: '#8cc83c', clara: '#eaffb0' },
     rastro: 0xd0f080,
   },
   espadaRetaRara: {
     corpo: 'reta',
-    lamina: { comprimento: 41, largura: 5, tons: ['#ffffff', '#b8d8ff', '#7ca8e4', '#4468a8'], sulco: '#3458a8', runas: '#ffffff' },
-    cabo: { fita: ['#4c6cb8', '#263868'], metal: PRATA, comprimento: 8, guarda: 'coroa', gema: '#8cd0ff' },
+    lamina: { comprimento: 25, largura: 4, tons: ['#ffffff', '#b8d8ff', '#7ca8e4', '#4468a8'], sulco: '#3458a8', runas: '#ffffff' },
+    cabo: { fita: ['#4c6cb8', '#263868'], metal: PRATA, comprimento: 5, guarda: 'coroa', gema: '#8cd0ff' },
     efeito: { jeito: 'brilho', cor: '#a8dcff', clara: '#ffffff' },
     marca: { pontas: 6, particula: 'lua', quantas: 4, cor: '#78b0f8', clara: '#f0f8ff' },
     rastro: 0xa8d4ff,
   },
   espadaRetaEpica: {
     corpo: 'reta',
-    lamina: { comprimento: 45, largura: 6, tons: ['#ffd890', '#6c4850', '#4c3040', '#301c2c'], sulco: '#ff8c30', runas: '#fff0a0' },
-    cabo: { fita: ['#743444', '#3c1828'], metal: ['#c8a8a8', '#846068', '#503844', '#30202c'], comprimento: 8, guarda: 'garra', gema: '#ff8c30' },
+    lamina: { comprimento: 27, largura: 5, tons: ['#ffd890', '#6c4850', '#4c3040', '#301c2c'], sulco: '#ff8c30', runas: '#fff0a0' },
+    cabo: { fita: ['#743444', '#3c1828'], metal: ['#c8a8a8', '#846068', '#503844', '#30202c'], comprimento: 6, guarda: 'garra', gema: '#ff8c30' },
     efeito: { jeito: 'runas', cor: '#ff9030', clara: '#fff4b0', aura: '#ff6020' },
     marca: { pontas: 6, particula: 'chama', quantas: 8, cor: '#ff7c28', clara: '#fff0a0' },
     rastro: 0xffa050,
   },
   espadaRetaLendaria: {
     corpo: 'reta',
-    lamina: { comprimento: 50, largura: 6, tons: ['#ffffff', '#ffd4dc', '#f090a8', '#a84c70'], sulco: '#d84878', runas: '#ffffff' },
-    cabo: { fita: ['#e05c84', '#8c2c50'], metal: OURO, comprimento: 9, guarda: 'asa', gema: '#ff70a0' },
+    lamina: { comprimento: 29, largura: 5, tons: ['#ffffff', '#ffd4dc', '#f090a8', '#a84c70'], sulco: '#d84878', runas: '#ffffff' },
+    cabo: { fita: ['#e05c84', '#8c2c50'], metal: OURO, comprimento: 6, guarda: 'asa', gema: '#ff70a0' },
     efeito: { jeito: 'runas', cor: '#ffc0d0', clara: '#ffffff', aura: '#ff90a0' },
     marca: { pontas: 8, particula: 'petala', quantas: 10, cor: '#ff88a8', clara: '#fff0e0' },
     rastro: 0xffc8b0,
   },
   espadaRetaMitica: {
     corpo: 'reta',
-    lamina: { comprimento: 54, largura: 6.4, tons: ['#ffffff', '#d8f4ff', '#88c8f0', '#3c78b8'], sulco: '#2888d8', runas: '#ffffff' },
-    cabo: { fita: ['#6c5cd0', '#33286c'], metal: OURO, comprimento: 10, guarda: 'dragao', gema: '#58d8ff', dragao: ['#fff0b8', '#ecb040', '#9c6024', '#48e0ff'] },
+    lamina: { comprimento: 31, largura: 5.4, tons: ['#ffffff', '#d8f4ff', '#88c8f0', '#3c78b8'], sulco: '#2888d8', runas: '#ffffff' },
+    cabo: { fita: ['#6c5cd0', '#33286c'], metal: OURO, comprimento: 6, guarda: 'dragao', gema: '#58d8ff', dragao: ['#fff0b8', '#ecb040', '#9c6024', '#48e0ff'] },
     efeito: { jeito: 'raios', cor: '#58d0ff', clara: '#f0fcff', aura: '#ffb840' },
     marca: { pontas: 10, particula: 'raio', quantas: 8, cor: '#50c8ff', clara: '#ffffff' },
     rastro: 0xffe8a0,
   },
   espadaLargaIncomum: {
     corpo: 'larga',
-    lamina: { comprimento: 36, largura: 18, tons: ['#f4fff8', '#b0ccbc', '#7c9c90', '#4c6c64'], forma: 'cutelo' },
-    cabo: { fita: ['#5cac64', '#2f6440'], metal: LATAO, comprimento: 14, guarda: 'bloco' },
+    lamina: { comprimento: 25, largura: 13, tons: ['#f4fff8', '#b0ccbc', '#7c9c90', '#4c6c64'], forma: 'cutelo' },
+    cabo: { fita: ['#5cac64', '#2f6440'], metal: LATAO, comprimento: 9, guarda: 'bloco' },
     marca: { aneis: 1, particula: 'pedra', quantas: 6, cor: '#a89878', clara: '#f4ecd8' },
     rastro: 0xf0ffe8,
   },
   espadaLargaEpica: {
     corpo: 'larga',
-    lamina: { comprimento: 42, largura: 23, tons: ['#eafff4', '#58a490', '#2f6460', '#183840'], forma: 'remo', runas: '#b0ffe0' },
-    cabo: { fita: ['#4c3c40', '#281e28'], metal: OURO, comprimento: 16, guarda: 'bloco', gema: '#b0ffe0' },
+    lamina: { comprimento: 28, largura: 16, tons: ['#eafff4', '#58a490', '#2f6460', '#183840'], forma: 'remo', runas: '#b0ffe0' },
+    cabo: { fita: ['#4c3c40', '#281e28'], metal: OURO, comprimento: 10, guarda: 'bloco', gema: '#b0ffe0' },
     efeito: { jeito: 'runas', cor: '#80f0c8', clara: '#f0fff8', aura: '#40b090' },
     marca: { aneis: 2, particula: 'gota', quantas: 10, cor: '#50b8a0', clara: '#e0fff4' },
     rastro: 0xa0f0d0,
   },
   espadaLargaLendaria: {
     corpo: 'larga',
-    lamina: { comprimento: 45, largura: 28, tons: ['#fff0b0', '#c88c3c', '#6c4434', '#3c2428'], forma: 'sino', runas: '#ffe080' },
-    cabo: { fita: ['#8c5cc8', '#48287c'], metal: OURO, comprimento: 16, guarda: 'bloco', gema: '#b888ff' },
+    lamina: { comprimento: 30, largura: 19, tons: ['#fff0b0', '#c88c3c', '#6c4434', '#3c2428'], forma: 'sino', runas: '#ffe080' },
+    cabo: { fita: ['#8c5cc8', '#48287c'], metal: OURO, comprimento: 10, guarda: 'bloco', gema: '#b888ff' },
     efeito: { jeito: 'runas', cor: '#ffe880', clara: '#ffffff', aura: '#d090ff' },
     marca: { aneis: 3, particula: 'nota', quantas: 6, cor: '#ffc848', clara: '#fff8d0' },
     rastro: 0xffe080,
@@ -232,12 +232,12 @@ function perfil(corpo: VisualDaArma['corpo'], l: Lamina, t: number, i: number): 
   }
   if (l.forma === 'cutelo') return [t > 0.72 ? 1 - ((t - 0.72) / 0.28) * 1.5 : 1, 1];
   if (l.forma === 'remo') {
-    const fim = falta < 9 ? Math.sqrt(1 - ((9 - falta) / 9.5) ** 2) : 1;
-    const ombro = Math.min(1, 0.4 + i / 11);
+    const fim = falta < 7 ? Math.sqrt(1 - ((7 - falta) / 7.4) ** 2) : 1;
+    const ombro = Math.min(1, 0.4 + i / 8);
     return [ombro * fim, ombro * fim];
   }
   // Abre como um sino e fecha numa ponta curta e pesada.
-  const boca = (0.68 + 0.32 * t ** 1.6) * Math.min(1, 0.3 + falta / 13);
+  const boca = (0.68 + 0.32 * t ** 1.6) * Math.min(1, 0.3 + falta / 10);
   return [boca, boca];
 }
 
@@ -256,9 +256,8 @@ function pintarLamina(f: Folha, x0: number, meio: number, corpo: VisualDaArma['c
   if (l.forma === 'cutelo') {
     // Furo redondo de pendurar e rebites junto do cabo.
     const x = x0 + Math.round(n * 0.66);
-    f.membro(x, meio - 4, x, meio - 4, 2.6, 2.6, [tons[3]]);
-    f.membro(x, meio - 4, x, meio - 4, 1.4, 1.4, ['#241c2c']);
-    for (const s of [-5, 0, 5]) f.caixa(x0 + 4, meio + s, 2, 2, tons[0]);
+    f.membro(x, meio - 2, x, meio - 2, 1.4, 1.4, ['#241c2c']);
+    for (const s of [-3, 1]) f.caixa(x0 + 4, meio + s, 1, 1, tons[0]);
   }
   if (l.runas) for (const [x, y] of runas(l, x0, meio)) f.ponto(x, y, l.runas);
 }
@@ -276,10 +275,10 @@ function tomDaLamina(corpo: VisualDaArma['corpo'], l: Lamina, i: number, acima: 
   if (corpo === 'reta') return acima === 0 || abaixo === 0 ? 0 : acima < abaixo ? 1 : 2;
   const falta = l.comprimento - 1 - i;
   if (abaixo < 2) return 0;
-  if (abaixo < 5) return 1;
-  if (abaixo === 5 || acima === 3) return 3;
-  if (acima < 3) return acima === 0 ? 1 : 2;
-  if (l.forma === 'sino' && (falta === 13 || falta === 14 || falta === 17)) return 0;
+  if (abaixo < 4) return 1;
+  if (abaixo === 4 || acima === 2) return 3;
+  if (acima < 2) return acima === 0 ? 1 : 2;
+  if (l.forma === 'sino' && (falta === 10 || falta === 12)) return 0;
   if (l.forma === 'remo' && Math.abs(acima - abaixo) < 2) return 1;
   return 2;
 }
@@ -289,8 +288,9 @@ function runas(l: Lamina, x0: number, meio: number): [number, number][] {
   const pontos: [number, number][] = [];
   const formas = l.largura < 9 ? [[[0, 0], [1, 0], [2, 0]]] : [[[0, -2], [0, -1], [0, 0], [1, 1], [2, 2]], [[0, 0], [1, -1], [2, -2], [1, 1], [2, 2]], [[0, -2], [1, -1], [2, 0], [1, 1], [0, 2]]];
   const inicio = l.forma ? 0.24 : 0.12;
-  for (let k = 0; k < 6; k++) {
-    const t = inicio + k * ((0.8 - inicio) / 6);
+  const quantas = l.forma ? 3 : 5;
+  for (let k = 0; k < quantas; k++) {
+    const t = inicio + k * ((0.8 - inicio) / quantas);
     const x = Math.round(x0 + t * l.comprimento);
     for (const [dx, dy] of formas[k % formas.length]) pontos.push([x + dx, Math.round(meio + meioDaLamina(l, t)) + dy]);
   }
@@ -298,7 +298,7 @@ function runas(l: Lamina, x0: number, meio: number): [number, number][] {
 }
 
 function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDaArma['corpo'], l: Lamina): void {
-  const alto = corpo === 'larga' ? 5 : 3;
+  const alto = corpo === 'larga' ? 4 : 3;
   // O cabo da katana acompanha a curva da lâmina.
   const sobe = (i: number) => Math.round(meioDaLamina(l, (i - c.comprimento - 2) / l.comprimento));
   const y = meio - Math.floor(alto / 2);
@@ -310,7 +310,7 @@ function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDa
     if (c.dragao) f.mapa(x0 - 9, y - 2 + sobe(0), DRAGAOZINHO.map((linha) => [...linha].reverse().join('')), tintaDoDragao(c.dragao));
     else f.caixa(x0 - 2, y + sobe(0), 2, alto, c.metal[1]);
   }
-  else f.membro(x0 - 1, meio, x0 - 1, meio, corpo === 'larga' ? 3.6 : 2.3, corpo === 'larga' ? 3.6 : 2.3, c.metal);
+  else f.membro(x0 - 1, meio, x0 - 1, meio, corpo === 'larga' ? 2.8 : 1.9, corpo === 'larga' ? 2.8 : 1.9, c.metal);
   if (c.gema && corpo !== 'curva') f.caixa(x0 - 2, meio - 1, 2, 2, c.gema);
   const g = x0 + c.comprimento;
   meio += sobe(c.comprimento);
@@ -318,60 +318,60 @@ function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDa
   switch (c.guarda) {
     case 'tsuba':
       // Guarda pequena e redonda, vista de lado, e o colar de metal que prende a lâmina.
-      f.caixa(g, meio - 3, 2, 7, m[1]);
-      f.caixa(g, meio - 3, 1, 7, m[0]);
+      f.caixa(g, meio - 2, 2, 6, m[1]);
+      f.caixa(g, meio - 2, 1, 6, m[0]);
       f.ponto(g + 1, meio + 3, m[2]);
-      f.caixa(g + 2, meio - 1, 3, 4, m[1]);
-      f.caixa(g + 2, meio - 1, 3, 1, m[2]);
+      f.caixa(g + 2, meio - 1, 2, 3, m[1]);
+      f.caixa(g + 2, meio - 1, 2, 1, m[2]);
       break;
     case 'cruz':
-      f.caixa(g, meio - 7, 2, 15, m[1]);
-      f.caixa(g - 1, meio - 8, 3, 3, m[0]);
-      f.caixa(g - 1, meio + 6, 3, 3, m[2]);
+      f.caixa(g, meio - 5, 2, 11, m[1]);
+      f.caixa(g - 1, meio - 6, 3, 2, m[0]);
+      f.caixa(g - 1, meio + 5, 3, 2, m[2]);
       break;
     case 'bloco': {
       // Travessa grossa, da largura da lâmina.
       const h = Math.round(l.largura / 2) + 1;
-      f.caixa(g - 2, meio - h, 5, h * 2 + 1, m[1]);
-      f.caixa(g - 2, meio - h, 1, h * 2 + 1, m[0]);
+      f.caixa(g - 1, meio - h, 4, h * 2 + 1, m[1]);
+      f.caixa(g - 1, meio - h, 1, h * 2 + 1, m[0]);
       f.caixa(g + 2, meio - h, 1, h * 2 + 1, m[2]);
-      f.caixa(g - 2, meio - h, 5, 2, m[0]);
-      f.caixa(g - 2, meio + h - 1, 5, 2, m[2]);
-      if (c.gema) f.membro(g, meio, g, meio, 3.4, 3.4, m);
+      f.caixa(g - 1, meio - h, 4, 2, m[0]);
+      f.caixa(g - 1, meio + h - 1, 4, 2, m[2]);
+      if (c.gema) f.membro(g, meio, g, meio, 2.6, 2.6, m);
       break;
     }
     case 'garra':
       // Duas garras curvas que abraçam o começo da lâmina.
       for (const s of [-1, 1]) {
-        f.membro(g, meio + s * 2, g + 1, meio + s * 6, 1.6, 1.4, m);
-        f.membro(g + 1, meio + s * 6, g + 6, meio + s * 7, 1.3, 0.5, m);
+        f.membro(g, meio + s * 2, g + 1, meio + s * 4, 1.3, 1.2, m);
+        f.membro(g + 1, meio + s * 4, g + 5, meio + s * 5, 1.1, 0.5, m);
       }
       f.membro(g + 1, meio, g + 1, meio, 2.4, 2.4, m);
       break;
     case 'coroa':
       for (const s of [-1, 1]) {
-        f.membro(g, meio + s, g - 1, meio + s * 7, 1.4, 1, m);
-        f.membro(g - 1, meio + s * 7, g - 4, meio + s * 5, 0.9, 0.5, m);
-        f.membro(g + 1, meio + s * 2, g + 5, meio + s * 4, 1, 0.4, m);
+        f.membro(g, meio + s, g - 1, meio + s * 5, 1.2, 0.9, m);
+        f.membro(g - 1, meio + s * 5, g - 3, meio + s * 4, 0.8, 0.5, m);
+        
       }
       f.membro(g + 1, meio, g + 1, meio, 2.6, 2.6, m);
       break;
     case 'asa':
       // Asas abertas, pena por pena.
       for (const s of [-1, 1]) {
-        for (const [dx, dy, ex, ey] of [[1, 2, 6, 11], [0, 2, 2, 10], [-1, 2, -2, 8], [-1, 1, -5, 5]]) {
-          f.membro(g + dx, meio + s * dy, g + ex, meio + s * ey, 1.7, 0.5, s < 0 ? m : m.slice(1));
+        for (const [dx, dy, ex, ey] of [[1, 2, 4, 8], [0, 2, 0, 7], [-1, 1, -3, 5]]) {
+          f.membro(g + dx, meio + s * dy, g + ex, meio + s * ey, 1.3, 0.5, s < 0 ? m : m.slice(1));
         }
       }
-      f.membro(g + 1, meio, g + 1, meio, 3.4, 3.4, m);
+      f.membro(g + 1, meio, g + 1, meio, 2.6, 2.6, m);
       break;
     case 'dragao':
       for (const s of [-1, 1]) {
-        f.membro(g, meio + s * 2, g - 2, meio + s * 6, 1.8, 1.8, c.dragao!);
-        const topo = s < 0 ? meio - 12 : meio + 7;
+        f.membro(g, meio + s * 2, g - 2, meio + s * 4, 1.5, 1.5, c.dragao!);
+        const topo = s < 0 ? meio - 9 : meio + 4;
         f.mapa(g - 4, topo, s < 0 ? DRAGAOZINHO : [...DRAGAOZINHO].reverse(), tintaDoDragao(c.dragao!));
       }
-      f.membro(g + 1, meio, g + 1, meio, 3.2, 3.2, m);
+      f.membro(g + 1, meio, g + 1, meio, 2.4, 2.4, m);
       break;
   }
   if (c.gema) {
@@ -384,6 +384,25 @@ function pintarCabo(f: Folha, x0: number, meio: number, c: Cabo, corpo: VisualDa
 function trancado(c: Cabo, i: number, j: number): string {
   if (j === 1) return i % 4 === 1 || i % 4 === 2 ? c.metal[0] : c.fita[0];
   return c.fita[i % 4 === 3 || i % 4 === 0 ? 0 : 1];
+}
+
+/** Bainha laqueada, na mesma curva e no mesmo lugar da lâmina: posta por cima da espada, ela a guarda. */
+function pintarBainha(v: VisualDaArma, { folha, x0, meio }: ReturnType<typeof desenhar>): Folha {
+  const f = new Folha(folha.largura, folha.altura);
+  const { cabo, lamina, efeito } = v;
+  const n = lamina.comprimento;
+  for (let i = 1; i <= n + 1; i++) {
+    const y = Math.round(meio + meioDaLamina(lamina, i / n));
+    const metal = i < 4 || i > n - 2;
+    const cordao = i === 8 || i === 10;
+    for (let j = -2; j <= 2; j++) {
+      if (i === n + 1 && Math.abs(j) === 2) continue;
+      const cor = metal ? cabo.metal[j < 0 ? 0 : j < 2 ? 1 : 2] : cordao ? (efeito?.cor ?? cabo.fita[0]) : j === -1 ? cabo.fita[0] : cabo.fita[1];
+      f.ponto(x0 + i, y + j, cor);
+    }
+  }
+  f.contornar();
+  return f;
 }
 
 function tintaDoDragao([L, M, D, E]: NonNullable<Cabo['dragao']>): Record<string, string> {
@@ -457,7 +476,7 @@ function quadroDoEfeito(v: VisualDaArma, { folha, x0, meio }: ReturnType<typeof 
   };
   // Uma descarga comprida percorre a lâmina; faíscas menores escapam para os lados.
   const de = Math.max(0, passa - 0.45);
-  raio(de, Math.min(1, passa + 0.25), 1.6, 8);
+  raio(de, Math.min(1, passa + 0.25), 1.6, 5);
   for (let k = 0; k < 2; k++) {
     const t = 0.15 + sorte() * 0.75;
     const [x, y] = em(t);
@@ -554,6 +573,7 @@ export function criarEspadas(cena: Phaser.Scene): void {
     // Nos menus vai sem a margem do brilho.
     folha.aparar().registrar(cena, `arma_${id}`);
     medidas.set(id, { largura: folha.largura, pega: pega / folha.largura, lamina: [x0, fim], espessura: v.lamina.largura + (v.corpo === 'larga' ? 2 : 5) });
+    if (v.corpo === 'curva') pintarBainha(v, pronta).registrar(cena, `bainha_${id}`);
     if (v.efeito) {
       for (let i = 0; i < QUADROS_DO_EFEITO; i++) quadroDoEfeito(v, pronta, i).registrar(cena, `efeito_${id}_${i}`);
       if (v.efeito.aura) {

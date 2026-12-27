@@ -35,13 +35,14 @@ export class Boneco {
     pega = 0.13,
     /** Lado do fio, para quem vira a lâmina aos poucos. Sem isto ele fica sempre para baixo. */
     fio = Math.abs(giro) > 90 && giro > 0 ? -1 : 1,
+    alonga = 1,
   ): void {
     const paraTras = Math.cos((giro * Math.PI) / 180) < 0;
     arma
       .setPosition(this.corpo.x + mao.x * lado, this.corpo.y + mao.y * this.corpo.scaleY)
       .setOrigin(lado > 0 ? pega : 1 - pega, 0.5)
       .setFlipX(lado < 0)
-      .setScale(1, fio)
+      .setScale(alonga, fio)
       .setAngle(giro * lado)
       .setDepth(this.corpo.depth + (paraTras ? -0.1 : 0.1));
   }

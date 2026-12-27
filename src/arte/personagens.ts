@@ -5,7 +5,7 @@ import { cabecaDeElmo, ELMO_LUA } from './elmos';
 import { ehLobo, type IdInimigo } from '../dados/inimigos';
 import { lobo } from './lobo';
 import { entre, volta } from './curva';
-import { PEGADA } from './pegadas';
+import { CORTE_DE_ESPADACHIM } from './pegadas';
 import { Folha, type Tons } from './pincel';
 
 const L = 52;
@@ -15,9 +15,9 @@ const MEIO = 24;
 
 export const QUADROS = { parado: 4, andar: 18, atacar: 5, dano: 2, cair: 5 } as const;
 
-/** Inimigos cortam como a espada curva: quanto dura cada pose e o ângulo da lâmina nela. */
+/** Corte dos inimigos: quanto dura cada pose e o ângulo da lâmina nela. */
 const TEMPOS = [0.02, 0.035, 0.065, 0.14, 0.075];
-export const GOLPE = PEGADA.arco.golpe.map(({ giro }, i) => ({ giro, tempo: TEMPOS[i] }));
+export const GOLPE = CORTE_DE_ESPADACHIM.map(({ giro }, i) => ({ giro, tempo: TEMPOS[i] }));
 export const DURACAO_GOLPE = TEMPOS.reduce((soma, t) => soma + t, 0);
 
 /** Pose do golpe depois de `passou` segundos. */
@@ -136,7 +136,7 @@ export function pose(movimento: Movimento, i: number, folego: number): Pose {
     }
     case 'atacar': {
       if (!Number.isInteger(i)) return misturar(pose('atacar', Math.floor(i), folego), pose('atacar', Math.ceil(i), folego), i % 1);
-      const g = PEGADA.arco.golpe[i];
+      const g = CORTE_DE_ESPADACHIM[i];
       base.maoFrente = { x: MEIO + g.mao[0], y: CHAO + g.mao[1] };
       // Com uma mão só, a outra equilibra para o lado contrário do corte.
       base.maoTras = { x: MEIO + g.outra[0], y: CHAO + g.outra[1] };

@@ -18,7 +18,7 @@ const SUBIDA = 0.09;
 /** Folga entre uma espada e a outra. */
 const VAO = 4;
 /** Nas costas, as espadas abrem em leque: direção do meio e abertura máxima para cada lado, em graus. */
-const LEQUE = { meio: 128, abertura: 46, cabo: 18, raio: 46 };
+const LEQUE = { meio: 128, abertura: 46, cabo: 14, raio: 32 };
 /** Ângulo da lâmina no corte curvo: atrás e no alto, no inimigo e no fim. */
 const CORTE = [-135, 35, 70];
 
@@ -140,8 +140,8 @@ export class ArmaFlutuante {
       x: heroi.x + x * lado,
       y: heroi.y + entre(costas.y, cabeca.y, guarda),
       giro: entre(espelho, giro, (lado + 1) / 2),
-      // No leque o fio fica para fora, e a katana curva para cima, sem cair.
-      fio: lado * entre(-1, 1, guarda),
+      // No leque o fio fica para fora, e a katana curva para cima; a virada é rápida, para a lâmina não sumir.
+      fio: lado * Math.max(-1, Math.min(1, (guarda - 0.5) * 10)),
     };
   }
 

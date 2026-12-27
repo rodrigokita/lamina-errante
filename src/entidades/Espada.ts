@@ -33,17 +33,18 @@ export class Espada {
   }
 
   /** Chamar depois de pôr a imagem no lugar. */
-  acompanhar(dt: number): void {
+  acompanhar(dt: number, guardada = false): void {
     this.relogio += dt;
     const { efeito } = VISUAL[this.id];
     const visivel = this.imagem.visible;
-    this.efeito.setVisible(visivel && efeito !== undefined);
+    // Dentro da bainha a lâmina não brilha.
+    this.efeito.setVisible(visivel && efeito !== undefined && !guardada);
     this.aura.setVisible(visivel && efeito?.aura !== undefined);
     if (!visivel || !efeito) return;
     // O reflexo passa e descansa; os raios não param.
     const quadro = Math.floor(this.relogio * RITMO);
     const ciclo = efeito.jeito === 'raios' ? QUADROS_DO_EFEITO : QUADROS_DO_EFEITO * 2;
-    if (quadro % ciclo < QUADROS_DO_EFEITO) this.copiar(this.efeito, `efeito_${this.id}_${quadro % ciclo}`, 0.01);
+    if (!guardada && quadro % ciclo < QUADROS_DO_EFEITO) this.copiar(this.efeito, `efeito_${this.id}_${quadro % ciclo}`, 0.01);
     else this.efeito.setVisible(false);
     if (!efeito.aura) return;
     const pulso = Math.sin(this.relogio * 3.2);
@@ -57,8 +58,8 @@ export class Espada {
   }
 
   private copiar(copia: Phaser.GameObjects.Image, textura: string, frente: number): void {
-    const { x, y, originX, originY, flipX, rotation, scaleY, depth } = this.imagem;
-    copia.setTexture(textura).setPosition(x, y).setOrigin(originX, originY).setFlipX(flipX).setScale(1, scaleY).setRotation(rotation).setDepth(depth + frente);
+    const { x, y, originX, originY, flipX, rotation, scaleX, scaleY, depth } = this.imagem;
+    copia.setTexture(textura).setPosition(x, y).setOrigin(originX, originY).setFlipX(flipX).setScale(scaleX, scaleY).setRotation(rotation).setDepth(depth + frente);
   }
 
   /** Gota, brasa, pétala ou faísca que se desprende da lâmina. */
