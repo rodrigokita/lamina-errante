@@ -134,10 +134,11 @@ A arma verde do caso de DPS (85 por cópia, recarga 1,9 s) foi estimada.
 
 ### Armas flutuantes
 
-- A arma do espaço 1 aparece na mão do herói. As outras flutuam atrás dele, balançando devagar.
-- Ao atacar, a arma voa até o alvo, faz o golpe do tipo dela e volta.
+- A arma do espaço 1 aparece na mão do herói. As outras têm uma fileira: andando, vão em pé nas costas; na luta, deitam em paralelo acima da cabeça.
+- Na vez dela, a arma se ergue, faz o golpe do tipo dela (curva gira de cima para baixo, reta estoca, larga cai de ponta) e volta para o mesmo lugar da fileira. O dano sai quando a lâmina encosta.
+- Os números de um mesmo inimigo formam uma coluna: o novo entra embaixo e empurra os outros.
 - Cada espada tem a própria recarga, perto da do formato dela. Mais armas = mais golpes.
-- A espada da mão sempre dá o primeiro golpe da luta. As flutuantes entram em seguida, na ordem dos espaços, e daí cada uma segue o próprio ritmo. Duas nunca batem no mesmo instante.
+- A espada da mão sempre dá o primeiro golpe da luta, se alcançar o inimigo em meio segundo. As flutuantes entram em seguida, na ordem dos espaços, e daí cada uma segue o próprio ritmo. Duas nunca batem no mesmo instante.
 
 ### Sensação de impacto
 

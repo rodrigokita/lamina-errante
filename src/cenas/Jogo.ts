@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { apagar, comecarTeste, gravar, terminarTeste } from '../armazem';
 import { ALTURA_BOSQUE } from '../arte/cenario';
 import { QUADROS_DA_MARCA, VISUAL } from '../arte/espadas';
-import { PEGADA } from '../arte/pegadas';
 import { desenharSala, faltaDesenhar } from '../arte/preparar';
 import { andarDaTorre, TORRE } from '../dados/arenas';
 import { ARMAS, type IdArma } from '../dados/armas';
@@ -12,7 +11,7 @@ import { LUGAR_DA_FORJA, LUGAR_DAS_ARMAS } from '../dados/missoes';
 import { criarTeste, type PontoDeTeste } from '../sistemas/teste';
 import { INIMIGOS, RAIO_PANCADA, type IdInimigo } from '../dados/inimigos';
 import { FALAS, FALAS_DA_SALA, TEXTOS } from '../dados/textos';
-import { ArmaFlutuante, HORA_DA_QUEDA } from '../entidades/ArmaFlutuante';
+import { ArmaFlutuante, type Vento } from '../entidades/ArmaFlutuante';
 import { Heroi } from '../entidades/Heroi';
 import { Inimigo } from '../entidades/Inimigo';
 import { Pessoa } from '../entidades/Pessoa';
@@ -161,7 +160,7 @@ export class Jogo extends Phaser.Scene {
     for (const arco of this.arcos) {
       arco.setPosition(encaixar(this.mundo.heroi.x, this.tela.escala), encaixar(this.mundo.heroi.y, this.tela.escala) - 16);
     }
-    for (const arma of this.flutuantes) arma?.atualizar(this.mundo.heroi, dt);
+    for (const arma of this.flutuantes) arma?.atualizar(this.mundo.heroi, this.mundo.luta.aberta, dt);
     inimigosAqui(this.mundo).forEach((dados, i) => this.inimigos[i].atualizar(dados, dt));
     for (const pessoa of this.pessoas) pessoa.atualizar(this.mundo.heroi, temNovidade(this.mundo, pessoa.quem), dt);
     this.mostrarBau();
@@ -476,9 +475,13 @@ export class Jogo extends Phaser.Scene {
     switch (evento.tipo) {
       case 'ataque':
         tocar(ARMAS[evento.arma].tipo);
-        if (evento.espaco === 0) this.heroi.atacar();
-        else this.flutuantes[evento.espaco]?.atacar(evento.angulo, evento.alvo);
-        this.mostrarGolpe(evento);
+        if (evento.espaco === 0) {
+          this.heroi.atacar();
+          this.mostrarGolpe(evento);
+        } else {
+          const vento = this.flutuantes[evento.espaco]?.atacar(this.mundo.heroi, evento.alvo);
+          if (vento) this.mostrarVento(vento, evento);
+        }
         break;
       case 'golpe':
         this.inimigos[evento.inimigo].piscar();
@@ -622,7 +625,6 @@ export class Jogo extends Phaser.Scene {
     this.tweens.addCounter({
       from: 0,
       to: QUADROS_DA_MARCA,
-      delay: PEGADA[ARMAS[arma].forma.jeito].batida * 1000,
       duration: DURACAO_DA_MARCA,
       onStart: () => marca.setVisible(true),
       onUpdate: (tween) => marca.setTexture(`marca_${arma}_${Math.min(QUADROS_DA_MARCA - 1, Math.floor(tween.getValue() ?? 0))}`),
@@ -630,12 +632,24 @@ export class Jogo extends Phaser.Scene {
     });
   }
 
-  private mostrarGolpe({ arma, x, y, angulo, alvo }: Extract<Evento, { tipo: 'ataque' }>): void {
+  private mostrarGolpe({ arma, x, y, angulo, alvo, batida }: Extract<Evento, { tipo: 'ataque' }>): void {
     const { forma, alcance } = ARMAS[arma];
     const { rastro } = VISUAL[arma];
-    if (forma.jeito === 'arco') this.mostrarArco(x, y, angulo, rastro);
-    else if (forma.jeito === 'linha') this.mostrarRisco(x, y, angulo, alcance, rastro);
-    else this.mostrarOnda(alvo.x, alvo.y, forma.raio, HORA_DA_QUEDA * 1000, rastro);
+    if (forma.jeito === 'arco') this.arcos.push(this.mostrarArco(x, y - 16, angulo, rastro, batida));
+    else if (forma.jeito === 'linha') this.mostrarRisco(x, y - 16, Math.atan2(Math.sin(angulo) * 0.67, Math.cos(angulo)), alcance, rastro, batida);
+    else this.mostrarOnda(alvo.x, alvo.y, forma.raio, batida * 1000, rastro);
+  }
+
+  /** O vento das flutuantes nasce onde a lâmina passa, não no herói. */
+  private mostrarVento({ jeito, x, y, direcao, alcance }: Vento, { arma, alvo, batida }: Extract<Evento, { tipo: 'ataque' }>): void {
+    const { forma } = ARMAS[arma];
+    const { rastro } = VISUAL[arma];
+    if (jeito === 'arco') this.mostrarArco(x, y, direcao, rastro, batida, alcance);
+    else if (jeito === 'linha') this.mostrarRisco(x, y, direcao, alcance, rastro, batida);
+    else if (forma.jeito === 'queda') {
+      this.mostrarRisco(alvo.x, alvo.y - 74, direcao, 70, rastro, batida);
+      this.mostrarOnda(alvo.x, alvo.y, forma.raio, batida * 1000, rastro);
+    }
   }
 
   /** Anel de poeira de quem bate no chão. */
@@ -653,39 +667,41 @@ export class Jogo extends Phaser.Scene {
     });
   }
 
-  private mostrarArco(x: number, y: number, direcao: number, cor: number): void {
+  private mostrarArco(x: number, y: number, direcao: number, cor: number, batida: number, alcance?: number): Phaser.GameObjects.Image {
     const arco = this.add
-      .image(Math.round(x), Math.round(y) - 16, 'arco')
+      .image(Math.round(x), Math.round(y), 'arco')
       .setOrigin(0.05, 0.5)
       .setRotation(direcao)
       .setDepth(y + 2)
       .setAlpha(0.95)
       .setTint(cor);
-    this.arcos.push(arco);
+    if (alcance) arco.setScale(alcance / arco.width).setAlpha(0.6);
     // O risco só aparece quando a lâmina desce, não na hora em que ela é erguida.
     arco.setVisible(false);
     this.tweens.add({
       targets: arco,
       alpha: 0,
-      delay: PEGADA.arco.batida * 1000,
+      delay: Math.max(0, batida * 1000 - 30),
       duration: 180,
       onStart: () => arco.setVisible(true),
       onComplete: () => {
-        this.arcos.splice(this.arcos.indexOf(arco), 1);
+        const i = this.arcos.indexOf(arco);
+        if (i >= 0) this.arcos.splice(i, 1);
         arco.destroy();
       },
     });
+    return arco;
   }
 
-  private mostrarRisco(x: number, y: number, direcao: number, alcance: number, cor: number): void {
+  private mostrarRisco(x: number, y: number, direcao: number, alcance: number, cor: number, batida: number): void {
     const risco = this.add
-      .rectangle(x, y - 16, alcance, 4, cor)
+      .rectangle(x, y, alcance, 4, cor)
       .setOrigin(0, 0.5)
-      .setRotation(Math.atan2(Math.sin(direcao) * 0.67, Math.cos(direcao)))
+      .setRotation(direcao)
       .setDepth(y + 2)
       .setAlpha(0.9)
       .setVisible(false);
-    this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, delay: PEGADA.linha.batida * 1000, duration: 200, onStart: () => risco.setVisible(true), onComplete: () => risco.destroy() });
+    this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, delay: Math.max(0, batida * 1000 - 20), duration: 200, onStart: () => risco.setVisible(true), onComplete: () => risco.destroy() });
   }
 
   private soltarFaiscas(x: number, y: number, quantas: number): void {

@@ -10,7 +10,7 @@ import { criarMundo, espacoCom, inimigosAqui } from '../src/sistemas/estado';
 import { bandeiras, entrarNaSala, estadoDoBau, naPassagem } from '../src/sistemas/mapa';
 import { atualizar } from '../src/sistemas/mundo';
 import { guardar, restaurar } from '../src/sistemas/salvar';
-import { mundoCom, PARADO, PASSO, rodar, semCritico } from './apoio';
+import { mundoCom, PARADO, PASSO, rodar, semCritico, UM_GOLPE } from './apoio';
 
 const { x, y } = SANTUARIO;
 
@@ -31,7 +31,7 @@ describe('absorção', () => {
 
   it('a planta dá um quinto do que dá um espadachim', () => {
     const mundo = mundoCom([{ especie: 'planta', x: x + 20, y }]);
-    expect(atualizar(mundo, PARADO, PASSO, semCritico).map((e) => e.tipo)).toEqual(['ataque', 'golpe', 'morte']);
+    expect(rodar(mundo, UM_GOLPE).map((e) => e.tipo)).toEqual(['ataque', 'golpe', 'morte']);
     expect(mundo.heroi.atributos.dano.corte).toBeCloseTo(0.2);
   });
 });
@@ -78,7 +78,7 @@ describe('armas', () => {
   it('inimigo armado dá uma cópia, sem atributo, e o golpe sobe', () => {
     const mundo = mundoCom([{ especie: 'armado', x: x + 20, y, arma: 'laminaCurvaComum' }]);
     inimigosAqui(mundo)[0].vida = 1;
-    atualizar(mundo, PARADO, PASSO, semCritico);
+    rodar(mundo, UM_GOLPE);
     expect(mundo.heroi.armas.laminaCurvaComum).toBe(2);
     expect(mundo.heroi.atributos).toEqual(ATRIBUTOS_INICIAIS);
     expect(golpeDaArma(mundo.heroi, 'laminaCurvaComum')).toBe(20);
@@ -224,7 +224,7 @@ describe('chefe', () => {
     for (const vez of [1, 2]) {
       Object.assign(chefe, { estado: 'parado', vida: 1, x: 310, y: 300 });
       mundo.heroi.espacos.forEach((e) => (e.recarga = 0));
-      const eventos = atualizar(mundo, PARADO, PASSO, semCritico);
+      const eventos = rodar(mundo, UM_GOLPE);
       expect(eventos).toContainEqual({ tipo: 'chefeVencido', especie: 'capitao', primeiraVez: vez === 1 });
     }
     expect(mundo.heroi.espacos.map((e) => e.arma)).toEqual(['laminaCurvaComum', 'espadaRetaComum']);
