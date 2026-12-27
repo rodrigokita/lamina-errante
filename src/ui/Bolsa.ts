@@ -217,7 +217,7 @@ function detalhe(heroi: Heroi, id: IdArma, aoMudar: () => void): HTMLElement {
   const ataque = ataqueDaArma(copias, porCopia);
   linha('Ataque da arma', formatar(ataque));
   linha('Cada cópia vale', formatar(porCopia));
-  linha('Golpe (arma + absorvido)', formatar(golpeDaArma(heroi, id)));
+  linha('Dano por golpe', formatar(golpeDaArma(heroi, id)));
   linha('Tempo entre golpes', `${formatar(recargaDaArma(heroi, id))} s`);
   linha('Dano por segundo', formatar(golpeDaArma(heroi, id) / recargaDaArma(heroi, id)));
   painel.append(tabela, habilidade(heroi, id, dados.habilidade));

@@ -127,21 +127,18 @@ export interface Rastro {
   sala: IdSala | null;
 }
 
-/** Revezamento das espadas: a da mão abre a luta e as outras vêm atrás, uma de cada vez. */
+/** Revezamento das espadas: a da mão abre a luta e as outras vêm atrás, cada uma no próprio ritmo. */
 export interface Luta {
   aberta: boolean;
   /** Segundos sem ninguém ao alcance. */
   vazia: number;
   /** Segundos com alguém ao alcance sem a da mão ter aberto. */
   espera: number;
-  /** Espaço que bateu por último, e há quantos segundos. */
-  ultimo: number | null;
-  desde: number;
   /** Lâminas a caminho do inimigo. */
   golpes: { arma: IdArma; alvo: Inimigo; falta: number }[];
 }
 
-export const semLuta = (): Luta => ({ aberta: false, vazia: 0, espera: 0, ultimo: null, desde: 0, golpes: [] });
+export const semLuta = (): Luta => ({ aberta: false, vazia: 0, espera: 0, golpes: [] });
 
 export interface Mundo {
   salas: Record<IdSala, DadosSala>;

@@ -134,11 +134,11 @@ A arma verde do caso de DPS (85 por cópia, recarga 1,9 s) foi estimada.
 
 ### Armas flutuantes
 
-- A arma do espaço 1 aparece na mão do herói. As outras têm uma fileira: andando, abrem em leque nas costas, com espaço conforme a grossura de cada uma; na luta, deitam em paralelo acima da cabeça.
-- Na vez dela, a arma se ergue, faz o golpe do tipo dela (curva gira de cima para baixo, reta estoca, larga cai de ponta) e volta para o mesmo lugar da fileira. O dano sai quando a lâmina encosta.
+- A arma do espaço 1 aparece na mão do herói. As outras flutuam: fora da luta, nas costas, lado a lado, de cabo para cima e ponta para baixo, subindo e descendo juntas; na luta, deitam inclinadas logo acima da barra de vida e esperam paradas. A troca é um giro.
+- Na vez dela, a arma sobe acima da cabeça e faz o golpe do tipo dela: a curva joga a ponta para trás e desce em meia-lua, a reta mira e estoca, a larga dá uma volta inteira, para no ar e cai de ponta. Depois gira no inimigo, some e reaparece girando na fileira, sem passar pelo rosto de Ren. O dano sai quando a lâmina encosta. Os ventos são transparentes e duram menos de 0,1 s.
 - Os números de um mesmo inimigo formam uma coluna: o novo entra embaixo e empurra os outros.
-- Cada espada tem a própria recarga, perto da do formato dela. Mais armas = mais golpes.
-- A espada da mão sempre dá o primeiro golpe da luta, se alcançar o inimigo em meio segundo. As flutuantes entram em seguida, na ordem dos espaços, e daí cada uma segue o próprio ritmo. Duas nunca batem no mesmo instante.
+- Cada espada tem a própria recarga, perto da do formato dela. Mais armas = mais golpes. As recargas do jogo são menores que as da tabela acima, e cada golpe vale 70% (`PESO_DO_GOLPE`): bate mais vezes, com o mesmo dano por segundo.
+- A espada da mão sempre dá o primeiro golpe da luta, se alcançar o inimigo em meio segundo. Daí cada uma segue o próprio ritmo e várias podem voar juntas, mas as lâminas chegam separadas por até 0,1 s.
 
 ### Sensação de impacto
 

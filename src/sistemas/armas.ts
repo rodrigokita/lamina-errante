@@ -1,4 +1,4 @@
-import { ALCANCE_FLUTUANTE, ARMAS, BATIDA, EFEITO_HABILIDADE, EVOLUCAO, RARIDADES, REVEZAMENTO, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
+import { ALCANCE_FLUTUANTE, ARMAS, BATIDA, EFEITO_HABILIDADE, EVOLUCAO, PESO_DO_GOLPE, RARIDADES, REVEZAMENTO, type DadosArma, type IdArma, type IdHabilidade } from '../dados/armas';
 import { CHANCE_CRITICO, MULT_CRITICO } from '../dados/balanceamento';
 import { ehLobo, INIMIGOS, tintaDe } from '../dados/inimigos';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
@@ -28,7 +28,7 @@ export function danoPorCopia(heroi: Heroi, arma: IdArma): number {
 
 export function golpeDaArma(heroi: Heroi, arma: IdArma, copias = heroi.armas[arma] ?? 0): number {
   const base = golpe(heroi.atributos.dano[ARMAS[arma].tipo], ataqueDaArma(copias, danoPorCopia(heroi, arma)));
-  return base * (1 + bonus(heroi, 'dano'));
+  return base * PESO_DO_GOLPE * (1 + bonus(heroi, 'dano'));
 }
 
 export function recargaDaArma(heroi: Heroi, arma: IdArma): number {
@@ -169,7 +169,6 @@ export function atacarComHeroi(mundo: Mundo, dt: number, sorte: Sorte, eventos: 
   const chegaram = luta.golpes.filter((g) => g.falta <= 0);
   luta.golpes = luta.golpes.filter((g) => g.falta > 0);
   for (const { arma, alvo } of chegaram) bater(mundo, arma, alvo, sorte, eventos);
-  luta.desde += dt;
   luta.vazia = alvos.some(Boolean) ? 0 : luta.vazia + dt;
   if (luta.vazia >= REVEZAMENTO.descanso) luta.aberta = false;
 
@@ -181,25 +180,31 @@ export function atacarComHeroi(mundo: Mundo, dt: number, sorte: Sorte, eventos: 
     espaco.fila = pronto ? espaco.fila + dt : 0;
     return pronto ? [i] : [];
   });
-  // Quem espera há mais tempo vai primeiro; no empate, a ordem dos espaços.
-  const vez = prontos.sort((a, b) => heroi.espacos[b].fila - heroi.espacos[a].fila || a - b)[0];
+  // Várias podem voar juntas, mas as lâminas nunca chegam no mesmo instante. Quem espera há mais tempo vai primeiro.
+  const folga = folgaEntreGolpes(heroi, pressa);
+  const cabe = (i: number) => luta.golpes.every((g) => Math.abs(g.falta - batidaDe(heroi, i)) >= folga);
+  const vez = prontos.sort((a, b) => heroi.espacos[b].fila - heroi.espacos[a].fila || a - b).find(cabe);
   if (vez === undefined) return;
-  if (luta.aberta && luta.ultimo !== vez && luta.desde < intervaloEntreEspadas(heroi, pressa)) return;
   const esperou = heroi.espacos[vez].fila - dt;
   heroi.espacos[vez].fila = 0;
-  Object.assign(luta, { aberta: true, ultimo: vez, desde: 0 });
+  luta.aberta = true;
   golpear(mundo, vez, alvos[vez]!, eventos);
   // Quem ficou na fila recarrega antes: esperar a vez não custa dano.
   const espaco = heroi.espacos[vez];
   espaco.recarga -= Math.min(esperou, espaco.recarga * 0.4);
 }
 
-function intervaloEntreEspadas(heroi: Heroi, pressa: number): number {
+/** Segundos até a lâmina deste espaço chegar no inimigo. */
+function batidaDe({ espacos }: Heroi, i: number): number {
+  return BATIDA[i === 0 ? 'mao' : 'flutuante'][ARMAS[espacos[i].arma!].forma.jeito];
+}
+
+function folgaEntreGolpes(heroi: Heroi, pressa: number): number {
   const golpesPorSegundo = heroi.espacos.reduce(
     (soma, { arma, ritmo }) => soma + (arma ? (pressa * acelerada(ritmo.vezes)) / recargaDaArma(heroi, arma) : 0),
     0,
   );
-  return Math.min(REVEZAMENTO.intervalo, REVEZAMENTO.ocupacao / golpesPorSegundo);
+  return Math.min(REVEZAMENTO.folga, REVEZAMENTO.ocupacao / golpesPorSegundo);
 }
 
 /** Quanto a habilidade Ritmo acelera a espada. */
@@ -223,7 +228,6 @@ function golpear(mundo: Mundo, indice: number, alvo: Inimigo, eventos: Evento[])
   const { heroi } = mundo;
   const espaco = heroi.espacos[indice];
   const idArma = espaco.arma!;
-  const arma = ARMAS[idArma];
 
   const tem = (qual: IdHabilidade) => habilidadeAberta(heroi, idArma, qual);
   espaco.recarga = recargaDaArma(heroi, idArma) / acelerada(espaco.ritmo.vezes);
@@ -232,7 +236,7 @@ function golpear(mundo: Mundo, indice: number, alvo: Inimigo, eventos: Evento[])
     espaco.ritmo = { vezes: Math.min(maximo, espaco.ritmo.vezes + 1), resta: duracao };
   }
   if (indice === 0 && alvo.x !== heroi.x) heroi.lado = alvo.x > heroi.x ? 1 : -1;
-  const batida = BATIDA[indice === 0 ? 'mao' : 'flutuante'][arma.forma.jeito];
+  const batida = batidaDe(heroi, indice);
   mundo.luta.golpes.push({ arma: idArma, alvo, falta: batida });
   eventos.push({ tipo: 'ataque', espaco: indice, arma: idArma, x: heroi.x, y: heroi.y, angulo: angulo(heroi, alvo), alvo, batida });
 }
