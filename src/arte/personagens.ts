@@ -2,7 +2,7 @@
 import type Phaser from 'phaser';
 import type { Ponto } from '../sistemas/espaco';
 import { cabecaDeElmo, ELMO_LUA } from './elmos';
-import { COURACAS, costasDeCasco, elmo, ombreiraDe, peitoral, type IdCouraca, type IdElmo } from './armaduras';
+import { elmo, TRAJES, type IdCouraca, type IdElmo } from './armaduras';
 import { RARIDADES } from '../dados/armas';
 import { PECAS, type IdPeca } from '../dados/pecas';
 import { ehLobo, type IdInimigo } from '../dados/inimigos';
@@ -211,6 +211,8 @@ function dobra(de: Ponto, ate: Ponto, parte: number, sentido: number): Ponto {
   return { x: (de.x + ate.x) / 2 + (dy / d) * fora, y: (de.y + ate.y) / 2 - (dx / d) * fora };
 }
 
+const trajeDe = (r: Figurino) => (r.veste?.corpo ? TRAJES[r.veste.corpo as IdCouraca] : null);
+
 function perna(f: Folha, quadril: Ponto, pe: Ponto, r: Figurino, k: number, escura: boolean): void {
   const calca = escura ? r.calca.slice(1) : r.calca;
   const tornozelo = { x: pe.x - k, y: pe.y - 2 * k };
@@ -220,6 +222,7 @@ function perna(f: Folha, quadril: Ponto, pe: Ponto, r: Figurino, k: number, escu
   const sola = Math.round(k);
   f.caixa(pe.x - 3 * k, pe.y - sola, Math.round(6 * k), sola, r.sapato[0]);
   f.caixa(pe.x - 3 * k, pe.y, Math.round(6 * k), 1, r.sapato[1]);
+  trajeDe(r)?.perna(f, quadril, joelho, pe, escura);
 }
 
 function braco(f: Folha, ombro: Ponto, mao: Ponto, r: Figurino, k: number, escuro: boolean): void {
@@ -227,6 +230,7 @@ function braco(f: Folha, ombro: Ponto, mao: Ponto, r: Figurino, k: number, escur
   const cotovelo = dobra(ombro, mao, 6 * k, -1);
   f.membro(cotovelo.x, cotovelo.y, mao.x, mao.y, 1.7 * k, 1.4 * k, escuro ? r.pele.slice(1) : r.pele);
   f.membro(ombro.x, ombro.y, cotovelo.x, cotovelo.y, 2.9 * k, 2.6 * k, manga);
+  trajeDe(r)?.braco(f, cotovelo, mao, escuro);
 }
 
 /** Capa rasgada que abre para trás. */
@@ -288,22 +292,43 @@ function boneco(original: Pose, r: Figurino): Folha {
   const ombro = { x: pescoco.x, y: pescoco.y + 3 * k };
 
   const cabeca = r.veste?.cabeca as IdElmo | null | undefined;
-  const corpo = r.veste?.corpo as IdCouraca | null | undefined;
+  const traje = trajeDe(r);
   r.costas?.(f, pescoco.x, pescoco.y, k);
-  if (corpo === 'couracaCasco') costasDeCasco(f, pescoco.x, pescoco.y);
+  traje?.costas(f, pescoco, p);
   if (r.capa) capa(f, pescoco.x, pescoco.y, p, r.capa, k);
   if (r.pano) pano(f, pescoco.x - 4 * k, pescoco.y + r.pano.altura, p, r.pano.tons, r.pano.tamanho);
-  braco(f, { x: ombro.x + 2 * k, y: ombro.y }, p.maoTras, r, k, true);
+  const ombroTras = { x: ombro.x + 2 * k, y: ombro.y };
+  braco(f, ombroTras, p.maoTras, r, k, true);
+  traje?.ombro(f, { x: ombroTras.x + 3, y: ombroTras.y }, p, true);
   perna(f, { x: quadril.x - 1.5 * k, y: quadril.y }, p.peTras, r, k, true);
   perna(f, { x: quadril.x + 1.5 * k, y: quadril.y }, p.peFrente, r, k, false);
 
-  // Tronco, saia do casaco, gola cruzada e faixa.
+  if (traje) traje.tronco(f, pescoco, quadril, p);
+  else tronco(f, pescoco, ombro, quadril, p, r, k);
+
+  r.frente?.(f, quadril.x, quadril.y, k);
+  if (cabeca) elmo(cabeca, f, pescoco.x, pescoco.y, p.onda);
+  else if (typeof r.cabeca === 'function') r.cabeca(f, Math.round(pescoco.x), Math.round(pescoco.y + 1));
+  else f.mapa(Math.round(pescoco.x + r.cabecaEm.x), Math.round(pescoco.y + r.cabecaEm.y), r.cabeca, r.cores);
+  if (r.pano && r.pano.altura >= 0) {
+    f.membro(pescoco.x - 4 * k, pescoco.y + 1, pescoco.x + 4 * k, pescoco.y + 1, 2 * k, 1.7 * k, r.pano.tons);
+  }
+  const ombroFrente = { x: ombro.x - k, y: ombro.y + k };
+  braco(f, ombroFrente, p.maoFrente, r, k, false);
+  if (r.placas) ombreira(f, ombroFrente, r.placas, k);
+  traje?.ombro(f, ombroFrente, p, false);
+  f.contornar();
+  if (traje) halo(f, r.veste!.corpo!, p, pescoco.y, f.altura);
+  if (cabeca) halo(f, cabeca, p, 0, pescoco.y);
+  return f;
+}
+
+/** Tronco, saia do casaco, gola cruzada e faixa. */
+function tronco(f: Folha, pescoco: Ponto, ombro: Ponto, quadril: Ponto, p: Pose, r: Figurino, k: number): void {
   f.membro(ombro.x, ombro.y + k, quadril.x, quadril.y - 2 * k, (4.6 + r.gordo) * k, (4 + r.gordo) * k, r.casaco);
   f.membro(quadril.x - 2 * k, quadril.y, quadril.x - 4 * k, quadril.y + 5 * k, 3.2 * k, 2.4 * k, r.casaco);
   f.membro(quadril.x + 2 * k, quadril.y, quadril.x + 3 * k, quadril.y + 3 * k, 3 * k, 2 * k, r.casaco);
-  if (corpo) {
-    peitoral(corpo, f, pescoco, quadril, p.onda);
-  } else if (r.placas) {
+  if (r.placas) {
     placas(f, pescoco, quadril, r, k);
   } else {
     for (let i = 0; i < 7 * k; i++) {
@@ -316,33 +341,13 @@ function boneco(original: Pose, r: Figurino): Folha {
     f.caixa(quadril.x - (4 + r.gordo) * k, quadril.y - cinto + i, Math.round((9 + r.gordo * 2) * k), 1, cor);
   }
   f.caixa(quadril.x - 6 * k, quadril.y - 2 * k, Math.round(2 * k), Math.round(5 * k), r.faixa[1]);
-
-  r.frente?.(f, quadril.x, quadril.y, k);
-  if (typeof r.cabeca === 'function') r.cabeca(f, Math.round(pescoco.x), Math.round(pescoco.y + 1));
-  else f.mapa(Math.round(pescoco.x + r.cabecaEm.x), Math.round(pescoco.y + r.cabecaEm.y), r.cabeca, r.cores);
-  if (cabeca) {
-    elmo(cabeca, f, pescoco.x, pescoco.y, 1, p.onda);
-    // A máscara de raposa continua presa do lado, agora por cima do elmo.
-    f.mapa(Math.round(pescoco.x + r.cabecaEm.x), Math.round(pescoco.y + r.cabecaEm.y), MASCARA, r.cores);
-  }
-  if (r.pano && r.pano.altura >= 0) {
-    f.membro(pescoco.x - 4 * k, pescoco.y + 1, pescoco.x + 4 * k, pescoco.y + 1, 2 * k, 1.7 * k, r.pano.tons);
-  }
-  const ombroFrente = { x: ombro.x - k, y: ombro.y + k };
-  braco(f, ombroFrente, p.maoFrente, r, k, false);
-  if (r.placas) ombreira(f, ombroFrente, r.placas, k);
-  if (corpo) ombreiraDe(corpo, f, ombroFrente, p.onda);
-  f.contornar();
-  if (corpo) halo(f, corpo, p, quadril.x - 8, pescoco.y + 2, quadril.y + 9);
-  if (cabeca) halo(f, cabeca, p, pescoco.x - 12, 0, pescoco.y - 1);
-  return f;
 }
 
-function halo(f: Folha, peca: IdPeca, p: Pose, x: number, y0: number, y1: number): void {
+function halo(f: Folha, peca: IdPeca, p: Pose, y0: number, y1: number): void {
   const { raridade } = PECAS[peca];
   const [forca, voltas] = HALO[raridade];
   const pulso = voltas > 1 ? 0.8 + Math.sin(p.onda * 0.6) * 0.2 : 1;
-  f.brilhar(RARIDADES[raridade].brilho, forca * pulso, voltas, x, y0, x + 26, y1);
+  f.brilhar(RARIDADES[raridade].brilho, forca * pulso, voltas, y0, y1);
 }
 
 /** Peito e saia de placas costuradas com cordão. */
@@ -430,9 +435,6 @@ const REN: Figurino = {
   sobra: 12,
 };
 
-/** Só a máscara de raposa, tirada da cabeça do Ren. */
-const MASCARA = (REN.cabeca as readonly string[]).map((linha) => linha.slice(0, 6).replace(/[^wWPer]/g, '.'));
-
 const vestidos = new Map<string, Figurino>();
 
 function renCom(veste: Veste): Figurino {
@@ -440,11 +442,8 @@ function renCom(veste: Veste): Figurino {
   let r = vestidos.get(chave);
   if (!r) {
     r = { ...REN, veste: { ...veste } };
-    if (veste.corpo) {
-      // Luvas e grevas acompanham a couraça.
-      const { tons, friso } = COURACAS[veste.corpo as IdCouraca];
-      Object.assign(r, { manga: tons.slice(1), canela: tons.slice(0, 3), sapato: [tons[2], tons[3]], gola: friso });
-    }
+    // A couraça troca a roupa inteira: some até o cachecol.
+    if (veste.corpo) Object.assign(r, TRAJES[veste.corpo as IdCouraca].roupa, { pano: null });
     vestidos.set(chave, r);
   }
   return r;

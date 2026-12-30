@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import { criarEspadas } from './espadas';
 import { Folha, type Tons } from './pincel';
-import { COURACAS, elmo, ombreiraDe, placa, type IdCouraca, type IdElmo } from './armaduras';
+import { pecaGuardada } from './armaduras';
+import { PECAS, type IdPeca } from '../dados/pecas';
 
 const MADEIRA: Tons = ['#b07a56', '#8a583f', '#663e33', '#472b2a'];
 const VERMELHO: Tons = ['#f0705a', '#d24a42', '#a63238', '#76242f'];
@@ -36,8 +37,7 @@ export function criarObjetos(cena: Phaser.Scene): void {
   livro().registrar(cena, 'icone_livro');
   tinta(['#6a6f9c', '#3b3f66', '#23264a', '#15172f']).registrar(cena, 'icone_tinta');
   tinta(['#fff0a0', '#ffc94a', '#d98a24', '#9c5418']).registrar(cena, 'icone_tintaRara');
-  for (const id of ['elmoLua', 'elmoSeda', 'elmoMare'] as const) elmoGuardado(id).registrar(cena, `peca_${id}`);
-  for (const id of ['couracaBrasa', 'couracaCasco'] as const) couraca(id).registrar(cena, `peca_${id}`);
+  for (const id of Object.keys(PECAS) as IdPeca[]) pecaGuardada(id).registrar(cena, `peca_${id}`);
   laminaGrande(70, 14, ['#ffe0b0', '#c08c78', '#7c5460', '#4c3444'], '#e8b95c', '#5a3a3c').registrar(cena, 'arma_ogro');
   malho(46, 14, 7.5, ['#c8b0b0', '#8c7480', '#5c4a58', '#3a2c3a']).registrar(cena, 'arma_caldeireiro');
   laminaGrande(26, 4, ['#ffe8d0', '#d8b0a0', '#94706c', '#5c444c'], '#f07a30', '#443a44').registrar(cena, 'arma_cinzento');
@@ -582,13 +582,6 @@ function tinta(tons: Tons): Folha {
   return f;
 }
 
-function elmoGuardado(id: IdElmo): Folha {
-  const f = new Folha(34, 34);
-  elmo(id, f, 17, 28, 1.45, 1, true);
-  f.contornar();
-  return f;
-}
-
 /** Tronco com aros de ferro, a arma do Couraçado. */
 function marreta(): Folha {
   const f = new Folha(44, 20);
@@ -599,24 +592,6 @@ function marreta(): Folha {
     f.caixa(x, 3, 3, 2, PEDRA[0]);
     f.caixa(x, 14, 3, 3, PEDRA[3]);
   }
-  f.contornar();
-  return f;
-}
-
-/** Peito de armadura visto de frente, com as duas ombreiras. */
-function couraca(id: IdCouraca): Folha {
-  const { friso, joia } = COURACAS[id];
-  const f = new Folha(34, 34);
-  for (let y = 7; y < 32; y++) {
-    const meia = y < 11 ? 8 : y < 22 ? 9 - (y - 11) * 0.2 : 7 + (y - 22) * 0.4;
-    for (let x = -Math.round(meia); x <= meia; x++) {
-      if (y < 10 && Math.abs(x) < 4) continue;
-      f.ponto(17 + x, y, y === 31 || y === 22 ? friso : placa(id, x, y - 7, x / meia));
-    }
-  }
-  for (const x of [6.5, 29]) ombreiraDe(id, f, { x, y: 11 }, x, 1.15);
-  f.membro(17, 15, 17, 15, 3, 3, [friso]);
-  f.membro(17, 15, 17, 15, 2, 2, joia);
   f.contornar();
   return f;
 }

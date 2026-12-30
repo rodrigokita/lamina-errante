@@ -58,7 +58,7 @@ export class BarraEspacos {
       b.style.backgroundColor = RARIDADES[PECAS[peca].raridade].cor;
       const tipo = imagem(ICONE_TIPO[PECAS[peca].tipo], 1);
       tipo.classList.add('tipo');
-      const desenho = imagem(`peca_${peca}`, 1.2);
+      const desenho = imagem(`peca_${peca}`, 1.6);
       desenho.classList.add('elmo');
       b.append(desenho, tipo, criar('span', 'copias', `x${heroi.pecas[peca]}`));
     }

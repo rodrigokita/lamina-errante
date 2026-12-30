@@ -272,7 +272,7 @@ function armadura(heroi: Heroi, mudou: () => void): HTMLElement[] {
     const painel = criar('div', 'papel elmoDaBolsa');
     const quadro = criar('div', 'quadro');
     quadro.style.backgroundColor = RARIDADES[dados.raridade].cor;
-    quadro.append(imagem(`peca_${id}`, 1.7));
+    quadro.append(imagem(`peca_${id}`, 2.2));
     const texto = criar('div');
     texto.append(
       criar('h3', '', dados.nome),
