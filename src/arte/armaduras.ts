@@ -1,177 +1,297 @@
-/** Elmos e couraças do Ren. O mesmo desenho serve para o corpo e, maior, para o ícone da bolsa. */
+/**
+ * Elmos e couraças do Ren. A peça não vai por cima da roupa: o elmo toma o lugar da cabeça inteira e a
+ * couraça, o do corpo inteiro, do pescoço aos pés.
+ */
 import type { IdPeca } from '../dados/pecas';
 import type { Ponto } from '../sistemas/espaco';
-import type { Folha, Tons } from './pincel';
+import { Folha, type Tons } from './pincel';
 
 export type IdElmo = 'elmoLua' | 'elmoSeda' | 'elmoMare';
 export type IdCouraca = Exclude<IdPeca, IdElmo>;
 
-interface Elmo {
-  tons: Tons;
-  /** Nervuras do casco e cordão das placas da nuca. */
-  friso: string;
-  enfeite: Tons;
+/** Vento e fase do pano, como na pose. */
+interface Ar {
+  vento: number;
+  onda: number;
 }
 
-const ELMOS: Record<IdElmo, Elmo> = {
-  elmoLua: { tons: ['#b4cdf2', '#7898d0', '#4e6ba2', '#314872'], friso: '#dfe9fb', enfeite: ['#ffffff', '#fff0b0', '#d8b860'] },
-  elmoSeda: { tons: ['#d2b4f4', '#9c78d4', '#6c4ca0', '#46306e'], friso: '#f4e4ff', enfeite: ['#ffffff', '#f4d0ff', '#c090dc'] },
-  elmoMare: { tons: ['#94e6d2', '#4cac9f', '#2c746f', '#1b4c4e'], friso: '#ffd870', enfeite: ['#fff0b8', '#ffc850', '#c07c30'] },
+const ELMOS: Record<IdElmo, { desenho: readonly string[]; cores: Record<string, string> }> = {
+  // Cavaleiro da lua: máscara de prata, fenda acesa e a meia-lua abraçando o casco.
+  elmoLua: {
+    desenho: [
+      '...g............g.',
+      '..gG............Gg',
+      '..gG............Gg',
+      '..gGG..1122....GGg',
+      '...gGG11222233GGg.',
+      '...ggGGG22233GGGg.',
+      '....gggGGGGGGGgg..',
+      '...11.gggggggg3...',
+      '..11222222223333..',
+      '..12222222233334..',
+      '.112222222333334..',
+      '.ffffffffffffffff.',
+      '.3322vvvvvvvvvv4..',
+      '.33224veevveevv...',
+      '44332vveevveevv...',
+      '4f433mmmMMMMMMN...',
+      '444f33mmMNMNMN....',
+      '.4f4.3mMMNMNM.....',
+      '..44...MMMNN......',
+    ],
+    cores: {
+      1: '#b4cdf2', 2: '#7898d0', 3: '#4e6ba2', 4: '#314872', f: '#eef4ff', g: '#fff6c8', G: '#e8c860',
+      v: '#141026', e: '#9ffff0', m: '#ffffff', M: '#c4cee0', N: '#7884a0',
+    },
+  },
+  // Mariposa: olhos enormes, antenas de pena e gola de pelo. Nenhum rosto à vista.
+  elmoSeda: {
+    desenho: [
+      'w.w............w.w',
+      'pwpw..........wpwp',
+      '.wppw........wppw.',
+      'wwpppw......wpppww',
+      '..wwppw....wppww..',
+      '....wpp1111ppw....',
+      '.....1p1222p23....',
+      '....111222222333..',
+      '..1112222222233...',
+      '.112222222222333..',
+      '.12222EEE222EEE3..',
+      '.1222EccEE2EccE3..',
+      '.1222EcEEE2EcEE4..',
+      '.12222ERR322ERR4..',
+      '.332222233333344..',
+      '.wwwwwwqqqqqwwww..',
+      'wwwwwwwwwwwwwwwww.',
+      'WwwWwwwWwwwWwwwWW.',
+      '.WWWWWWWWWWWWWWW..',
+    ],
+    cores: {
+      1: '#dcc2fa', 2: '#a07cd8', 3: '#6c4ca0', 4: '#46306e', w: '#fffaff', W: '#d6c4e4', p: '#d89cf0', q: '#3a2858',
+      E: '#ff5cb0', c: '#ffe6f8', R: '#a82878',
+    },
+  },
+  // Dragão do mar: a boca aberta é a viseira, com os olhos do Ren acesos lá dentro.
+  elmoMare: {
+    desenho: [
+      '......yy..........',
+      '....yyYy.y........',
+      '...yYyYyyYy.......',
+      '..yYyYYyYYy.y.....',
+      '.yyYYyY11122YYy...',
+      '.yYYyY1122222Yyy..',
+      'yyYYY112222222333.',
+      '.yYY11222OO222233.',
+      'yyYY1222OkkO222233',
+      '.yYy1222OkkO222333',
+      '..YY12222OO2223333',
+      '..Y112222222gggggg',
+      '.y11222233tvtvtvt.',
+      'yYy1223vvvvvvvvv..',
+      '.yYy223veevveev...',
+      'yYY.223vvvvvvvv...',
+      '.y.4233tvtvtvtt...',
+      '...443333gggggg...',
+      '....4443333344....',
+    ],
+    cores: {
+      1: '#94e6d2', 2: '#4cac9f', 3: '#2c746f', 4: '#1b4c4e', y: '#ffe48a', Y: '#e89a38', g: '#ffd870', O: '#ffd23c',
+      k: '#2a1020', t: '#fffbe8', v: '#10202c', e: '#ffe070',
+    },
+  },
 };
 
-/** (x, y) é o pescoço. O rosto fica à mostra: `vazio` pinta o oco, para a peça guardada. */
-export function elmo(id: IdElmo, f: Folha, x: number, y: number, k = 1, onda = 0, vazio = false): void {
-  const { tons, friso, enfeite } = ELMOS[id];
-  const m = (x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, cores: Tons) =>
-    f.membro(x + x0 * k, y + y0 * k, x + x1 * k, y + y1 * k, r0 * k, r1 * k, cores);
-
+/** Toma o lugar da cabeça. (x, y) é o pescoço. */
+export function elmo(id: IdElmo, f: Folha, x: number, y: number, onda: number): void {
+  const { desenho, cores } = ELMOS[id];
   if (id === 'elmoSeda') {
-    // Duas fitas de seda presas atrás, no ritmo do cachecol.
-    for (const fita of [0, 1]) {
-      for (let i = 0; i < 13 * k; i++) {
-        const t = i / (13 * k);
-        const px = x + (-6 - t * (5 + fita * 3)) * k;
-        const py = y + (-7 + fita * 2 + t * (11 - fita * 4)) * k + Math.sin(onda - t * 5 + fita) * t * 2;
-        f.caixa(px, py, Math.round(2 * k), 1, enfeite[(i + fita) % 5 === 0 ? 2 : 1]);
+    // Véu de seda preso na nuca.
+    for (const fita of [1, 0]) {
+      for (let i = 0; i < 15; i++) {
+        const t = i / 15;
+        const px = x - 8 - t * (5 + fita * 3);
+        const py = y - 7 + fita * 2 + t * (13 - fita * 4) + Math.sin(onda - t * 5 + fita) * t * 2.4;
+        f.caixa(px, py, 3 - Math.round(t), 2, cores[i % 5 === 4 ? 'p' : fita ? 'W' : 'w']);
       }
     }
   }
-  if (id === 'elmoMare') {
-    // Barbatana que desce da testa até a nuca.
-    for (let a = 0; a <= 1; a += 0.04) {
-      const ang = Math.PI * (0.42 + a * 0.62);
-      const alto = 3.2 + Math.sin(a * Math.PI) * 2.6 + (Math.round(a * 10) % 2);
-      const [cx, cy] = [-0.5 + Math.cos(ang) * 6, -6.5 - Math.sin(ang) * 6.5];
-      m(cx, cy, cx + Math.cos(ang) * alto * 0.8, cy - Math.sin(ang) * alto * 0.8, 0.8, 0.4, a > 0.5 ? enfeite.slice(1) : enfeite);
-    }
-  }
-  if (vazio) m(1.4, -4.4, 1.6, -3.4, 4.6, 3.8, ['#2a2036', '#1c1526']);
+  f.mapa(Math.round(x) - 9, Math.round(y) - 17, desenho, cores);
+}
 
-  // Placas da nuca, uma sobre a outra.
-  for (let i = 2; i >= 0; i--) {
-    m(-4.6 - i * 0.9, -5 + i * 2.3, -6.4 - i * 0.9, -4.4 + i * 2.3, 1.9, 1.5, tons.slice(1));
-    m(-4 - i * 0.9, -3.6 + i * 2.3, -7.4 - i * 0.9, -2.8 + i * 2.3, 0.4, 0.4, [friso]);
-  }
-  // Casco redondo com nervuras.
-  const alto = Math.round(7.6 * k);
-  for (let j = 0; j <= alto; j++) {
-    const meia = 6.9 * k * Math.sqrt(Math.max(0, 1 - (j / (alto + 0.6)) ** 2));
-    for (let i = -Math.round(meia); i <= meia; i++) {
-      const lado = i / Math.max(1, meia);
-      const luz = lado * 0.9 - (j / alto) * 0.7;
-      const nervura = [-0.45, 0.1, 0.62].some((n) => Math.abs(lado - n) * meia < 0.5);
-      f.ponto(x - 0.4 * k + i, y - 6 * k - j, nervura ? tons[2] : tons[luz < -0.75 ? 0 : luz < 0.05 ? 1 : luz < 0.55 ? 2 : 3]);
-    }
-  }
-  // Aba por cima dos olhos, com o friso.
-  m(-6.4, -6.2, 7.2, -5.9, 1.2, 0.8, tons);
-  m(-5.8, -7.4, 5.8, -7.2, 0.45, 0.45, [friso]);
+interface Traje {
+  /** Cores das partes que o boneco já sabe desenhar. */
+  roupa: { manga: Tons; pele: Tons; calca: Tons; canela: Tons; sapato: Tons };
+  costas: (f: Folha, pescoco: Ponto, ar: Ar) => void;
+  tronco: (f: Folha, pescoco: Ponto, quadril: Ponto, ar: Ar) => void;
+  ombro: (f: Folha, ombro: Ponto, ar: Ar, escuro: boolean) => void;
+  braco: (f: Folha, cotovelo: Ponto, mao: Ponto, escuro: boolean) => void;
+  perna: (f: Folha, quadril: Ponto, joelho: Ponto, pe: Ponto, escura: boolean) => void;
+}
 
-  if (id === 'elmoLua') {
-    for (let a = 0.05; a < Math.PI - 0.05; a += 0.1 / k) {
-      const [px, py] = [2.4 + Math.cos(a) * 6.4, -16.4 + Math.sin(a) * 6];
-      const grossa = 0.45 + Math.sin(a) ** 2 * 1.2;
-      m(px, py, px, py, grossa, grossa, enfeite);
-    }
-  } else if (id === 'elmoSeda') {
-    // Antenas de mariposa, com penugem de um lado.
-    for (const [dx, sobe, cores] of [[-5, 8, enfeite.slice(1)], [7, 8.5, enfeite]] as const) {
-      for (let t = 0; t <= 1; t += 0.08 / k) {
-        const [px, py] = [1.6 + dx * t ** 1.5, -10.4 - sobe * t];
-        m(px, py, px, py, 0.6, 0.6, cores);
-        if (Math.round(t * sobe) % 2 && t > 0.2) m(px, py, px + Math.sign(dx) * 2 * (1.1 - t * 0.6), py + 0.6, 0.4, 0.3, cores);
+const entre = (a: Ponto, b: Ponto, t: number): Ponto => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+/** Cor pela posição de um lado (-1, na luz) a outro (1, na sombra). */
+const luz = (tons: Tons, lado: number): string => tons[lado < -0.45 ? 0 : lado < 0.2 ? 1 : lado < 0.7 ? 2 : 3];
+
+const BRASA: Tons = ['#ff9a5c', '#e0502e', '#a02a2c', '#5e1826'];
+const CARVAO: Tons = ['#5c3a48', '#42263a', '#2c1828', '#1c0f1c'];
+const OURO: Tons = ['#fff0a8', '#ffc850', '#b87828'];
+const FOGO: Tons = ['#fffbd8', '#ffe060', '#ff9a30', '#e8481e'];
+
+const CASCO: Tons = ['#a8dc9c', '#62a868', '#386f50', '#21483c'];
+const VENTRE: Tons = ['#fff2cc', '#e8cc90', '#b8925c', '#7a5a3c'];
+const COURO: Tons = ['#8c6a48', '#694a38', '#4a322c', '#32211f'];
+
+export const TRAJES: Record<IdCouraca, Traje> = {
+  // Guerreiro em brasa: carvão por baixo, placas vermelhas e uma capa que termina em fogo.
+  couracaBrasa: {
+    roupa: { manga: CARVAO, pele: CARVAO, calca: CARVAO, canela: BRASA, sapato: [CARVAO[1], CARVAO[3]] },
+    costas(f, { x, y }, { vento, onda }) {
+      for (let i = -9; i <= 7; i++) {
+        const alto = 21 + Math.sin(i * 1.9 + onda) * 3 + (i % 3 === 0 ? 3 : 0);
+        for (let j = 0; j < alto; j++) {
+          const t = j / alto;
+          const px = x - 1 + i * (0.45 + t * 0.55) - t * (2 + vento * 13) + Math.sin(onda - t * 4) * t * 1.6;
+          const dobra = Math.sin(i / 1.8 + t * 2) > 0.2 ? 0 : 1;
+          const cor = t > 0.93 ? FOGO[1] : t > 0.82 ? FOGO[2] : t > 0.66 ? FOGO[3] : t > 0.45 ? BRASA[2 + dobra] : CARVAO[1 + dobra];
+          f.caixa(px, y + 1 + j * (1 - vento * 0.35), 2, 1, cor);
+        }
       }
-    }
-    m(2.4, -9.8, 2.4, -9.8, 1.6, 1.6, ['#fff4ff', '#ff9ad8', '#b04c90']);
-  } else {
-    // Onda dourada enrolada na testa.
-    m(0.4, -9, 5.4, -10.6, 1, 1.3, enfeite);
-    m(5.4, -10.6, 7.6, -13.6, 1.3, 1, enfeite);
-    m(7.6, -13.6, 5.6, -15.2, 1, 0.7, enfeite);
-    m(5.6, -15.2, 4.4, -13.6, 0.7, 0.5, enfeite.slice(1));
-  }
-}
-
-interface Couraca {
-  tons: Tons;
-  friso: string;
-  joia: Tons;
-}
-
-export const COURACAS: Record<IdCouraca, Couraca> = {
-  couracaBrasa: { tons: ['#ffb878', '#e4703e', '#a43c38', '#682834'], friso: '#ffe08a', joia: ['#fffbe0', '#ffe870', '#ff9a30'] },
-  couracaCasco: { tons: ['#b0e2c6', '#6cb094', '#407468', '#284c4a'], friso: '#f0e0b0', joia: ['#fff4d0', '#d8b878', '#8a6a48'] },
+    },
+    tronco(f, pescoco, quadril, { onda }) {
+      const alto = quadril.y - pescoco.y;
+      for (let j = 0; j < alto + 5; j++) {
+        const { x } = entre(pescoco, quadril, Math.min(1, j / alto));
+        const meia = j < 5 ? 5.6 + j * 0.2 : j < alto - 1 ? 6.4 - (j - 5) * 0.35 : 4.6 + (j - alto) * 0.5;
+        for (let i = -Math.round(meia); i <= meia; i++) {
+          const cintura = j >= alto - 3 && j < alto;
+          // Peito em V aberto sobre o carvão, com a borda dourada.
+          const vao = 7 - j - Math.abs(i - 1.5) * 1.5;
+          const cor = cintura ? luz(CARVAO, i / meia) : vao > 1.4 ? CARVAO[2] : vao > 0 ? OURO[1] : j > alto && (i + 40) % 4 === 0 ? CARVAO[2] : luz(BRASA, i / meia);
+          f.ponto(x + i, pescoco.y + j, cor);
+        }
+      }
+      // Brasa acesa no peito, rachaduras em volta e fivela.
+      const c = entre(pescoco, quadril, 0.5);
+      const r = 1.6 + Math.sin(onda * 0.8) * 0.4;
+      for (const [dx, dy] of [[-3, 1], [-4, 2], [4, 1], [2, 3], [1, 3.6]]) f.ponto(c.x + 1.5 + dx, c.y + dy, FOGO[2]);
+      f.membro(c.x + 1.5, c.y, c.x + 1.5, c.y, r, r, FOGO);
+      f.caixa(quadril.x, quadril.y - 3, 3, 3, OURO[0]);
+      f.ponto(quadril.x + 1, quadril.y - 2, BRASA[2]);
+      // Gola alta de metal.
+      f.membro(pescoco.x - 4.5, pescoco.y + 1.5, pescoco.x - 5.6, pescoco.y - 3, 1.6, 0.8, OURO);
+      f.membro(pescoco.x - 3, pescoco.y + 1.6, pescoco.x + 4, pescoco.y + 1.6, 1.3, 1.1, BRASA);
+    },
+    ombro(f, { x, y }, { onda }, escuro) {
+      const tons = escuro ? CARVAO.slice(1) : CARVAO;
+      for (const [dx, sobe] of [[1, 2.6], [-3.8, 5.4], [-1.4, 4.4]]) {
+        const treme = Math.sin(onda * 1.2 + dx) * 0.8;
+        f.membro(x + dx, y - 1, x + dx - 3 + treme, y - sobe, 1.7, 0.5, escuro ? FOGO.slice(2) : FOGO);
+      }
+      // Duas lâminas de metal escuro, a de baixo mais larga que a de cima.
+      for (let i = 1; i >= 0; i--) {
+        const larga = 3.6 + i;
+        f.membro(x - 1 - larga + 1.8, y + 0.4 + i * 3, x - 1 + larga - 1.8, y + 0.4 + i * 3, 2, 2, tons);
+        f.caixa(x - 1 - larga, y + 2 + i * 3, Math.round(larga * 2), 1, escuro ? OURO[2] : OURO[1]);
+      }
+    },
+    braco(f, cotovelo, mao, escuro) {
+      const punho = entre(cotovelo, mao, 0.7);
+      f.membro(cotovelo.x, cotovelo.y, punho.x, punho.y, 2.5, 2, escuro ? BRASA.slice(1) : BRASA);
+      f.membro(punho.x, punho.y, punho.x, punho.y, 1.6, 1.6, OURO);
+    },
+    perna(f, quadril, joelho, pe, escura) {
+      const tons = escura ? BRASA.slice(1) : BRASA;
+      const fim = entre(quadril, joelho, 0.75);
+      f.membro(quadril.x, quadril.y + 2, fim.x, fim.y, 3.9, 3.6, tons);
+      f.caixa(fim.x - 3, fim.y + 1, 7, 1, OURO[1]);
+      f.membro(joelho.x + 1, joelho.y, joelho.x + 1, joelho.y, 1.7, 1.7, OURO);
+      f.caixa(pe.x + 2, pe.y - 1, 3, 1, OURO[1]);
+    },
+  },
+  // Tartaruga guerreira: casco enorme nas costas, barriga de placas e patas pesadas.
+  couracaCasco: {
+    roupa: { manga: CASCO, pele: CASCO, calca: COURO, canela: CASCO, sapato: [CASCO[2], CASCO[3]] },
+    costas(f, { x, y }) {
+      const [cx, cy, rx, ry] = [x - 5, y + 7, 8.5, 10.5];
+      for (const a of [2.1, 2.65, 3.2, 3.75]) {
+        const [px, py] = [cx + Math.cos(a) * rx, cy - Math.sin(a) * ry];
+        f.membro(px, py, px + Math.cos(a) * 3.6, py - Math.sin(a) * 3.6, 1.7, 0.4, VENTRE);
+      }
+      for (let j = -Math.ceil(ry); j <= ry; j++) {
+        for (let i = -Math.ceil(rx); i <= rx; i++) {
+          const longe = (i / rx) ** 2 + (j / ry) ** 2;
+          if (longe > 1) continue;
+          // Placas grandes desencontradas, com um miolo claro.
+          const fila = Math.floor((j + 12) / 6);
+          const a = (((i + fila * 4) % 7) + 7) % 7;
+          const b = (j + 12) % 6;
+          const risco = a === 0 || b === 0;
+          const cor = longe > 0.8 ? VENTRE[j < 0 ? 1 : 2] : risco ? COURO[3] : a > 1 && a < 5 && b > 1 && b < 5 ? COURO[0] : COURO[1];
+          f.ponto(cx + i, cy + j, j > 5 && cor === COURO[0] ? COURO[1] : cor);
+        }
+      }
+    },
+    tronco(f, pescoco, quadril) {
+      const alto = quadril.y - pescoco.y;
+      for (let j = 0; j < alto + 5; j++) {
+        const t = j / (alto + 5);
+        const { x } = entre(pescoco, quadril, Math.min(1, j / alto));
+        const meia = 4.8 + Math.sin(t * Math.PI) * 2.2;
+        for (let i = -Math.round(meia); i <= meia; i++) {
+          // A barriga clara fica virada para a frente.
+          const barriga = i > -2;
+          const cor = barriga ? (j % 4 === 3 ? VENTRE[3] : VENTRE[i < 2 ? 0 : i < 5 ? 1 : 2]) : i === -2 ? CASCO[3] : luz(CASCO, i / meia);
+          f.ponto(x + i, pescoco.y + j, cor);
+        }
+      }
+      // Corda grossa na cintura, com o nó caído.
+      for (let i = -6; i <= 6; i++) f.caixa(quadril.x + i, quadril.y - 2, 1, 2, i % 3 === 0 ? '#8a2f34' : '#d8584c');
+      f.membro(quadril.x + 3, quadril.y, quadril.x + 4, quadril.y + 5, 1.2, 0.8, ['#ff8a70', '#d8584c', '#8a2f34']);
+      f.membro(pescoco.x - 4, pescoco.y + 1.4, pescoco.x + 4, pescoco.y + 1.4, 1.9, 1.6, CASCO);
+    },
+    ombro(f, { x, y }, _ar, escuro) {
+      const tons = escuro ? COURO.slice(1) : COURO;
+      const cx = x - 1.6;
+      f.membro(cx, y + 1, cx, y + 1.6, 4.4, 4.2, tons);
+      // Uma placa clara no meio e os riscos que saem dela.
+      f.caixa(cx - 1, y, 3, 3, tons[0]);
+      for (const [dx, dy] of [[-2, -1], [2, -1], [-3, -2], [3, -2], [-2, 3], [2, 3], [0, -2], [0, -3], [-3, 1], [-4, 1], [3, 1]]) f.ponto(cx + dx, y + dy, COURO[3]);
+      f.membro(cx - 3.8, y + 4.6, cx + 3.8, y + 4.6, 0.9, 0.9, VENTRE.slice(escuro ? 2 : 0));
+    },
+    braco(f, cotovelo, mao, escuro) {
+      const punho = entre(cotovelo, mao, 0.8);
+      f.membro(cotovelo.x, cotovelo.y, punho.x, punho.y, 2.7, 2.7, escuro ? CASCO.slice(1) : CASCO);
+      const faixa = entre(cotovelo, mao, 0.45);
+      f.membro(faixa.x, faixa.y - 1.4, faixa.x, faixa.y + 1.4, 1, 1, VENTRE.slice(1));
+    },
+    perna(f, _quadril, joelho, pe, escura) {
+      const tons = escura ? CASCO.slice(1) : CASCO;
+      f.membro(joelho.x, joelho.y + 1, pe.x - 0.6, pe.y - 2.4, 3.1, 2.7, tons);
+      f.membro(joelho.x + 1, joelho.y, joelho.x + 1, joelho.y, 2.4, 2.4, VENTRE.slice(escura ? 1 : 0));
+      f.caixa(pe.x - 4, pe.y - 2, 8, 2, tons[1]);
+      for (const dx of [0, 2, 4]) f.ponto(pe.x + dx, pe.y, VENTRE[0]);
+    },
+  },
 };
 
-/** Cor da placa em (i, j), contados do alto do peito: fileiras costuradas na de brasa, escamas na de casco. */
-export function placa(id: IdCouraca, i: number, j: number, lado: number): string {
-  const { tons, friso } = COURACAS[id];
-  const luz = lado < -0.45 ? 0 : lado < 0.2 ? 1 : lado < 0.7 ? 2 : 3;
-  if (id === 'couracaBrasa') {
-    if (j % 3 === 0) return (i + j) % 4 === 0 ? tons[3] : friso;
-    return tons[luz];
-  }
-  // Casco de tartaruga: placas grandes desencontradas, separadas por um risco escuro.
-  const fila = Math.floor(j / 5);
-  const coluna = (((i + 3 + fila * 3) % 6) + 6) % 6;
-  if (j % 5 === 4 || coluna === 0) return tons[3];
-  return tons[Math.min(2, Math.max(0, luz - (j % 5 === 0 ? 1 : 0)))];
-}
+/** Lado do ícone de cada peça. */
+const LADO_DA_PECA = 28;
 
-/** Peito e saia, do pescoço ao quadril. A pedra do peito da brasa pulsa. */
-export function peitoral(id: IdCouraca, f: Folha, pescoco: Ponto, quadril: Ponto, onda: number): void {
-  const { friso, joia } = COURACAS[id];
-  const alto = quadril.y - pescoco.y;
-  for (let j = 2; j < alto + 7; j++) {
-    const t = Math.min(1, j / alto);
-    const centro = pescoco.x + (quadril.x - pescoco.x) * t;
-    const saia = Math.max(0, j - alto);
-    const meia = j < 6 ? 5.4 : 5 + saia * 0.42;
-    for (let i = -Math.round(meia); i <= meia; i++) {
-      // Saia aberta em abas.
-      if (saia > 2 && Math.abs(i) < 1) continue;
-      f.ponto(centro + i, pescoco.y + j, saia === 6 ? friso : placa(id, i, j, i / meia));
-    }
+/** A peça guardada: o mesmo desenho que vai no corpo, sem o Ren dentro. */
+export function pecaGuardada(id: IdPeca): Folha {
+  const f = new Folha(LADO_DA_PECA, LADO_DA_PECA);
+  if (id === 'elmoLua' || id === 'elmoSeda' || id === 'elmoMare') {
+    elmo(id, f, 15, 22, 1);
+  } else {
+    const traje = TRAJES[id as IdCouraca];
+    const ar = { vento: 0, onda: 1 };
+    const [pescoco, quadril] = [{ x: 15, y: 9 }, { x: 15, y: 21 }];
+    if (id === 'couracaCasco') traje.costas(f, pescoco, ar);
+    traje.ombro(f, { x: 21, y: 13 }, ar, true);
+    traje.tronco(f, pescoco, quadril, ar);
+    traje.ombro(f, { x: 10, y: 13 }, ar, false);
   }
-  const x = pescoco.x + (quadril.x - pescoco.x) * 0.45 + 2;
-  const y = pescoco.y + 5.4;
-  if (id === 'couracaBrasa') {
-    const r = 1.7 + Math.sin(onda * 0.8) * 0.4;
-    f.membro(x, y, x, y, r, r, joia);
-  }
-}
-
-/** Placa das costas da couraça de casco: aparece por trás do corpo. */
-export function costasDeCasco(f: Folha, x: number, y: number): void {
-  const { tons, friso } = COURACAS.couracaCasco;
-  f.membro(x - 4.4, y + 5, x - 4.6, y + 9, 5, 4.4, [tons[1], tons[2], tons[3]]);
-  for (let a = 1.7; a < 4.6; a += 0.12) f.ponto(x - 4.6 + Math.cos(a) * 5, y + 7 - Math.sin(a) * 6.6, friso);
-}
-
-/** Ombreira: labaredas na de brasa, meia concha na de casco. */
-export function ombreiraDe(id: IdCouraca, f: Folha, { x, y }: Ponto, onda: number, k = 1): void {
-  const { tons, friso, joia } = COURACAS[id];
-  // Sombra por baixo, para a ombreira se soltar da manga e do peito.
-  const sombra = ['#2a1c30'];
-  if (id === 'couracaCasco') {
-    f.membro(x - 0.4 * k, y + 0.8 * k, x - 0.4 * k, y + 1.4 * k, 4.9 * k, 4.6 * k, sombra);
-    f.membro(x - 0.8 * k, y, x - 0.8 * k, y + 1.2 * k, 4.3 * k, 4 * k, tons);
-    for (const [dx, dy] of [[-2, 0], [1, -1], [0, 2.4]]) f.ponto(x + (dx - 0.8) * k, y + dy * k, tons[3]);
-    f.membro(x - 4.6 * k, y + 4 * k, x + 3 * k, y + 4 * k, 0.5 * k, 0.5 * k, [friso]);
-    return;
-  }
-  for (let j = 1; j < 7 * k + 1; j++) {
-    const meia = Math.round((3 + (j / (7 * k)) * 1.8) * k) + 1;
-    f.caixa(x - k - meia, y - 2 * k + j, meia * 2 + 1, 1, sombra[0]);
-  }
-  for (const [dx, alto] of [[-3.6, 5], [-1.4, 6.6], [1, 4.6]]) {
-    const treme = Math.sin(onda + dx) * 0.5;
-    f.membro(x + dx * k, y - k, x + (dx - 1.4 + treme) * k, y - alto * k, 1.3 * k, 0.4 * k, alto > 6 ? joia : [joia[1], joia[2], tons[1]]);
-  }
-  for (let j = 0; j < 7 * k; j++) {
-    const meia = (3 + (j / (7 * k)) * 1.8) * k;
-    for (let i = -Math.round(meia); i <= meia; i++) {
-      f.ponto(x - k + i, y - 2 * k + j, placa(id, i, j, i / meia));
-    }
-  }
+  f.contornar();
+  return f;
 }

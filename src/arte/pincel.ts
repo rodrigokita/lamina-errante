@@ -141,14 +141,14 @@ export class Folha {
     }
   }
 
-  /** Halo por fora do contorno, só entre os cantos (x0, y0) e (x1, y1). `forca` vai de 0 a 1; `voltas` é a grossura. */
-  brilhar(cor: string, forca: number, voltas: number, x0: number, y0: number, x1: number, y1: number): void {
+  /** Halo por fora do contorno, só nas linhas de `y0` a `y1`. `forca` vai de 0 a 1; `voltas` é a grossura. */
+  brilhar(cor: string, forca: number, voltas: number, y0: number, y1: number): void {
     const { largura: w, altura: h, dados } = this;
     const [r, g, b] = rgb(cor);
     for (let volta = 0; volta < voltas; volta++) {
       const novos: number[] = [];
       for (let y = Math.max(0, Math.round(y0)); y < Math.min(h, y1); y++) {
-        for (let x = Math.max(0, Math.round(x0)); x < Math.min(w, x1); x++) {
+        for (let x = 0; x < w; x++) {
           if (!this.cheio(x, y) && (this.cheio(x, y + 1) || this.cheio(x + 1, y) || this.cheio(x - 1, y) || this.cheio(x, y - 1))) novos.push((y * w + x) * 4);
         }
       }

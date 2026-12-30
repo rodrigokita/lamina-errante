@@ -222,7 +222,7 @@ Os dois primeiros efeitos foram observados; os demais são nossos.
 
 Peças de defesa também têm tipo e sobem por cópia. Elmo comum: 40 de defesa por cópia. As raridades seguintes seguem a mesma proporção das armas.
 
-A peça vestida aparece no Ren: parado, correndo, golpeando, caído, no retrato e na bolsa. O rosto, o cachecol azul e a máscara de raposa ficam sempre à mostra. Couraça muda também mangas, grevas e sapatos. O halo em volta da peça cresce com a raridade, e do épico em diante ele pulsa. Peça nova precisa de desenho próprio em `src/arte/armaduras.ts`.
+A peça vestida aparece no Ren em todos os movimentos, no retrato e na bolsa, e **substitui** o visual de origem, nunca vai por cima dele. O elmo toma o lugar da cabeça inteira (cabelo, rosto e máscara de raposa somem). A couraça troca o corpo do pescoço aos pés (somem casaco, cinto, calça e cachecol). Cada peça tem silhueta própria. O halo em volta cresce com a raridade, e do épico em diante ele pulsa. Peça nova precisa de desenho próprio em `src/arte/armaduras.ts`.
 
 ## 6. Mundo
 
