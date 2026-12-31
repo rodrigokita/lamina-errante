@@ -27,8 +27,11 @@ interface Pegada {
   parado: { mao: Par; outra: Par; pes: Par; giro: number; quadril: Par; pescoco: Par };
   /** As mãos correndo partem do pescoço. `solta` diz se a outra mão fica livre para bombear. */
   correndo: { mao: Par; outra: Par; giro: number; solta: boolean };
-  /** Arma e segura, bate de uma vez e segura de novo. A lâmina chega no inimigo na hora de BATIDA.mao. */
-  golpe: Desenho[];
+  /**
+   * Arma e segura, bate de uma vez e segura de novo. A lâmina chega no inimigo na hora de BATIDA.mao. São dois
+   * golpes que se revezam: o segundo começa de onde o primeiro parou.
+   */
+  golpes: readonly [Desenho[], Desenho[]];
 }
 
 const desenho = (
@@ -50,7 +53,7 @@ export const PEGADA: Record<Jeito, Pegada> = {
   arco: {
     parado: { mao: [6, -16], outra: [2, -14], pes: [7, -5], giro: 160, quadril: [0, -15.5], pescoco: [1, -26.5] },
     correndo: { mao: [-9, 11.5], outra: [5, 9], giro: 196, solta: true },
-    golpe: [
+    golpes: [[
       desenho(0.04, 164, [2, -14], [4, -13], [-2, -13], [3, -23], [10, -8], 0.4),
       desenho(0.085, 172, [0, -14], [3, -12.5], [-3, -12], [4, -21], [11, -9], 0.5),
       desenho(0.115, 4, [18, -19], [-8, -17], [4, -12], [11, -20.5], [15, -12], 1, 1),
@@ -58,26 +61,43 @@ export const PEGADA: Record<Jeito, Pegada> = {
       desenho(0.27, -150, [-6, -25], [9, -12], [4, -11.5], [11.5, -19], [15, -12], 0.8),
       desenho(0.31, -158, [-5, -22], [7, -14], [2, -13.5], [7, -22.5], [11, -8], 0.5),
       desenho(0.35, 158, [5, -16], [3, -13], [0, -14.5], [2.5, -25], [8, -6], 0.3),
-    ],
+    ], [
+      // Volta: do alto atrás da cabeça, desce na diagonal e termina baixa, atrás do quadril.
+      desenho(0.04, -152, [-7, -29], [7, -20], [-3, -13.5], [-3, -24.5], [7, -10], 0.4),
+      desenho(0.085, -140, [-6, -32], [9, -22], [-3.5, -13], [-4.5, -24], [7, -10], 0.4),
+      desenho(0.115, 18, [18, -17], [-7, -20], [4, -12], [11, -20], [14, -13], 1, 0.3),
+      desenho(0.145, 132, [2, -19], [-9, -21], [4.5, -11], [12.5, -18], [14, -13], 1),
+      desenho(0.27, 166, [-7, -13], [10, -22], [4, -11.5], [12, -19], [14, -13], 0.8),
+      desenho(0.31, 162, [-3, -14], [7, -17], [2, -13.5], [6.5, -23], [10, -9], 0.5),
+      desenho(0.35, 160, [4, -16], [3, -14], [0, -14.5], [2, -25.5], [8, -6], 0.3),
+    ]],
   },
   // Guarda de esgrima: ponta virada para o inimigo e a outra mão nas costas. Recolhe e estoca.
   linha: {
     parado: { mao: [9, -18], outra: [-7, -17], pes: [7, -6], giro: -24, quadril: [0, -15.5], pescoco: [0, -26.5] },
     correndo: { mao: [3, 11], outra: [-7, 8], giro: -14, solta: false },
-    golpe: [
+    golpes: [[
       desenho(0.05, -8, [-3, -20], [9, -20], [-4, -13.5], [-4, -24], [5, -10], 0.2),
       desenho(0.095, -4, [-7, -20], [11, -21], [-5.5, -12.5], [-5.5, -22.5], [5, -10], 0.2),
       desenho(0.14, 0, [23, -18], [-11, -21], [5, -11.5], [11.5, -20], [18, -14], 1),
       desenho(0.27, 1, [21, -17.5], [-11, -19], [4.5, -11.5], [11, -20], [18, -14], 0.8),
       desenho(0.32, -14, [12, -18], [-8, -17], [2, -13.5], [4.5, -23.5], [12, -9], 0.4),
       desenho(0.36, -22, [9, -18], [-7, -17], [0.5, -15], [1, -26], [8, -7], 0.3),
-    ],
+    ], [
+      // Finta para baixo e estoca de baixo para cima, com o corpo subindo junto.
+      desenho(0.05, 14, [2, -14], [-8, -20], [-2, -12], [1, -22], [8, -9], 0.2),
+      desenho(0.095, 22, [-3, -12], [-9, -21], [-3, -11], [1, -20.5], [9, -10], 0.2),
+      desenho(0.14, -22, [21, -24], [-10, -13], [5, -14], [9, -25], [15, -14], 1),
+      desenho(0.27, -20, [19.5, -23], [-10, -14], [4.5, -13.5], [8.5, -24.5], [15, -14], 0.8),
+      desenho(0.32, -24, [12, -20], [-8, -17], [2, -14.5], [4, -25], [11, -9], 0.4),
+      desenho(0.36, -24, [9, -18], [-7, -17], [0.5, -15], [1, -26], [8, -7], 0.3),
+    ]],
   },
   // Duas mãos no cabo e a lâmina no ombro. Ergue tudo na ponta dos pés e desce no chão.
   queda: {
     parado: { mao: [5, -20], outra: [8, -17], pes: [6, -6], giro: -128, quadril: [-0.5, -15], pescoco: [-0.5, -26] },
     correndo: { mao: [-1, 9], outra: [3, 11], giro: -146, solta: false },
-    golpe: [
+    golpes: [[
       desenho(0.05, -136, [1, -26], [4, -24], [-2, -13], [-2.5, -24], [8, -7], 0.2),
       desenho(0.1, -142, [-5, -34], [-1, -33], [-1, -16.5], [-4, -27.5], [8, -7], 0.3),
       desenho(0.16, -148, [-7, -35], [-3, -34], [-1, -17], [-5, -28], [8, -7], 0.3),
@@ -86,8 +106,18 @@ export const PEGADA: Record<Jeito, Pegada> = {
       desenho(0.4, 13, [17, -11], [12, -13], [4.5, -11], [12, -19], [16, -11], 0.6),
       desenho(0.45, -40, [12, -19], [10, -17], [2, -13], [5, -23], [11, -8], 0.4),
       desenho(0.5, -110, [6, -20], [8, -18], [0, -14.5], [0.5, -25], [8, -7], 0.3),
-    ],
+    ], [
+      // Arrasta a lâmina por trás, no chão, e a traz numa volta inteira por cima.
+      desenho(0.05, 170, [-6, -13], [-2, -13], [-1, -12], [4, -21.5], [10, -8], 0.3),
+      desenho(0.13, 162, [-9, -11], [-5, -11], [-2, -11], [3, -20], [11, -9], 0.3),
+      desenho(0.165, -150, [-6, -31], [-2, -31], [0, -15.5], [-1, -26.5], [10, -9], 0.8),
+      desenho(0.195, -62, [9, -34], [8, -31], [3, -16], [7, -26], [12, -10], 1),
+      desenho(0.24, 14, [19, -10], [14, -12], [6, -10], [14, -17], [17, -12], 1),
+      desenho(0.4, 11, [18, -11], [13, -13], [5.5, -11], [13, -18.5], [17, -12], 0.6),
+      desenho(0.45, -40, [12, -19], [10, -17], [2, -13], [5, -23], [11, -8], 0.4),
+      desenho(0.5, -110, [6, -20], [8, -18], [0, -14.5], [0.5, -25], [8, -7], 0.3),
+    ]],
   },
 };
 
-export const duracaoDoGolpe = (jeito: Jeito): number => PEGADA[jeito].golpe.at(-1)!.ate;
+export const duracaoDoGolpe = (jeito: Jeito): number => PEGADA[jeito].golpes[0].at(-1)!.ate;

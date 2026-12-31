@@ -224,6 +224,22 @@ function maisPerto(mundo: Mundo, alcance: number): Inimigo | undefined {
   return alvo;
 }
 
+/** Segundos do fim do golpe, depois que a lâmina chega. */
+const DEPOIS_DA_BATIDA = 0.2;
+
+/** O inimigo para quem Ren deve olhar mesmo correndo para outro lado: senão a espada cortaria o vazio. */
+export function encarado(mundo: Mundo, dt: number): Inimigo | null {
+  const { heroi, luta } = mundo;
+  if (!luta.mira) return null;
+  luta.mira.resta -= dt;
+  const { alvo, resta } = luta.mira;
+  const [{ arma }] = heroi.espacos;
+  // Enquanto o alvo está vivo e ao alcance vem outro golpe logo: virar no meio faria Ren piscar de um lado para o outro.
+  if (resta > 0 || (arma && alvo.estado !== 'morto' && distancia(heroi, alvo) <= ARMAS[arma].alcance)) return alvo;
+  luta.mira = null;
+  return null;
+}
+
 function golpear(mundo: Mundo, indice: number, alvo: Inimigo, eventos: Evento[]): void {
   const { heroi } = mundo;
   const espaco = heroi.espacos[indice];
@@ -235,8 +251,11 @@ function golpear(mundo: Mundo, indice: number, alvo: Inimigo, eventos: Evento[])
     const { maximo, duracao } = EFEITO_HABILIDADE.ritmo;
     espaco.ritmo = { vezes: Math.min(maximo, espaco.ritmo.vezes + 1), resta: duracao };
   }
-  if (indice === 0 && alvo.x !== heroi.x) heroi.lado = alvo.x > heroi.x ? 1 : -1;
   const batida = batidaDe(heroi, indice);
+  if (indice === 0) {
+    if (alvo.x !== heroi.x) heroi.lado = alvo.x > heroi.x ? 1 : -1;
+    mundo.luta.mira = { alvo, resta: batida + DEPOIS_DA_BATIDA };
+  }
   mundo.luta.golpes.push({ arma: idArma, alvo, falta: batida });
   eventos.push({ tipo: 'ataque', espaco: indice, arma: idArma, x: heroi.x, y: heroi.y, angulo: angulo(heroi, alvo), alvo, batida });
 }

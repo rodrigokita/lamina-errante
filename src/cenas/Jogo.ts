@@ -4,6 +4,7 @@ import { ALTURA_BOSQUE } from '../arte/cenario';
 import { QUADROS_DA_MARCA, VISUAL } from '../arte/espadas';
 import { movimentosDe, vestirHeroi } from '../arte/personagens';
 import { esquecer } from '../ui/imagens';
+import { QUADROS_DO_IMPACTO, type ForcaDoImpacto } from '../arte/icones';
 import { desenharSala, faltaDesenhar } from '../arte/preparar';
 import { andarDaTorre, TORRE } from '../dados/arenas';
 import { ARMAS, type IdArma } from '../dados/armas';
@@ -15,7 +16,7 @@ import { INIMIGOS, RAIO_PANCADA, type IdInimigo } from '../dados/inimigos';
 import { FALAS, FALAS_DA_SALA, TEXTOS } from '../dados/textos';
 import { ArmaFlutuante, fileira } from '../entidades/ArmaFlutuante';
 import { Heroi } from '../entidades/Heroi';
-import { Inimigo } from '../entidades/Inimigo';
+import { BRANCO_AO_MORRER, DURACAO_SUMIR, Inimigo } from '../entidades/Inimigo';
 import { Pessoa } from '../entidades/Pessoa';
 import { entrarNaCacada, entrarNaTorre } from '../sistemas/arena';
 import { limitar, type Ponto } from '../sistemas/espaco';
@@ -48,6 +49,11 @@ const MUSICA = { 1: 'vale', 2: 'campos', 3: 'passo', 4: 'bambuzal', 5: 'termas',
 const NO_VENTO: Record<IdRegiao, string> = { 1: 'petala', 2: 'semente', 3: 'fagulha', 4: 'folhaDeBambu', 5: 'brasinha', 6: 'vagalume', 7: 'petala', 8: 'cinza' };
 /** Quanto dura a marca do golpe no inimigo, em milésimos. */
 const DURACAO_DA_MARCA = 190;
+/** Milésimos entre um clarão leve e outro. */
+const ESPACO_DOS_IMPACTOS = 110;
+/** Pixels que o inimigo comum é jogado para trás no desenho ao apanhar. */
+const TRANCO = 3;
+const PEDACOS = 16;
 /** Segundos sem inimigo por perto até as flutuantes voltarem para as costas. */
 const VOLTA_DAS_FLUTUANTES = 0.2;
 /** O que sobe do chão ou cai do céu no golpe de longe de cada chefe. Quem não está aqui usa o raio. */
@@ -91,6 +97,8 @@ export class Jogo extends Phaser.Scene {
   private papel!: Phaser.GameObjects.Container;
   private petalas!: Petalas;
   private poeira = 0;
+  private ultimoImpacto = 0;
+  private readonly cores = new Map<string, number[]>();
   private lento = 0;
   private proximoSalvar = SALVAR_A_CADA;
   private podeSalvar = true;
@@ -496,8 +504,7 @@ export class Jogo extends Phaser.Scene {
       case 'ataque':
         tocar(ARMAS[evento.arma].tipo);
         if (evento.espaco === 0) {
-          this.heroi.atacar();
-          this.mostrarGolpe(evento);
+          this.mostrarGolpe(evento, this.heroi.atacar());
         } else {
           this.flutuantes[evento.espaco]?.atacar(this.mundo.heroi, evento.alvo);
           const { forma } = ARMAS[evento.arma];
@@ -506,17 +513,27 @@ export class Jogo extends Phaser.Scene {
           }
         }
         break;
-      case 'golpe':
-        this.inimigos[evento.inimigo].piscar();
+      case 'golpe': {
+        const { vida, especie } = inimigosAqui(this.mundo)[evento.inimigo];
+        const firme = ['chefe', 'planta'].includes(INIMIGOS[especie].comportamento);
+        this.inimigos[evento.inimigo].piscar(firme ? 0 : TRANCO * Math.sign(evento.x - this.mundo.heroi.x));
         this.marcar(evento.arma, evento.x, evento.y - 18, evento.critico);
+        // A batida que mata tem o próprio clarão.
+        if (vida > 0) this.mostrarImpacto(evento.x, evento.y - 18, evento.critico ? 'forte' : 'leve');
         if (evento.critico) this.soltarFaiscas(evento.x, evento.y - 18, 4);
         if (evento.critico) tocar('critico');
         break;
-      case 'morte':
+      }
+      case 'morte': {
+        const { comportamento, altura } = INIMIGOS[inimigosAqui(this.mundo)[evento.inimigo].especie];
+        this.mostrarImpacto(evento.x, evento.y - 18, 'final');
+        // O chefe tem a própria cena de queda.
+        if (comportamento !== 'chefe') this.soltarPedacos(this.inimigos[evento.inimigo].desenho, altura, evento.x, evento.y);
         this.soltarLuzes(evento.x, evento.y - 18, evento.premio ? 0xffffff : 0xffcf5c);
         this.time.delayedCall(380, () => tocar(evento.arma || evento.peca ? 'copia' : 'absorver'));
         if (evento.arma || evento.peca) this.salvar();
         break;
+      }
       case 'chefeVencido':
         this.lento = LENTO.duracao;
         this.comecarSilhueta();
@@ -675,13 +692,14 @@ export class Jogo extends Phaser.Scene {
     });
   }
 
-  private mostrarGolpe({ arma, x, y, angulo, alvo, batida }: Extract<Evento, { tipo: 'ataque' }>): void {
+  private mostrarGolpe({ arma, x, y, angulo, alvo, batida }: Extract<Evento, { tipo: 'ataque' }>, qual: 0 | 1): void {
     const { forma, alcance } = ARMAS[arma];
     const { rastro } = VISUAL[arma];
     if (forma.jeito === 'arco') {
       // Corte deitado, na altura da cintura: a meia-lua fica achatada e só acompanha de leve a altura do alvo.
       const lado = Math.cos(angulo) < 0 ? Math.PI : 0;
-      const direcao = lado + Math.sin(angulo) * (lado ? -0.35 : 0.35);
+      // O segundo golpe desce na diagonal.
+      const direcao = lado + (Math.sin(angulo) * 0.35 + qual * 0.4) * (lado ? -1 : 1);
       this.arcos.push(this.mostrarArco(x, y - 18, direcao, rastro, batida).setScale(1.1, 0.42));
     }
     if (forma.jeito === 'linha') this.mostrarRisco(x, y - 16, Math.atan2(Math.sin(angulo) * 0.67, Math.cos(angulo)), alcance, rastro, batida);
@@ -737,6 +755,69 @@ export class Jogo extends Phaser.Scene {
       .setAlpha(0.45)
       .setVisible(false);
     this.tweens.add({ targets: risco, alpha: 0, scaleY: 0.2, delay: Math.max(0, batida * 1000 - 20), duration: 120, onStart: () => risco.setVisible(true), onComplete: () => risco.destroy() });
+  }
+
+  /** Clarão curto e anel fino no lugar da batida. Com muitas lâminas ao mesmo tempo, as leves não se amontoam. */
+  private mostrarImpacto(x: number, y: number, forca: ForcaDoImpacto): void {
+    const agora = this.time.now;
+    if (forca === 'leve' && agora - this.ultimoImpacto < ESPACO_DOS_IMPACTOS) return;
+    this.ultimoImpacto = agora;
+    const impacto = this.add.image(Math.round(x), Math.round(y), `impacto_${forca}_0`).setDepth(898).setAlpha(forca === 'leve' ? 0.75 : 0.9);
+    this.tweens.addCounter({
+      from: 0,
+      to: QUADROS_DO_IMPACTO,
+      duration: forca === 'leve' ? 120 : 160,
+      onUpdate: (tween) => impacto.setTexture(`impacto_${forca}_${Math.min(QUADROS_DO_IMPACTO - 1, Math.floor(tween.getValue() ?? 0))}`),
+      onComplete: () => impacto.destroy(),
+    });
+  }
+
+  /** O corpo vira pedacinhos: cada um se solta quando o recorte chega na altura dele, voa para fora e apaga. */
+  private soltarPedacos(desenho: string, altura: number, x: number, y: number): void {
+    const cores = this.coresDe(desenho);
+    for (let i = 0; i < PEDACOS; i++) {
+      const parte = i / (PEDACOS - 1);
+      const lado = i % 2 ? 1 : -1;
+      const deX = x + lado * (2 + Math.random() * 6);
+      const deY = y - altura * (1 - parte);
+      const pedaco = this.add
+        .image(deX, deY, 'faisca')
+        .setDepth(897)
+        .setTint(i % 3 ? cores[i % cores.length] : 0xffffff)
+        .setScale(i % 3 === 1 ? 1.5 : 1)
+        .setVisible(false);
+      this.tweens.add({
+        targets: pedaco,
+        x: deX + lado * (8 + Math.random() * 16),
+        y: deY - 12 + Math.random() * 16,
+        delay: (BRANCO_AO_MORRER + (DURACAO_SUMIR - BRANCO_AO_MORRER) * parte) * 1000 - 20,
+        duration: 340,
+        ease: 'Cubic.out',
+        onStart: () => pedaco.setVisible(true),
+        onUpdate: (tween) => pedaco.setAlpha(Math.min(1, (1 - tween.progress) * 2.5)),
+        onComplete: () => pedaco.destroy(),
+      });
+    }
+  }
+
+  /** Algumas cores tiradas do próprio desenho, para os pedacinhos combinarem com quem caiu. */
+  private coresDe(desenho: string): number[] {
+    const prontas = this.cores.get(desenho);
+    if (prontas) return prontas;
+    const { width, height } = this.textures.getFrame(desenho);
+    const cores: number[] = [];
+    const apagadas: number[] = [];
+    for (let n = 1; n < 60 && cores.length < 6; n++) {
+      const cor = this.textures.getPixel(Math.floor(width * (0.3 + ((n * 0.37) % 0.4))), Math.floor(height * (0.2 + ((n * 0.61) % 0.7))), desenho);
+      if (!cor || cor.alpha < 200) continue;
+      // Contorno escuro e tom de terra sumiriam no chão.
+      if (cor.s > 0.45 && cor.v > 0.6) cores.push(cor.color);
+      else if (cor.v > 0.6) apagadas.push(cor.color);
+    }
+    if (cores.length < 2) cores.push(...apagadas.slice(0, 4));
+    if (!cores.length) cores.push(0xffffff);
+    this.cores.set(desenho, cores);
+    return cores;
   }
 
   private soltarFaiscas(x: number, y: number, quantas: number): void {

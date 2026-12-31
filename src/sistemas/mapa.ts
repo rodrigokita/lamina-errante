@@ -69,6 +69,7 @@ export function entrarNaSala(mundo: Mundo, sala: IdSala, sorte: Sorte, eventos: 
   if (!ARENAS.includes(sala)) sairDaArena(mundo, eventos);
   mundo.sala = sala;
   mundo.luta.golpes = [];
+  mundo.luta.mira = null;
   mundo.naPortaTrancada = false;
   mundo.pertoDe = null;
   // Lobo vencido não volta: sai da lista enquanto ninguém está olhando.
@@ -115,6 +116,8 @@ export function viajar(mundo: Mundo, sala: IdSala, sorte: Sorte, eventos: Evento
 export interface Bandeira extends Ponto {
   /** Segundos até o primeiro do grupo voltar. */
   falta: number;
+  /** Segundos desde que o último do grupo caiu. */
+  desde: number;
 }
 
 /** Uma bandeira por grupo em que todos caíram. Plantas não contam. */
@@ -132,5 +135,6 @@ export function bandeiras(mundo: Mundo, sala: IdSala): Bandeira[] {
       x: g.reduce((s, i) => s + i.casa.x, 0) / g.length,
       y: g.reduce((s, i) => s + i.casa.y, 0) / g.length,
       falta: Math.max(0, Math.min(...g.map((i) => i.voltaEm)) - mundo.agora),
+      desde: mundo.agora - Math.max(...g.map((i) => i.voltaEm - INIMIGOS[i.especie].retorno)),
     }));
 }

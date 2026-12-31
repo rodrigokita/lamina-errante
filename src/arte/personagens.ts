@@ -89,7 +89,7 @@ const HALO = { comum: [0, 0], incomum: [0.35, 1], raro: [0.6, 1], epico: [0.75, 
 
 /** Chão percorrido a cada desenho da corrida; menor que isso, o pé escorrega. */
 export function chaoPorQuadro(quem: string): number {
-  if (ehLobo(quem as IdInimigo)) return quem === 'loboAlfa' ? 7 : 5;
+  if (ehLobo(quem as IdInimigo)) return quem === 'loboAlfa' ? 8.2 : 6.4;
   const { folego, tamanho = 1 } = figurinoDe(quem);
   return CHAO_POR_DESENHO * folego * tamanho;
 }

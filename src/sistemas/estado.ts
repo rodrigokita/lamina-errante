@@ -145,9 +145,11 @@ export interface Luta {
   espera: number;
   /** Lâminas a caminho do inimigo. */
   golpes: { arma: IdArma; alvo: Inimigo; falta: number }[];
+  /** Quem a espada da mão golpeou por último, e por quanto tempo ele ainda manda no lado para onde Ren olha. */
+  mira: { alvo: Inimigo; resta: number } | null;
 }
 
-export const semLuta = (): Luta => ({ aberta: false, vazia: 0, espera: 0, golpes: [] });
+export const semLuta = (): Luta => ({ aberta: false, vazia: 0, espera: 0, golpes: [], mira: null });
 
 export interface Mundo {
   salas: Record<IdSala, DadosSala>;

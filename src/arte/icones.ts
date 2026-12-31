@@ -122,6 +122,7 @@ export function criarEfeitos(cena: Phaser.Scene): void {
     p(2, 9, 3, 3, '#ffe45c');
   }, true);
   criar(cena, 'faisca', 2, 2, (p) => p(0, 0, 2, 2, '#ffffff'));
+  criarImpactos(cena);
 
   // Vento das flutuantes: o disco de quando giram e o anel da espada larga antes de cair.
   for (const [nome, vazio] of [['disco', 0], ['anel', 27]] as const) {
@@ -148,6 +149,44 @@ export function criarEfeitos(cena: Phaser.Scene): void {
       }
     }
   });
+}
+
+/** Raio do anel de cada batida: comum, crítica e a que mata. */
+const IMPACTOS = { leve: 11, forte: 17, final: 23 } as const;
+export type ForcaDoImpacto = keyof typeof IMPACTOS;
+export const QUADROS_DO_IMPACTO = 5;
+
+/** Clarão cheio por um instante, depois só um anel que abre e se quebra, com risquinhos para fora. */
+function criarImpactos(cena: Phaser.Scene): void {
+  const TEMPOS = [
+    { clarao: 0.42, anel: 0.5, grosso: 1.6, risco: [0.6, 0.85], falha: 0 },
+    { clarao: 0.24, anel: 0.72, grosso: 1.5, risco: [0.82, 1.1], falha: 0 },
+    { clarao: 0, anel: 0.86, grosso: 1, risco: [1, 1.25], falha: 0 },
+    { clarao: 0, anel: 0.95, grosso: 1, risco: [1.15, 1.32], falha: 0.35 },
+    { clarao: 0, anel: 1, grosso: 1, risco: [1.3, 1.38], falha: 0.7 },
+  ];
+  for (const [forca, raio] of Object.entries(IMPACTOS)) {
+    const meio = Math.ceil(raio * 1.4);
+    TEMPOS.forEach(({ clarao, anel, grosso, risco, falha }, i) => {
+      criar(cena, `impacto_${forca}_${i}`, meio * 2 + 1, meio * 2 + 1, (p) => {
+        for (let y = -meio; y <= meio; y++) {
+          for (let x = -meio; x <= meio; x++) {
+            const longe = Math.hypot(x, y);
+            const volta = (Math.atan2(y, x) / Math.PI + 1) * 4;
+            const noAnel = Math.abs(longe - raio * anel) <= grosso / 2 && volta % 1 >= falha;
+            if (longe <= raio * clarao) p(x + meio, y + meio, 1, 1, longe > raio * clarao - 1.2 ? '#fff0c0' : '#ffffff');
+            else if (noAnel) p(x + meio, y + meio, 1, 1, '#ffffff');
+          }
+        }
+        for (let k = 0; k < 8; k++) {
+          const a = ((k + 0.4) / 8) * Math.PI * 2;
+          for (let r = raio * risco[0]; r <= raio * risco[1]; r += 0.7) {
+            p(Math.round(meio + Math.cos(a) * r), Math.round(meio + Math.sin(a) * r), 1, 1, '#fff0c0');
+          }
+        }
+      });
+    });
+  }
 }
 
 export function criarIcones(cena: Phaser.Scene): void {
