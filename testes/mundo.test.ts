@@ -10,7 +10,6 @@ import { criarInimigo, criarMundo, espacoCom, inimigosAqui } from '../src/sistem
 import { bandeiras, entrarNaSala, estadoDoBau, naPassagem } from '../src/sistemas/mapa';
 import { atualizar } from '../src/sistemas/mundo';
 import { guardar, restaurar } from '../src/sistemas/salvar';
-import { caberNaTela, LUGAR_PADRAO } from '../src/ui/controle';
 import { mundoCom, PARADO, PASSO, rodar, semCritico, UM_GOLPE } from './apoio';
 
 const { x, y } = SANTUARIO;
@@ -30,10 +29,17 @@ describe('absorção', () => {
     expect(sortearPremio(REGIAO_1, 1, 0.95)).toEqual({ atributo: 'defesa', tipo: 'corte', valor: 0.5 });
   });
 
-  it('a planta dá um quinto do que dá um espadachim', () => {
+  it('a planta às vezes dá 1 de dano e no resto das vezes dá um pouco de vida: nunca uma fração de dano', () => {
     const mundo = mundoCom([{ especie: 'planta', x: x + 20, y }]);
     expect(rodar(mundo, UM_GOLPE).map((e) => e.tipo)).toEqual(['ataque', 'golpe', 'morte']);
-    expect(mundo.heroi.atributos.dano.corte).toBeCloseTo(0.2);
+    expect(mundo.heroi.atributos).toMatchObject({ vida: 102, dano: { corte: 0 } });
+    expect(sortearPremio(REGIAO_1, 0.2, 0.05)).toEqual({ atributo: 'dano', tipo: 'corte', valor: 1 });
+    let soma = 0;
+    for (let s = 0; s < 1; s += 0.001) {
+      const p = sortearPremio(REGIAO_1, 0.2, s);
+      if (p.atributo === 'dano') soma += p.valor;
+    }
+    expect(soma / 1000).toBeCloseTo(0.1);
   });
 });
 
@@ -310,17 +316,5 @@ describe('para onde Ren olha', () => {
     }
     rodar(mundo, 0.1, { x: -0.5, y: -0.87 });
     expect(mundo.heroi.lado).toBe(-1);
-  });
-});
-
-describe('lugar do controle', () => {
-  it('o círculo cabe na tela, longe dos espaços de arma e dos painéis', () => {
-    for (const [largura, altura] of [[320, 534], [440, 760], [440, 922]]) {
-      expect(caberNaTela(LUGAR_PADRAO, largura, altura)).toEqual(LUGAR_PADRAO);
-      const canto = caberNaTela({ x: 2, base: -50 }, largura, altura);
-      expect(canto.x * largura).toBeCloseTo(largura - 58);
-      expect(canto.base).toBe(130);
-      expect(caberNaTela({ x: 0, base: 5000 }, largura, altura).base).toBeLessThan(altura - 170);
-    }
   });
 });

@@ -7,6 +7,7 @@ import { atualizarArena, entrarNaTorre, premioDaCacada, topoTrancado } from '../
 import { criarMundo, type Evento, type Mundo } from '../src/sistemas/estado';
 import { entrarNaSala } from '../src/sistemas/mapa';
 import { objetivos, ondeEstaMaterial, temMaterial, temNovidade } from '../src/sistemas/missoes';
+import { converterForca } from '../src/sistemas/escala';
 import { conferir, deCodigo, guardar, paraCodigo, restaurar } from '../src/sistemas/salvar';
 import { criarTeste, PONTOS_DE_TESTE } from '../src/sistemas/teste';
 import { rodar, semCritico } from './apoio';
@@ -127,7 +128,7 @@ describe('Forja', () => {
     mundo.forja.estado = 'feita';
     expect(premioDaCacada(mundo, 0, 4).arma).toBe('espadaLargaEpica');
     mundo.torre.andar = TORRE.andares;
-    expect(premioDaCacada(mundo, 0, 4)).toEqual({ arma: 'espadaRetaMitica', copias: 2 });
+    expect(premioDaCacada(mundo, 0, 6)).toEqual({ arma: 'espadaRetaMitica', copias: 2 });
   });
 });
 
@@ -137,7 +138,7 @@ describe('progresso antigo', () => {
     mundo.torre.andar = TORRE.andares;
     const { sombras: _, forja: _f, ...resto } = guardar(mundo, true);
     const novo = conferir({ ...resto, versao: 4 })!;
-    expect(novo.atributos.vida).toBe(mundo.heroi.atributos.vida + 1400);
+    expect(novo.atributos.vida).toBe(converterForca(mundo.heroi.atributos).vida + 500);
     expect(novo.sombras.estado).toBe('nova');
     expect(conferir(novo)!.atributos).toEqual(novo.atributos);
     const volta = restaurar(novo, 1010, semCritico);

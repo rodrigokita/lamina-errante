@@ -131,11 +131,11 @@ describe('Livro das Técnicas', () => {
     expect(falar(mundo, '1-3')).toBe('livroAberto');
   });
 
-  it('cobra 20, 32, 51... e para no fim do caminho', () => {
-    expect([0, 1, 2].map(custoDaTecnica)).toEqual([20, 32, 51]);
+  it('cobra 30, 54, 97... e para no fim do caminho', () => {
+    expect([0, 1, 2].map(custoDaTecnica)).toEqual([30, 54, 97]);
     const mundo = criarMundo(1000, semCritico);
     mundo.livro = 'restaurado';
-    mundo.tinta = 20;
+    mundo.tinta = 30;
     expect(aprender(mundo, 'sangue')).toBe(true);
     expect(mundo.tinta).toBe(0);
     expect(vidaMaxima(mundo.heroi)).toBeCloseTo(mundo.heroi.atributos.vida * 1.1);
@@ -176,14 +176,14 @@ describe('elmos', () => {
     mundo.heroi.vida = mundo.heroi.atributos.vida = 1e9;
     Object.assign(mundo.heroi, { x: tecela.x - 25, y: tecela.y });
     rodar(mundo, 0.2);
-    expect(mundo.heroi.pecas).toEqual({ elmoLua: 3, elmoSeda: 1 });
+    expect(mundo.heroi.pecas).toEqual({ elmoLua: 3, chapeuPalha: 1 });
     // Aqui os inimigos usam impacto.
     expect(mundo.heroi.cabeca).toBe('elmoLua');
-    expect(defesaDoHeroi(mundo.heroi, 'impacto')).toBe(3 * 160);
+    expect(defesaDoHeroi(mundo.heroi, 'impacto')).toBe(3 * 350);
     expect(defesaDoHeroi(mundo.heroi, 'corte')).toBe(0);
     mundo.sala = '1-1';
     expect(melhorCombinacao(mundo)).toBe(true);
-    expect(mundo.heroi.cabeca).toBe('elmoSeda');
+    expect(mundo.heroi.cabeca).toBe('chapeuPalha');
   });
 });
 

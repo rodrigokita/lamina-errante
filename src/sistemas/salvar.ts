@@ -9,13 +9,14 @@ import { CAMINHOS, type IdCaminho } from '../dados/livro';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
 import type { Atributos, PorTipo } from '../dados/tipos';
 import { absorver } from './absorcao';
+import { converterForca } from './escala';
 import { vidaMaxima } from './livro';
 import { porLobo } from './missoes';
 import { criarMundo, espacoCom, prenderNoChao, salaAtual, type Mundo, type Rastro, type Sorte } from './estado';
 
 /** A versão 1 não tinha estrelas nem espaços presos; a 2, missões, livro e elmos; a 3, Torre, Caçada e couraças;
- * a 4, a segunda caçada de Kiba e a forja; a 5, os baús; a 6, metas da Caçada, que contava pontos e passou a contar etapas. */
-export const VERSAO = 7;
+ * a 4, a segunda caçada de Kiba e a forja; a 5, os baús; a 6, metas da Caçada, que contava pontos e passou a contar etapas; até a 7 os números cresciam muito mais depressa. */
+export const VERSAO = 8;
 const PREFIXO = 'LAMINA';
 
 export interface Salvamento {
@@ -202,6 +203,7 @@ export function conferir(bruto: unknown): Salvamento | null {
     }
   }
 
+  if ((bruto.versao as number) < 8) atributos = converterForca(atributos);
   const lobos = lerRastro(bruto.lobos, 'lobos');
   // Antes da versão 5 os lobos não davam prêmio por etapa: quem já caçou recebe agora.
   if ((bruto.versao as number) < 5) {

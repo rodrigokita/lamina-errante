@@ -15,7 +15,8 @@ const RUBRO = { quem: '???', retrato: 'retrato_rubro' };
 
 export const TEXTOS = {
   heroi: 'Ren',
-  ajudaInicial: 'Arraste o círculo para andar.\nA espada ataca sozinha.',
+  automatico: 'Ren caça sozinho nesta sala. Chefe é com você.',
+  ajudaInicial: 'Toque e arraste para andar.\nA espada ataca sozinha.',
   caiu: 'Caiu',
   caminhoFechado: 'O caminho está fechado.',
   resistiu: 'Número vermelho: ele resiste a esse tipo. Troque a arma!',
@@ -46,7 +47,7 @@ export const VITORIA: Partial<Record<IdInimigo, { nome: string; texto: string }>
   brejeiro: { nome: 'do Lanceiro', texto: 'A Espada Larga cai em cima do alvo e pega quem estiver junto. A passagem para o Passo do Trovão abriu. E agora, tocando no mapa, você viaja entre santuários.' },
   guardiao: { nome: 'do Guardião', texto: 'A Garra da Tempestade é rara: cada cópia vale muito. A passagem para o Bambuzal da Lua abriu.' },
   tecela: { nome: 'da Tecelã', texto: 'O elmo soma defesa contra corte. A passagem para as Termas de Brasa abriu.' },
-  ogro: { nome: 'do Ogro', texto: 'A Barbatana Negra é épica: já vem com uma habilidade aberta. A couraça protege de perfuração, o golpe da próxima região. A passagem para o Mangue dos Lampiões abriu.' },
+  ogro: { nome: 'do Ogro', texto: 'A Barbatana Negra é épica: já vem com uma habilidade aberta. O colete protege de perfuração, o golpe da próxima região. A passagem para o Mangue dos Lampiões abriu.' },
   barqueiro: { nome: 'do Barqueiro', texto: 'Os seis chefes caíram. Procure o Corujão na sala 1-3: a Torre abriu.' },
   rubro: { nome: 'de Rubro', texto: 'Você venceu o homem que derrubou Ren. O topo da Torre é seu.' },
 };

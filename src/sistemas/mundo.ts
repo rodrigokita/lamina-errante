@@ -12,9 +12,11 @@ import { atualizarInimigos } from './inimigos';
 import { bonus, vidaMaxima } from './livro';
 import { entrarNaSala, verBau, verPassagens } from './mapa';
 import { verLampioes, verPessoas } from './missoes';
+import { rumoSozinho } from './piloto';
 
-/** `direcao` tem tamanho de 0 a 1. */
-export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte): Evento[] {
+/** `dedo` é a direção pedida, com tamanho de 0 a 1. Nulo: ninguém está no controle, e Ren caça sozinho sem trocar de sala nem puxar conversa. */
+export function atualizar(mundo: Mundo, dedo: Ponto | null, dt: number, sorte: Sorte): Evento[] {
+  const direcao = dedo ?? rumoSozinho(mundo);
   const eventos: Evento[] = [];
   const { heroi } = mundo;
   mundo.agora += dt;
@@ -31,8 +33,10 @@ export function atualizar(mundo: Mundo, direcao: Ponto, dt: number, sorte: Sorte
     regenerar(mundo, dt);
     atacarComHeroi(mundo, dt, sorte, eventos);
     verBau(mundo, eventos);
-    verPassagens(mundo, direcao, sorte, eventos);
-    verPessoas(mundo, sorte, eventos);
+    if (dedo) {
+      verPassagens(mundo, direcao, sorte, eventos);
+      verPessoas(mundo, sorte, eventos);
+    }
     verLampioes(mundo, eventos);
   }
   atualizarInimigos(mundo, dt * (mundo.arena?.noite?.pressa ?? 1), sorte, eventos);

@@ -2,13 +2,13 @@ import type { TipoDano } from './tipos';
 
 export type Raridade = 'comum' | 'incomum' | 'raro' | 'epico' | 'lendario' | 'mitico';
 
-/** `copias` é quanto precisa juntar para evoluir. O plano pedia o dobro: levaria horas até ver a primeira estrela. */
+/** `copias` é quanto precisa juntar para evoluir. A primeira estrela sai lá pela metade de uma região. */
 export const RARIDADES: Record<Raridade, { nome: string; cor: string; brilho: string; copias: number }> = {
   comum: { nome: 'Comum', cor: '#8d8a94', brilho: '#d0ced8', copias: 30 },
-  incomum: { nome: 'Incomum', cor: '#4f9e58', brilho: '#8cf09a', copias: 25 },
-  raro: { nome: 'Raro', cor: '#3f78c9', brilho: '#7ab8ff', copias: 20 },
-  epico: { nome: 'Épico', cor: '#8a4fc4', brilho: '#d08cff', copias: 15 },
-  lendario: { nome: 'Lendário', cor: '#d19a2e', brilho: '#ffd24a', copias: 10 },
+  incomum: { nome: 'Incomum', cor: '#4f9e58', brilho: '#8cf09a', copias: 35 },
+  raro: { nome: 'Raro', cor: '#3f78c9', brilho: '#7ab8ff', copias: 40 },
+  epico: { nome: 'Épico', cor: '#8a4fc4', brilho: '#d08cff', copias: 40 },
+  lendario: { nome: 'Lendário', cor: '#d19a2e', brilho: '#ffd24a', copias: 20 },
   mitico: { nome: 'Mítico', cor: '#c23a3a', brilho: '#ff6a5a', copias: 5 },
 };
 
@@ -16,7 +16,7 @@ export const RARIDADES: Record<Raridade, { nome: string; cor: string; brilho: st
  * A estrela gasta só metade das cópias pedidas. No plano gastava quase todas,
  * e a arma saía muito mais fraca do que entrou.
  */
-export const EVOLUCAO = { maximo: 5, multiplicador: 2.5, parteGasta: 0.5 };
+export const EVOLUCAO = { maximo: 5, multiplicador: 2.2, parteGasta: 0.5 };
 
 export type IdHabilidade = 'sede' | 'ritmo' | 'tremor' | 'olhoClinico' | 'eco';
 
@@ -113,19 +113,18 @@ export const ARMAS: Record<IdArma, DadosArma> = {
   espadaLargaIncomum: { ...LARGA, nome: 'Espada Larga', raridade: 'incomum', danoPorCopia: 72, habilidade: 'tremor' },
   laminaCurvaRara: { ...CURVA, nome: 'Garra da Tempestade', recarga: 0.48, raridade: 'raro', danoPorCopia: 130, habilidade: 'ritmo' },
   espadaRetaRara: { ...RETA, nome: 'Agulha da Lua', recarga: 0.67, raridade: 'raro', danoPorCopia: 170, habilidade: 'olhoClinico' },
-  // O plano dava 450 ao Épico: na Região 5 isso sumia perto da força absorvida.
-  laminaCurvaEpica: { ...CURVA, nome: 'Barbatana Negra', recarga: 0.55, raridade: 'epico', danoPorCopia: 9000, habilidade: 'sede', segunda: 'olhoClinico' },
-  espadaRetaEpica: { ...RETA, nome: 'Atiçador', recarga: 0.76, raridade: 'epico', danoPorCopia: 11_700, habilidade: 'eco', segunda: 'ritmo' },
-  espadaLargaEpica: { ...LARGA, nome: 'Remo do Silêncio', recarga: 0.88, raridade: 'epico', danoPorCopia: 16_200, habilidade: 'tremor', segunda: 'eco' },
-  laminaCurvaLendaria: { ...CURVA, nome: 'Maré Dourada', recarga: 0.5, raridade: 'lendario', danoPorCopia: 80_000, habilidade: 'ritmo', segunda: 'sede' },
-  espadaRetaLendaria: { ...RETA, nome: 'Fio do Amanhecer', recarga: 0.63, raridade: 'lendario', danoPorCopia: 104_000, habilidade: 'olhoClinico', segunda: 'eco' },
-  espadaLargaLendaria: { ...LARGA, nome: 'Queda do Sino', recarga: 1.05, raridade: 'lendario', danoPorCopia: 160_000, habilidade: 'tremor', segunda: 'ritmo' },
-  laminaCurvaMitica: { ...CURVA, nome: 'Lâmina de Rubro', recarga: 0.46, raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'sede', segunda: 'ritmo' },
-  espadaRetaMitica: { ...RETA, nome: 'Alvorada', recarga: 0.68, raridade: 'mitico', danoPorCopia: 1_500_000, habilidade: 'olhoClinico', segunda: 'ritmo' },
+  laminaCurvaEpica: { ...CURVA, nome: 'Barbatana Negra', recarga: 0.55, raridade: 'epico', danoPorCopia: 380, habilidade: 'sede', segunda: 'olhoClinico' },
+  espadaRetaEpica: { ...RETA, nome: 'Atiçador', recarga: 0.76, raridade: 'epico', danoPorCopia: 420, habilidade: 'eco', segunda: 'ritmo' },
+  espadaLargaEpica: { ...LARGA, nome: 'Remo do Silêncio', recarga: 0.88, raridade: 'epico', danoPorCopia: 600, habilidade: 'tremor', segunda: 'eco' },
+  laminaCurvaLendaria: { ...CURVA, nome: 'Maré Dourada', recarga: 0.5, raridade: 'lendario', danoPorCopia: 1100, habilidade: 'ritmo', segunda: 'sede' },
+  espadaRetaLendaria: { ...RETA, nome: 'Fio do Amanhecer', recarga: 0.63, raridade: 'lendario', danoPorCopia: 1400, habilidade: 'olhoClinico', segunda: 'eco' },
+  espadaLargaLendaria: { ...LARGA, nome: 'Queda do Sino', recarga: 1.05, raridade: 'lendario', danoPorCopia: 2000, habilidade: 'tremor', segunda: 'ritmo' },
+  laminaCurvaMitica: { ...CURVA, nome: 'Lâmina de Rubro', recarga: 0.46, raridade: 'mitico', danoPorCopia: 4500, habilidade: 'sede', segunda: 'ritmo' },
+  espadaRetaMitica: { ...RETA, nome: 'Alvorada', recarga: 0.68, raridade: 'mitico', danoPorCopia: 4500, habilidade: 'olhoClinico', segunda: 'ritmo' },
   // As três da Caçada Sombria.
-  laminaCurvaLunar: { ...CURVA, nome: 'Meia-Noite', recarga: 0.52, raridade: 'mitico', danoPorCopia: 1_300_000, habilidade: 'olhoClinico', segunda: 'eco' },
-  espadaRetaLunar: { ...RETA, nome: 'Espinho Lunar', recarga: 0.61, raridade: 'mitico', danoPorCopia: 1_400_000, habilidade: 'ritmo', segunda: 'sede' },
-  espadaLargaMitica: { ...LARGA, nome: 'Lua Cheia', recarga: 0.98, raridade: 'mitico', danoPorCopia: 2_300_000, habilidade: 'tremor', segunda: 'olhoClinico' },
+  laminaCurvaLunar: { ...CURVA, nome: 'Meia-Noite', recarga: 0.52, raridade: 'mitico', danoPorCopia: 4000, habilidade: 'olhoClinico', segunda: 'eco' },
+  espadaRetaLunar: { ...RETA, nome: 'Espinho Lunar', recarga: 0.61, raridade: 'mitico', danoPorCopia: 4200, habilidade: 'ritmo', segunda: 'sede' },
+  espadaLargaMitica: { ...LARGA, nome: 'Lua Cheia', recarga: 0.98, raridade: 'mitico', danoPorCopia: 6500, habilidade: 'tremor', segunda: 'olhoClinico' },
 };
 
 /** Espaços da barra de baixo e como cada um abre. */

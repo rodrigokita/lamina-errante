@@ -2,11 +2,11 @@
 import { ARMAS, type IdArma } from '../dados/armas';
 import { ATRIBUTOS_INICIAIS } from '../dados/balanceamento';
 import { TORRE } from '../dados/arenas';
+import { MARCOS } from '../dados/marcos';
 import { MATERIAIS, RASTROS } from '../dados/missoes';
-import type { IdPeca } from '../dados/pecas';
+import { PECAS, type IdPeca } from '../dados/pecas';
 import { LAMPIOES, ORDEM_SALAS, REGIOES, SALAS, type IdRegiao, type IdSala } from '../dados/regioes';
 import type { Atributos } from '../dados/tipos';
-import { absorver } from './absorcao';
 import { melhorCombinacao } from './armas';
 import { criarMundo, espacoCom } from './estado';
 import { vidaMaxima } from './livro';
@@ -36,39 +36,29 @@ export const PONTOS_DE_TESTE: Record<string, [string, PontoDeTeste][]> = {
   Chefes: NUMEROS.map((regiao) => [`Chefe da Região ${regiao}`, { onde: 'chefe', regiao }]),
 };
 
-/** O que o robô (ferramentas/robo.ts) tem ao vencer cada região. O último é o do topo da Torre. */
-const FORCA: { vida: number; regeneracao: number; dano: [number, number, number]; defesa: [number, number, number] }[] = [
-  { vida: 850, regeneracao: 4, dano: [110, 0, 0], defesa: [7, 0, 0] },
-  { vida: 5200, regeneracao: 17, dano: [360, 450, 0], defesa: [60, 0, 0] },
-  { vida: 35_000, regeneracao: 190, dano: [2700, 450, 2600], defesa: [60, 450, 0] },
-  { vida: 230_000, regeneracao: 1300, dano: [52_000, 2700, 2600], defesa: [60, 450, 3100] },
-  { vida: 1.9e6, regeneracao: 7300, dano: [103_000, 233_000, 2600], defesa: [22_000, 450, 3100] },
-  { vida: 1.3e7, regeneracao: 39_000, dano: [1.4e6, 233_000, 547_000], defesa: [22_000, 147_000, 3100] },
-  { vida: 6.6e8, regeneracao: 3.4e6, dano: [1.2e8, 1.3e6, 3.2e6], defesa: [265_000, 8.2e6, 180_000] },
-];
 /** Aguenta mais que o normal, mas bate igual: assim o ritmo da luta é o de verdade. */
 const FOLGA = 2;
 
 /** Armas que se juntam em cada região. */
 const ARMAS_DA_REGIAO: Partial<Record<IdArma, number>>[] = [
-  { laminaCurvaComum: 20, espadaRetaComum: 1 },
-  { espadaRetaComum: 9, laminaCurvaIncomum: 4, espadaRetaIncomum: 12, espadaLargaIncomum: 1 },
-  { laminaCurvaIncomum: 6, espadaLargaIncomum: 14, laminaCurvaRara: 1 },
-  { laminaCurvaRara: 15, espadaRetaRara: 1 },
-  { espadaRetaRara: 16, espadaRetaEpica: 6, laminaCurvaEpica: 1 },
-  { laminaCurvaEpica: 10, espadaLargaEpica: 1 },
+  { laminaCurvaComum: 11, espadaRetaComum: 1 },
+  { espadaRetaComum: 8, laminaCurvaIncomum: 4, espadaRetaIncomum: 12, espadaLargaIncomum: 1 },
+  { laminaCurvaIncomum: 7, espadaLargaIncomum: 26, laminaCurvaRara: 1 },
+  { espadaRetaIncomum: 7, laminaCurvaRara: 28, espadaRetaRara: 8 },
+  { espadaRetaRara: 29, espadaRetaEpica: 9, laminaCurvaEpica: 1 },
+  { laminaCurvaEpica: 33, espadaLargaEpica: 1 },
 ];
-const PECAS_DA_REGIAO: Partial<Record<IdPeca, number>>[] = [{}, {}, {}, { elmoLua: 15, elmoSeda: 1 }, { elmoSeda: 12, couracaBrasa: 1 }, { couracaBrasa: 6, elmoMare: 11, couracaCasco: 1 }];
+const PECAS_DA_REGIAO: Partial<Record<IdPeca, number>>[] = [
+  {}, {}, {}, { chapeuPalha: 1 }, { chapeuPalha: 10, elmoSeda: 9, coleteCouro: 1 }, { coleteCouro: 14, elmoMare: 14, couracaBrasa: 14, couracaCasco: 1 },
+];
 
 function atributosDe(nivel: number): Atributos {
-  const { vida, regeneracao, dano, defesa } = FORCA[nivel];
-  const [corte, perfuracao, impacto] = dano;
-  const [dCorte, dPerfuracao, dImpacto] = defesa.map((n) => n * FOLGA);
+  const { vida, regeneracao, dano, defesa } = MARCOS[nivel];
   return {
     vida: vida * FOLGA,
     regeneracao: regeneracao * FOLGA,
-    dano: { corte, perfuracao, impacto },
-    defesa: { corte: dCorte, perfuracao: dPerfuracao, impacto: dImpacto },
+    dano: { ...dano },
+    defesa: { corte: defesa.corte * FOLGA, perfuracao: defesa.perfuracao * FOLGA, impacto: defesa.impacto * FOLGA },
   };
 }
 
@@ -120,12 +110,12 @@ export function criarTeste(ponto: PontoDeTeste, agora: number): Salvamento {
   if (vencidas >= 3) mundo.lobos = { estado: 'feita', vencidos: RASTROS.lobos.etapas.length, sala: null };
   if (vencidas >= 4) mundo.sombras = { estado: 'feita', vencidos: RASTROS.sombras.etapas.length, sala: null };
   if (vencidas >= 6) mundo.luzes = { estado: 'feita', acesos: LAMPIOES.map((_, i) => i) };
-  for (const { premio } of [...(vencidas >= 3 ? RASTROS.lobos.etapas : []), ...(vencidas >= 4 ? RASTROS.sombras.etapas : [])]) {
-    heroi.atributos = absorver(heroi.atributos, premio);
-  }
 
   const todas = ponto.onde === 'espadas';
-  if (todas) for (const id of Object.keys(ARMAS) as IdArma[]) heroi.armas[id] = Math.max(1, heroi.armas[id] ?? 0);
+  if (todas) {
+    for (const id of Object.keys(ARMAS) as IdArma[]) heroi.armas[id] ??= 1;
+    for (const id of Object.keys(PECAS) as IdPeca[]) heroi.pecas[id] ??= 1;
+  }
   const espacos = 1 + [vencidas >= 1, vencidas >= 3, vencidas >= 6, todas].filter(Boolean).length;
   heroi.espacos = Array.from({ length: espacos }, () => espacoCom(null));
 
@@ -140,7 +130,8 @@ export function criarTeste(ponto: PontoDeTeste, agora: number): Salvamento {
   }
   if (noTopo) {
     mundo.torre = { andar: TORRE.andares - 1, vista: true };
-    Object.assign(heroi.armas, { espadaLargaEpica: 12, espadaLargaLendaria: 2, espadaRetaLendaria: 2, laminaCurvaLendaria: 1 });
+    heroi.pecas.elmoLua = 1;
+    Object.assign(heroi.armas, { espadaLargaEpica: 80, espadaLargaLendaria: 2, espadaRetaLendaria: 2, laminaCurvaLendaria: 1 });
     heroi.tecnicas = { lamina: 5, sangue: 5, vento: 5 };
   }
 

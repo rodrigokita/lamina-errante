@@ -79,7 +79,8 @@ As regras em `sistemas/` devem ser funções puras, sem depender do Phaser, para
 
 ### Controle
 
-- Um dedo: controle virtual fixo, no centro baixo da tela. Tocar perto já pega, e o dedo pode ir além do círculo. Também aceitar WASD e setas.
+- Um dedo: o controle nasce onde o dedo encosta, em qualquer ponto da tela, e o centro acompanha o dedo que passa do círculo. Já foi testado fixo na tela e ficou ruim. Também aceitar WASD e setas.
+- **Automático:** o botão "Auto" faz Ren caçar sozinho na sala em que está. Descansa quando a vida baixa, evita quem não consegue vencer, não enfrenta chefe, não muda de sala e não conversa (`src/sistemas/piloto.ts`). O dedo na tela manda sempre.
 - Não existe botão de ataque. Cada arma ataca sozinha quando há inimigo no alcance.
 - O herói pode atacar andando. Andar serve para escolher a luta e sair da área vermelha dos chefes.
 
@@ -166,12 +167,12 @@ Ao lado da barra do inimigo ficam os ícones de tipo: verde se é fraco, vermelh
 
 | Raridade | Cor | Cópias para evoluir |
 |---|---|---|
-| Comum | cinza | 60 |
-| Incomum | verde | 50 |
+| Comum | cinza | 30 |
+| Incomum | verde | 35 |
 | Raro | azul | 40 |
-| Épico | roxo | 30 |
+| Épico | roxo | 40 |
 | Lendário | dourado | 20 |
-| Mítico | vermelho | 10 |
+| Mítico | vermelho | 5 |
 
 No original são 110 a 130 cópias. Reduzimos porque não vendemos nada.
 
@@ -182,9 +183,9 @@ No original são 110 a 130 cópias. Reduzimos porque não vendemos nada.
 | Comum | 10 | 13 | 18 |
 | Incomum | 40 | 52 | 72 |
 | Raro | 130 | 170 | 235 |
-| Épico | 450 | 585 | 810 |
-| Lendário | 1.600 | 2.080 | 2.880 |
-| Mítico | 6.000 | 7.800 | 10.800 |
+| Épico | 380 | 420 | 600 |
+| Lendário | 1.100 | 1.400 | 2.000 |
+| Mítico | 4.500 | 4.000 a 4.500 | 4.200 a 6.500 |
 
 No jogo as armas batem 4/3 mais rápido (0,75 s, 1,0 s e 1,35 s). Chefes e elites têm 4/3 da vida, para a luta durar o mesmo, e os comuns, 2,2 vezes: na região atual levam alguns golpes, e nas antigas caem com um.
 
@@ -192,7 +193,7 @@ O dano por segundo fica igual entre os tipos. O que muda é o jeito de bater e a
 
 ### Evolução
 
-- Juntou as cópias, aparece o botão "Evoluir": ganha 1 estrela (até 5), consome as cópias menos 1 e multiplica o dano por cópia por 2,5 [nosso].
+- Juntou as cópias, aparece o botão "Evoluir": ganha 1 estrela (até 5), consome as cópias menos 1 e multiplica o dano por cópia por 2,2 [nosso].
 - Se isso deixar a arma mais fraca naquele momento, avisar antes e mostrar o antes e depois.
 - A primeira evolução libera a segunda habilidade.
 
@@ -220,7 +221,19 @@ Os dois primeiros efeitos foram observados; os demais são nossos.
 | Arma 4 | missão da Região 6 |
 | Arma 5 | topo da Torre |
 
-Peças de defesa também têm tipo e sobem por cópia. Elmo comum: 40 de defesa por cópia. As raridades seguintes seguem a mesma proporção das armas.
+Peças de defesa também têm tipo e sobem por cópia. Elas aparecem aos poucos, como no original [observado: a primeira só na Região 5 de lá]:
+
+| Peça | Lugar | Raridade | Defende de | Por cópia | Onde |
+|---|---|---|---|---|---|
+| Chapéu de Palha | cabeça | Comum | Corte | 50 | 4-4 e 5-2 |
+| Elmo de Seda | cabeça | Incomum | Corte | 90 | 5-3 |
+| Colete de Couro | corpo | Comum | Perfuração | 60 | 5-4 e 6-2 |
+| Elmo da Maré | cabeça | Raro | Perfuração | 120 | 6-3 |
+| Couraça de Brasa | corpo | Raro | Perfuração | 120 | 6-3 |
+| Couraça de Casco | corpo | Épico | Corte | 350 | 6-4 |
+| Elmo da Lua | cabeça | Épico | Impacto | 350 | Torre |
+
+A bolsa mostra as que faltam como sombra, com o lugar onde cada uma cai.
 
 A peça vestida aparece no Ren em todos os movimentos, no retrato e na bolsa, e **substitui** o visual de origem, nunca vai por cima dele. O elmo toma o lugar da cabeça inteira (cabelo, rosto e máscara de raposa somem). A couraça troca o corpo do pescoço aos pés (somem casaco, cinto, calça e cachecol). Cada peça tem silhueta própria. O halo em volta cresce com a raridade, e do épico em diante ele pulsa. Peça nova precisa de desenho próprio em `src/arte/armaduras.ts`.
 
@@ -265,26 +278,28 @@ Onde morreu um grupo fica uma bandeira com contador.
 | O quê | Volta em |
 |---|---|
 | Plantas e inimigos comuns | 45 s |
-| Elite | 3 min |
+| Elite | 8 min |
 | Chefe já vencido | 10 min |
 
 O tempo conta com o jogo fechado. No original chega a horas; aqui nunca passa de 10 minutos.
 
 ### Números iniciais por região [nosso, ajustar com o simulador]
 
-| Região | Vida do comum | Ataque | Dano absorvido | Vida absorvida | Raridade das armas |
-|---|---|---|---|---|---|
-| 1 | 50 | 8 | 1 | 10 | Comum |
-| 2 | 350 | 55 | 6 | 60 | Comum e Incomum |
-| 3 | 2.400 | 360 | 35 | 350 | Incomum |
-| 4 | 16.000 | 2.300 | 220 | 2.200 | Raro |
-| 5 | 110.000 | 15.000 | 1.400 | 14.000 | Raro e Épico |
-| 6 | 750.000 | 97.000 | 9.000 | 90.000 | Épico |
+Números pequenos, como no original: +1 por comum no começo e 100 a 200 num chefe das últimas regiões.
+
+| Região | Vida do comum | Ataque | Dano absorvido | Vida absorvida |
+|---|---|---|---|---|
+| 1 | 50 | 12 | 1 | 10 |
+| 2 | 350 | 60 | 1 | 20 |
+| 3 | 1.500 | 260 | 2 | 45 |
+| 4 | 4.500 | 1.000 | 3 | 90 |
+| 5 | 10.000 | 3.200 | 5 | 180 |
+| 6 | 22.000 | 8.500 | 8 | 350 |
 
 - Raro: 1,8x a vida, 1,25x o ataque, 5x a absorção. Um em cada oito inimigos normais nasce raro.
 - Elite: 4x a vida, 1,3x o ataque, uma cópia de arma ou peça e nenhum atributo.
-- Chefe: 50x a 210x a vida, 8,5x a 11x o ataque (vitória em 13 a 26 s), 25x a absorção, uma arma garantida.
-- Regeneração absorvida: 2% da vida absorvida. Defesa absorvida: metade do dano absorvido.
+- Chefe: 50x a 160x a vida, 9x a 12x o ataque (vitória em 18 a 30 s), 25x a absorção, uma arma garantida.
+- Regeneração absorvida: 2% da vida absorvida. Defesa absorvida: 5% da vida absorvida. Dano é sempre inteiro: a planta às vezes dá +1 e no resto das vezes dá vida.
 - Metade dos inimigos dá dano, um terço dá vida, o resto divide regeneração e defesa.
 
 ## 7. Inimigos e chefes
@@ -361,7 +376,7 @@ A cor também aparece na moldura da barra e no mapa.
 - Encontrado apagado; restaura com Tinta Rara, que cai do Guarda-Lua, elite da Região 4.
 - Tinta comum cai de qualquer inimigo e compra técnicas permanentes.
 - Três caminhos com 6 técnicas cada: Lâmina (crítico, velocidade), Sangue (vida, cura), Vento (desvio, andar mais rápido).
-- Custo da técnica: 20 x 1,6 ^ nível.
+- Custo da técnica: 30 x 1,8 ^ nível.
 
 ### Conteúdo posterior
 
@@ -370,7 +385,7 @@ A cor também aparece na moldura da barra e no mapa.
   - Cada etapa é um bando de cinco demônios e depois o chefe da noite. A seguinte é mais forte (vida x1,35, ataque x1,18), e vencer uma devolve 25% da vida.
   - Um chefe por dia da semana, cada um com seu poder: Casco Velho (casca que segura golpes), Mãe das Raízes (se cura), Três Brasas (fogo em três lugares), Dama Sanguessuga (rouba vida), Mil Caras (troca de fraqueza), Rainha Lacraia (veneno) e Tambor da Noite (chama demônios). Quem já caiu uma vez pode ser caçado em qualquer dia.
   - Recorde pessoal por chefe, em etapas. Metas pagas uma vez só, nas etapas 3, 5, 7 e 10. A da etapa 10 é uma mítica e pede os seis chefes do mapa: Meia-Noite (corte), Espinho Lunar (perfuração) ou Lua Cheia (impacto).
-  - Prêmio de toda caçada: 1 cópia a cada 2 etapas, até 4. Depois da Torre, as cópias são de míticas. Cair não perde nada.
+  - Prêmio de toda caçada: 1 cópia a cada 3 etapas, até 2. Depois da Torre, as cópias são de míticas. Cair não perde nada.
   - Sem ranking, obrigação diária ou espera.
 
 ## 9. Telas
@@ -380,7 +395,7 @@ A cor também aparece na moldura da barra e no mapa.
 - **Canto superior esquerdo:** retrato e nome; embaixo, configurações.
 - **Canto superior direito:** minimapa com a sala atual contornada, pontos vermelhos para inimigos, ícones de chefe, arma e missão. Toque para ampliar.
 - **Direita, no meio:** botão Bolsa com aviso de novidade.
-- **Centro baixo:** controle virtual, semitransparente.
+- **Onde o dedo tocar:** controle virtual, semitransparente. Embaixo da Bolsa, o botão "Auto".
 - **Embaixo:** 5 espaços de arma + cabeça + corpo, com cadeado nos fechados. Tocar no fechado explica como abrir.
 - Barras de vida com número em cima do herói e dos inimigos.
 
@@ -449,6 +464,7 @@ Efeitos curtos para golpe por tipo, crítico, absorção, subida de cópia, evol
 - Salvar em IndexedDB a cada 10 s, ao trocar de sala, ao ganhar item e quando o app vai para segundo plano.
 - Guardar versão do arquivo e converter progresso antigo quando o formato mudar.
 - Manter o salvamento anterior como reserva.
+- Versão 8: os números do jogo encolheram. Quem vinha de antes tem a força passada para o mesmo ponto do caminho novo (`src/sistemas/escala.ts`), e o progresso antigo fica guardado inteiro no aparelho.
 - Exportar e importar por código de texto. Avisar que limpar os dados do navegador apaga o progresso.
 
 ## 12. Fases de construção
@@ -490,13 +506,17 @@ Não começar as Regiões 3 em diante antes de a Região 1 estar divertida.
 
 Criar em `ferramentas/` um robô que joga usando as mesmas funções puras, sem gráfico, e informa por região: tempo até vencer o chefe, mortes, cópias por arma e atributos.
 
-| Região | Tempo desejado até o chefe |
+O robô não se perde, não conversa e não erra o caminho: uma pessoa leva bem mais.
+
+| Região | Tempo do robô até vencer o chefe |
 |---|---|
-| 1 | 10 a 20 min |
-| 2 | 20 a 30 min |
-| 3 | 30 a 45 min |
-| 4 | 45 a 60 min |
-| 5 e 6 | 60 a 90 min cada |
+| 1 | 16 a 18 min |
+| 2 | cerca de 30 min |
+| 3 | cerca de 1 h |
+| 4 | cerca de 1h10 |
+| 5 | cerca de 1h20 |
+| 6 | cerca de 1h45 |
+| Torre | cerca de 2h30 |
 
 Regras de saúde do balanceamento:
 
@@ -505,7 +525,7 @@ Regras de saúde do balanceamento:
 - Um chefe derrota quem chega cedo demais, mas perde para quem deu 2 ou 3 voltas na região.
 - O jogador nunca fica sem nada útil para fazer.
 
-Os valores da seção 6 são ponto de partida e ainda não foram simulados.
+Os valores da seção 6 foram ajustados com o robô, e `testes/ritmo.test.ts` segura o ritmo.
 
 ## 14. O que não sabemos do original
 

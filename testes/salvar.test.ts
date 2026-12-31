@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { RETORNO } from '../src/dados/balanceamento';
+import { ATRIBUTOS_INICIAIS, RETORNO } from '../src/dados/balanceamento';
+import { MARCOS, MARCOS_ANTIGOS } from '../src/dados/marcos';
+import { converterForca } from '../src/sistemas/escala';
 import { criarMundo, espacoCom, type Mundo } from '../src/sistemas/estado';
 import { conferir, deCodigo, guardar, paraCodigo, restaurar } from '../src/sistemas/salvar';
 import { semCritico } from './apoio';
@@ -35,7 +37,23 @@ describe('salvar', () => {
 
   it('progresso da versão antiga abre sem perder nada', () => {
     const { estrelas: _, fixos: __, ...antigo } = salvo;
-    expect(conferir({ ...antigo, versao: 1 })).toEqual({ ...salvo, estrelas: {}, fixos: [false, false] });
+    expect(conferir({ ...antigo, versao: 1 })).toEqual({ ...salvo, estrelas: {}, fixos: [false, false], atributos: converterForca(salvo.atributos) });
+  });
+
+  it('até a versão 7 os números eram maiores: a força passa para o mesmo ponto do caminho novo, uma vez só', () => {
+    MARCOS_ANTIGOS.forEach((antes, i) => {
+      const lido = conferir({ ...salvo, versao: 7, atributos: antes })!;
+      expect(lido.atributos).toEqual(MARCOS[i]);
+      expect(conferir(lido)!.atributos).toEqual(MARCOS[i]);
+    });
+    // Quem acabou de começar continua como estava, e quem está no meio fica no meio.
+    expect(converterForca(ATRIBUTOS_INICIAIS)).toEqual(ATRIBUTOS_INICIAIS);
+    const meio = converterForca({ ...MARCOS_ANTIGOS[3], vida: 1_065_000 });
+    expect(meio.vida).toBe(113_000);
+    // Passou do topo da Torre: nada de infinito nem de perder força.
+    const alem = converterForca({ ...MARCOS_ANTIGOS[6], vida: 1e9 });
+    expect(alem.vida).toBeGreaterThan(MARCOS[6].vida);
+    expect(alem.vida).toBeLessThan(MARCOS[6].vida * 2);
   });
 
   it('o retorno conta com o jogo fechado', () => {

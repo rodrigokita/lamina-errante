@@ -179,7 +179,7 @@ describe('habilidades', () => {
   });
 
   it('Olho Clínico soma 25% só em quem é fraco', () => {
-    expect(golpes(comEstrela('espadaRetaComum').mundo)[0].dano).toBeCloseTo(13 * 2.5 * 1.9 * 1.25 * PESO_DO_GOLPE);
+    expect(golpes(comEstrela('espadaRetaComum').mundo)[0].dano).toBeCloseTo(13 * EVOLUCAO.multiplicador * 1.9 * 1.25 * PESO_DO_GOLPE);
   });
 
   it('Tremor deixa o inimigo comum parado por um instante', () => {

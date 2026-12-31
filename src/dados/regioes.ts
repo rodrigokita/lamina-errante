@@ -78,9 +78,9 @@ export const REGIAO_2: DadosRegiao = {
   inimigosUsam: 'corte',
   fraqueza: 'perfuracao',
   vida: 350,
-  ataque: 65,
-  danoAbsorvido: 6,
-  vidaAbsorvida: 60,
+  ataque: 60,
+  danoAbsorvido: 1,
+  vidaAbsorvida: 20,
   tipoDanoAbsorvido: 'perfuracao',
 };
 
@@ -88,10 +88,10 @@ export const REGIAO_3: DadosRegiao = {
   nome: 'Passo do Trovão',
   inimigosUsam: 'perfuracao',
   fraqueza: 'impacto',
-  vida: 2400,
-  ataque: 360,
-  danoAbsorvido: 35,
-  vidaAbsorvida: 350,
+  vida: 1500,
+  ataque: 260,
+  danoAbsorvido: 2,
+  vidaAbsorvida: 45,
   tipoDanoAbsorvido: 'impacto',
 };
 
@@ -99,11 +99,10 @@ export const REGIAO_4: DadosRegiao = {
   nome: 'Bambuzal da Lua',
   inimigosUsam: 'impacto',
   fraqueza: 'corte',
-  // O plano sugeria 16.000 e 2.300: o robô atravessava a região em 10 minutos.
-  vida: 32_000,
-  ataque: 4600,
-  danoAbsorvido: 280,
-  vidaAbsorvida: 2600,
+  vida: 4500,
+  ataque: 1000,
+  danoAbsorvido: 3,
+  vidaAbsorvida: 90,
   tipoDanoAbsorvido: 'corte',
 };
 
@@ -111,10 +110,10 @@ export const REGIAO_5: DadosRegiao = {
   nome: 'Termas de Brasa',
   inimigosUsam: 'corte',
   fraqueza: 'perfuracao',
-  vida: 230_000,
-  ataque: 32_000,
-  danoAbsorvido: 1900,
-  vidaAbsorvida: 18_000,
+  vida: 10_000,
+  ataque: 3200,
+  danoAbsorvido: 5,
+  vidaAbsorvida: 180,
   tipoDanoAbsorvido: 'perfuracao',
 };
 
@@ -122,10 +121,10 @@ export const REGIAO_6: DadosRegiao = {
   nome: 'Mangue dos Lampiões',
   inimigosUsam: 'perfuracao',
   fraqueza: 'corte',
-  vida: 2_300_000,
-  ataque: 260_000,
-  danoAbsorvido: 13_000,
-  vidaAbsorvida: 125_000,
+  vida: 22_000,
+  ataque: 8500,
+  danoAbsorvido: 8,
+  vidaAbsorvida: 350,
   tipoDanoAbsorvido: 'corte',
 };
 
@@ -439,7 +438,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
       { especie: 'vultoArmado', x: 410, y: 285, arma: 'laminaCurvaRara' },
       { especie: 'vulto', x: 530, y: 340, grupo: 'b' },
       { especie: 'vulto', x: 565, y: 235, grupo: 'b' },
-      { especie: 'vultoArmado', x: 640, y: 225, peca: 'elmoLua' },
+      { especie: 'vultoArmado', x: 640, y: 225, arma: 'espadaRetaIncomum' },
     ],
   },
   '4-3': {
@@ -455,8 +454,8 @@ export const SALAS: Record<IdSala, DadosSala> = {
       { especie: 'vulto', x: 300, y: 310, grupo: 'a' },
       { especie: 'maceiro', x: 255, y: 385, grupo: 'a' },
       { especie: 'vultoArmado', x: 430, y: 350, arma: 'laminaCurvaRara' },
-      { especie: 'guardaLua', x: 555, y: 275, peca: 'elmoLua' },
-      { especie: 'vultoArmado', x: 672, y: 235, peca: 'elmoLua' },
+      { especie: 'guardaLua', x: 555, y: 275, arma: 'laminaCurvaRara' },
+      { especie: 'vultoArmado', x: 672, y: 235, arma: 'espadaRetaRara' },
     ],
   },
   '4-4': {
@@ -470,7 +469,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
     inimigos: [
       { especie: 'cogumelo', x: 100, y: 215 },
       { especie: 'cogumelo', x: 115, y: 390 },
-      { especie: 'tecela', x: 385, y: MEIO, arma: 'espadaRetaRara', peca: 'elmoSeda' },
+      { especie: 'tecela', x: 385, y: MEIO, arma: 'espadaRetaRara', peca: 'chapeuPalha' },
     ],
   },
   '5-1': {
@@ -506,7 +505,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
       { especie: 'foguistaArmado', x: 410, y: 285, arma: 'espadaRetaRara' },
       { especie: 'cinzento', x: 530, y: 340, grupo: 'b' },
       { especie: 'foguista', x: 565, y: 235, grupo: 'b' },
-      { especie: 'foguistaArmado', x: 640, y: 225, peca: 'elmoSeda' },
+      { especie: 'foguistaArmado', x: 640, y: 225, peca: 'chapeuPalha' },
     ],
   },
   '5-3': {
@@ -537,7 +536,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
     inimigos: [
       { especie: 'brasa', x: 100, y: 215 },
       { especie: 'brasa', x: 115, y: 390 },
-      { especie: 'ogro', x: 385, y: MEIO, arma: 'laminaCurvaEpica', peca: 'couracaBrasa' },
+      { especie: 'ogro', x: 385, y: MEIO, arma: 'laminaCurvaEpica', peca: 'coleteCouro' },
     ],
   },
   '6-1': {
@@ -574,7 +573,7 @@ export const SALAS: Record<IdSala, DadosSala> = {
       { especie: 'pescadorArmado', x: 400, y: 280, arma: 'laminaCurvaEpica' },
       { especie: 'zarabatana', x: 570, y: 230, grupo: 'b' },
       { especie: 'pescador', x: 530, y: 330, grupo: 'b' },
-      { especie: 'pescadorArmado', x: 675, y: 222, peca: 'elmoMare' },
+      { especie: 'pescadorArmado', x: 675, y: 222, peca: 'coleteCouro' },
     ],
   },
   '6-3': {
