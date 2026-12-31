@@ -39,18 +39,12 @@ export class Boneco {
   ): void {
     const paraTras = Math.cos((giro * Math.PI) / 180) < 0;
     arma
-      .setPosition(this.corpo.x + mao.x * lado, this.corpo.y + mao.y * this.corpo.scaleY)
+      .setPosition(this.corpo.x + mao.x * lado, this.corpo.y + mao.y)
       .setOrigin(lado > 0 ? pega : 1 - pega, 0.5)
       .setFlipX(lado < 0)
       .setScale(alonga, fio)
       .setAngle(giro * lado)
       .setDepth(this.corpo.depth + (paraTras ? -0.1 : 0.1));
-  }
-
-  /** O corpo inteiro cresce e baixa um pouco, com os pés no lugar. `quanto` vai de 0 a 1. */
-  protected respirar(fase: number, quanto: number): void {
-    const ar = (1 + Math.sin(fase)) / 2;
-    this.corpo.setScale(1 - ar * quanto * 0.012, 1 + ar * quanto * 0.036);
   }
 
   /** Verdadeiro enquanto pisca por ter levado um golpe. */

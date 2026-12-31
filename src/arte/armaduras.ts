@@ -126,7 +126,8 @@ interface Traje {
   tronco: (f: Folha, pescoco: Ponto, quadril: Ponto, ar: Ar) => void;
   ombro: (f: Folha, ombro: Ponto, ar: Ar, escuro: boolean) => void;
   braco: (f: Folha, cotovelo: Ponto, mao: Ponto, escuro: boolean) => void;
-  perna: (f: Folha, quadril: Ponto, joelho: Ponto, pe: Ponto, escura: boolean) => void;
+  /** `sola` é o meio do pé e `dedos`, a ponta dele: o pé pode estar virado. */
+  perna: (f: Folha, quadril: Ponto, joelho: Ponto, tornozelo: Ponto, sola: Ponto, dedos: Ponto, escura: boolean) => void;
 }
 
 const entre = (a: Ponto, b: Ponto, t: number): Ponto => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -200,13 +201,13 @@ export const TRAJES: Record<IdCouraca, Traje> = {
       f.membro(cotovelo.x, cotovelo.y, punho.x, punho.y, 2.5, 2, escuro ? BRASA.slice(1) : BRASA);
       f.membro(punho.x, punho.y, punho.x, punho.y, 1.6, 1.6, OURO);
     },
-    perna(f, quadril, joelho, pe, escura) {
+    perna(f, quadril, joelho, _tornozelo, _sola, dedos, escura) {
       const tons = escura ? BRASA.slice(1) : BRASA;
       const fim = entre(quadril, joelho, 0.75);
       f.membro(quadril.x, quadril.y + 2, fim.x, fim.y, 3.9, 3.6, tons);
       f.caixa(fim.x - 3, fim.y + 1, 7, 1, OURO[1]);
       f.membro(joelho.x + 1, joelho.y, joelho.x + 1, joelho.y, 1.7, 1.7, OURO);
-      f.caixa(pe.x + 2, pe.y - 1, 3, 1, OURO[1]);
+      f.membro(dedos.x, dedos.y, dedos.x, dedos.y, 1, 1, OURO);
     },
   },
   // Tartaruga guerreira: casco enorme nas costas, barriga de placas e patas pesadas.
@@ -265,12 +266,12 @@ export const TRAJES: Record<IdCouraca, Traje> = {
       const faixa = entre(cotovelo, mao, 0.45);
       f.membro(faixa.x, faixa.y - 1.4, faixa.x, faixa.y + 1.4, 1, 1, VENTRE.slice(1));
     },
-    perna(f, _quadril, joelho, pe, escura) {
+    perna(f, _quadril, joelho, tornozelo, sola, dedos, escura) {
       const tons = escura ? CASCO.slice(1) : CASCO;
-      f.membro(joelho.x, joelho.y + 1, pe.x - 0.6, pe.y - 2.4, 3.1, 2.7, tons);
+      f.membro(joelho.x, joelho.y + 1, tornozelo.x, tornozelo.y, 3.3, 2.7, tons);
       f.membro(joelho.x + 1, joelho.y, joelho.x + 1, joelho.y, 2.4, 2.4, VENTRE.slice(escura ? 1 : 0));
-      f.caixa(pe.x - 4, pe.y - 2, 8, 2, tons[1]);
-      for (const dx of [0, 2, 4]) f.ponto(pe.x + dx, pe.y, VENTRE[0]);
+      f.membro(sola.x, sola.y, dedos.x, dedos.y, 1.8, 1.5, tons);
+      f.membro(dedos.x, dedos.y, dedos.x, dedos.y, 1, 1, VENTRE);
     },
   },
 };
