@@ -8,6 +8,7 @@ interface Acoes {
   trocar: (salvo: Salvamento) => Promise<void>;
   recomecar: () => Promise<void>;
   destravar: () => void;
+  moverControle: () => void;
   /** Nulo dentro do teste: lá não se mexe no progresso. */
   testar: (() => void) | null;
 }
@@ -23,21 +24,26 @@ export function abrirConfiguracoes(acoes: Acoes): void {
   caixa.append(
     opcoes,
     criar('p', '', acoes.testar
-      ? 'O jogo salva sozinho neste navegador. Limpar os dados do navegador apaga o progresso, então guarde um código de vez em quando.'
+      ? 'O jogo salva sozinho. Guarde um código de vez em quando: limpar o navegador apaga tudo.'
       : 'Você está no modo de teste. Seu progresso de verdade está guardado.'),
   );
+  caixa.append(botao('Mudar o controle de lugar', irPara(acoes.moverControle)));
   const destravar = botao('Destravar personagem', irPara(acoes.destravar));
   if (!acoes.testar) {
     caixa.append(destravar);
     return;
   }
   caixa.append(
-    botao('Exportar progresso', irPara(() => exportar(acoes))),
-    botao('Importar progresso', irPara(() => importar(acoes))),
-    botao('Modo de teste', irPara(acoes.testar)),
-    destravar,
+    lado(botao('Exportar progresso', irPara(() => exportar(acoes))), botao('Importar progresso', irPara(() => importar(acoes)))),
+    lado(botao('Modo de teste', irPara(acoes.testar)), destravar),
     botao('Recomeçar do zero', irPara(() => recomecar(acoes)), 'perigo'),
   );
+}
+
+function lado(...botoes: HTMLElement[]): HTMLElement {
+  const fila = criar('div', 'opcoes');
+  fila.append(...botoes);
+  return fila;
 }
 
 function chave(nome: string, qual: keyof Preferencias): HTMLButtonElement {

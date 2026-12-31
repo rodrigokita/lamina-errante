@@ -203,7 +203,8 @@ function ferirHeroi(mundo: Mundo, inimigo: Inimigo, ataque: number, sorte: Sorte
 }
 
 function olharPara(inimigo: Inimigo, alvo: Ponto): void {
-  if (alvo.x !== inimigo.x) inimigo.lado = alvo.x > inimigo.x ? 1 : -1;
+  // Quase na mesma linha, ele ficaria virando sem parar.
+  if (Math.abs(alvo.x - inimigo.x) > 2) inimigo.lado = alvo.x > inimigo.x ? 1 : -1;
 }
 
 /** Devolve verdadeiro quando chega. */

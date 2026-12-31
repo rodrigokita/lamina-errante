@@ -34,7 +34,7 @@ import { Petalas } from '../entidades/Petalas';
 import { encaixar, medirTela, type Tela } from '../tela';
 import { mostrarFalas, temConversa } from '../ui/Dialogo';
 import { avisar, telas, temModal } from '../ui/dom';
-import { ALTURA_DO_CONTROLE, Controle } from '../ui/controle';
+import { Controle } from '../ui/controle';
 import type { Partida } from './Carregar';
 import type { Interface } from './Interface';
 
@@ -354,10 +354,15 @@ export class Jogo extends Phaser.Scene {
     location.reload();
   }
 
+  /** No lugar escolhido nas configurações. */
+  porControle(): void {
+    const { largura, altura, margemBase, densidade } = this.tela;
+    this.controle.posicionar(preferencias.controle, largura / densidade, altura / densidade, margemBase / densidade);
+  }
+
   private medir(): void {
     this.tela = medirTela();
-    const { largura, altura, margemBase, densidade } = this.tela;
-    this.controle.centro = { x: largura / 2 / densidade, y: (altura - margemBase) / densidade - ALTURA_DO_CONTROLE };
+    this.porControle();
     this.cameras.main.setZoom(this.tela.escala);
     this.seguirHeroi();
   }

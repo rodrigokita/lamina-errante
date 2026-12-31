@@ -45,7 +45,8 @@ export function andarDaTorre(andar: number): { regiao: DadosRegiao; lugares: Lug
     regiao: {
       nome: `Torre: andar ${andar}`,
       inimigosUsam: TIPOS[(bloco + 1) % 3],
-      fraqueza,
+      // Rubro, no topo, aguenta os três tipos do mesmo jeito.
+      fraqueza: andar === TORRE.andares ? null : fraqueza,
       // Os chefes daqui têm centenas de vezes a vida do comum: sozinhos no andar, um quarto basta.
       vida: 7_000_000 * forca * (andar % 10 === 0 ? 0.25 : 1),
       ataque: 1_100_000 * forca * (andar % 10 === 0 ? 0.6 : 1),

@@ -1,4 +1,6 @@
-/** Escolhas de som e tremor. Ficam fora do progresso: são do aparelho, não da partida. */
+/** Escolhas de som, tremor e controle. Ficam fora do progresso: são do aparelho, não da partida. */
+import { LUGAR_PADRAO, type LugarDoControle } from './ui/controle';
+
 export interface Preferencias {
   musica: boolean;
   efeitos: boolean;
@@ -6,22 +8,27 @@ export interface Preferencias {
 }
 
 const CHAVE = 'lamina-errante:preferencias';
-const PADRAO: Preferencias = { musica: true, efeitos: true, tremor: true };
+const PADRAO: Preferencias & { controle: LugarDoControle } = { musica: true, efeitos: true, tremor: true, controle: LUGAR_PADRAO };
 
-function ler(): Preferencias {
+const ehLugar = (valor: unknown): boolean =>
+  typeof valor === 'object' && valor !== null && Number.isFinite((valor as LugarDoControle).x) && Number.isFinite((valor as LugarDoControle).base);
+
+function ler(): typeof PADRAO {
   try {
     const salvas: unknown = JSON.parse(localStorage.getItem(CHAVE) ?? '{}');
-    const certas = Object.entries(salvas ?? {}).filter(([nome, valor]) => nome in PADRAO && typeof valor === 'boolean');
+    const certas = Object.entries(salvas ?? {}).filter(([nome, valor]) =>
+      nome === 'controle' ? ehLugar(valor) : nome in PADRAO && typeof valor === 'boolean',
+    );
     return { ...PADRAO, ...Object.fromEntries(certas) };
   } catch {
     return { ...PADRAO };
   }
 }
 
-export const preferencias: Readonly<Preferencias> = ler();
+export const preferencias: Readonly<typeof PADRAO> = ler();
 
-export function mudarPreferencia(nome: keyof Preferencias, valor: boolean): void {
-  (preferencias as Preferencias)[nome] = valor;
+export function mudarPreferencia<T extends keyof typeof PADRAO>(nome: T, valor: (typeof PADRAO)[T]): void {
+  (preferencias as typeof PADRAO)[nome] = valor;
   try {
     localStorage.setItem(CHAVE, JSON.stringify(preferencias));
   } catch {

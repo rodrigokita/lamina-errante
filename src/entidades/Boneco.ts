@@ -17,6 +17,8 @@ export class Boneco {
   protected readonly corpo: Phaser.GameObjects.Image;
   protected readonly sombra: Phaser.GameObjects.Image;
   private piscando = 0;
+  /** Segundos todo branco no começo da dor. */
+  protected branco = BRANCO;
   /** Pixels que o golpe joga o corpo para o lado, só no desenho. */
   private tranco = 0;
   private antes: Ponto | null = null;
@@ -87,7 +89,7 @@ export class Boneco {
     this.corpo.setPosition(px + tranco, py + 1).setFlipX(lado < 0).setDepth(py);
     this.sombra.setPosition(px, py);
     this.piscando = Math.max(0, this.piscando - dt);
-    if (this.piscando > DURACAO_PISCAR - BRANCO) this.corpo.setTintFill(0xffffff);
+    if (this.piscando > DURACAO_PISCAR - this.branco) this.corpo.setTintFill(0xffffff);
     else if (this.piscando > 0) this.corpo.setTint(COR_DA_DOR);
     else this.corpo.clearTint();
   }
