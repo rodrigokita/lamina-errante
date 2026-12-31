@@ -14,6 +14,8 @@ import { Espada } from './Espada';
 const TEXTURA = 'ren_vivo';
 /** Segundos do desenho em que ele crava o calcanhar e para. */
 const FREADA = 0.06;
+/** Sem golpear por este tempo, o próximo é de novo o primeiro. */
+const PAUSA_DO_REVEZAMENTO = 1.6;
 const DURACAO_DA_DOR = 0.1;
 const AJOELHAR = 0.42;
 const DEITAR = 0.52;
@@ -30,12 +32,16 @@ export class Heroi extends Boneco {
   private readonly caudas = [new Cauda(7, 2.6, 2.6), new Cauda(9, 2.9, 0)];
   private jeito: Jeito = 'arco';
   private corpoAgora: Momento['corpo'] = 'parado';
-  private largada = 0;
   private freada = 0;
   private folego = 0;
   private relogio = 0;
   private dor = 0;
   private golpe: number | null = null;
+  private qual: 0 | 1 = 1;
+  /** Segundos desde o último golpe. */
+  private calma = 9;
+  /** Desenhos da corrida já passados. Recuando, as pernas andam ao contrário. */
+  private passo = 0;
   private veste: Veste = { cabeca: null, corpo: null };
   private pintado = '';
 
@@ -56,8 +62,11 @@ export class Heroi extends Boneco {
     this.dor = DURACAO_DA_DOR;
   }
 
-  atacar(): void {
-    this.golpe = 0;
+  /** Devolve qual dos dois golpes saiu. Depois de uma pausa recomeça do primeiro. */
+  atacar(): 0 | 1 {
+    this.qual = this.calma < PAUSA_DO_REVEZAMENTO && this.qual === 0 ? 1 : 0;
+    this.golpe = this.calma = 0;
+    return this.qual;
   }
 
   atualizar(dados: DadosHeroi, dt: number): void {
@@ -67,8 +76,13 @@ export class Heroi extends Boneco {
     if (jeito !== this.jeito) this.golpe = null;
     this.jeito = jeito;
     this.veste = dados;
+    const { andado, corpo } = this;
+    const deX = corpo.x;
     this.posicionar(dados.x, dados.y, dados.lado, dt);
+    const recua = (corpo.x - deX) * dados.lado < -0.05;
+    this.passo += ((this.andado - andado) / CHAO_POR_DESENHO) * (recua ? -1 : 1);
     this.relogio += dt;
+    this.calma += dt;
     this.dor = Math.max(0, this.dor - dt);
     if (this.golpe !== null && (this.golpe += dt) >= duracaoDoGolpe(jeito)) this.golpe = null;
 
@@ -93,7 +107,7 @@ export class Heroi extends Boneco {
   /** Dispara já agachado, no empurrão; para cravando o calcanhar por um desenho. */
   private mudarDeCorpo(andando: boolean, dt: number): void {
     if (andando) {
-      if (this.corpoAgora !== 'correndo') this.largada = this.andado;
+      if (this.corpoAgora !== 'correndo') this.passo = DESENHO_DA_LARGADA;
       this.corpoAgora = 'correndo';
       return;
     }
@@ -106,9 +120,8 @@ export class Heroi extends Boneco {
   }
 
   private postura(): Postura {
-    const { jeito, corpoAgora: corpo, folego, golpe } = this;
-    const passo = DESENHO_DA_LARGADA + (this.andado - this.largada) / CHAO_POR_DESENHO;
-    return posturaDeRen({ jeito, corpo, passo, folego, golpe, dor: this.dor > 0 });
+    const { jeito, corpoAgora: corpo, passo, folego, golpe, qual } = this;
+    return posturaDeRen({ jeito, corpo, passo, folego, golpe, qual, dor: this.dor > 0 });
   }
 
   private pintar(pose: Pose, nome: string, { x, y, lado }: DadosHeroi, dt: number): void {

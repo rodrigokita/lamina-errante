@@ -5,11 +5,12 @@ import { COR_DA_CLASSE, ehLobo, INIMIGOS, type IdInimigo } from '../dados/inimig
 import type { Inimigo as DadosInimigo } from '../sistemas/estado';
 import { chegando, entre, pertoDe } from '../arte/curva';
 import { passadaEm } from '../arte/passada';
-import { Boneco } from './Boneco';
+import { Boneco, OPACIDADE_DA_SOMBRA } from './Boneco';
 
-/** Cai de joelhos, deita e some. A planta só some. */
-const DURACAO_SUMIR = 0.8;
-const DURACAO_SUMIR_PLANTA = 0.25;
+/** Os comuns viram um vulto branco e se desfazem de cima para baixo. O chefe cai de joelhos, deita e só então some. */
+export const BRANCO_AO_MORRER = 0.09;
+export const DURACAO_SUMIR = 0.27;
+const CHEFE_APAGANDO = 0.25;
 const DURACAO_SUMIR_CHEFE = 3.2;
 const ESPACO_ENTRE_VULTOS = 0.05;
 const ALTURA_DO_SALTO = 58;
@@ -79,10 +80,13 @@ export class Inimigo extends Boneco {
   private meio = '';
   private noMeio = 0;
   private readonly lanca: boolean;
+  private readonly larguraDaSombra: number;
 
   constructor(cena: Phaser.Scene, dados: DadosInimigo) {
     const luta = INIMIGOS[dados.especie].comportamento !== 'planta';
     super(cena, luta ? `${desenhoDe(dados)}_parado_0` : dados.especie);
+    const { altura } = INIMIGOS[dados.especie];
+    this.larguraDaSombra = altura > 60 ? 2 : ehLobo(dados.especie) ? 1.6 : altura >= 50 ? 1.25 : 1;
     this.lanca = USA_LANCA.includes(dados.especie);
     this.aura = cena.add.image(0, 0, 'aura').setDepth(1).setVisible(false);
     if (luta) {
@@ -90,7 +94,7 @@ export class Inimigo extends Boneco {
       if (!ehLobo(dados.especie)) this.arma = cena.add.image(0, 0, ARMA_NA_MAO[dados.especie] ?? 'arma_inimigo');
       this.duracaoSumir = chefe ? DURACAO_SUMIR_CHEFE : DURACAO_SUMIR;
     } else {
-      this.duracaoSumir = DURACAO_SUMIR_PLANTA;
+      this.duracaoSumir = DURACAO_SUMIR;
     }
     // Quem já estava morto ao entrar na sala não reaparece para sumir.
     if (dados.estado === 'morto') this.sumindo = this.duracaoSumir;
@@ -113,10 +117,14 @@ export class Inimigo extends Boneco {
     const morto = dados.estado === 'morto';
     this.sumindo = morto ? this.sumindo + dt : 0;
     const visivel = !morto || this.sumindo < this.duracaoSumir;
-    const opacidade = morto ? Math.min(1, Math.max(0, (this.duracaoSumir - this.sumindo) / DURACAO_SUMIR_PLANTA)) : 1;
+    const chefe = INIMIGOS[dados.especie].comportamento === 'chefe';
+    const opacidade = morto && chefe ? Math.min(1, Math.max(0, (this.duracaoSumir - this.sumindo) / CHEFE_APAGANDO)) : 1;
     this.corpo.setVisible(visivel).setAlpha(opacidade);
-    this.sombra.setVisible(visivel).setScale(INIMIGOS[dados.especie].altura > 60 ? 2 : INIMIGOS[dados.especie].altura >= 50 ? 1.25 : 1);
-    if (INIMIGOS[dados.especie].comportamento === 'planta') return;
+    this.sombra.setVisible(visivel).setScale(this.larguraDaSombra);
+    if (INIMIGOS[dados.especie].comportamento === 'planta') {
+      this.desfazer(morto);
+      return;
+    }
     // O inimigo que volta neste lugar pode ser de outra classe.
     const cor = COR_DA_CLASSE[dados.classe];
     this.aura.setVisible(visivel && !morto && cor !== undefined);
@@ -173,6 +181,7 @@ export class Inimigo extends Boneco {
         pega = 0.12;
       }
     }
+    if (!chefe) this.desfazer(morto);
     if (!this.arma) return;
     if (comArco) {
       // O arco fica sempre na frente do corpo e segue a mira.
@@ -182,7 +191,26 @@ export class Inimigo extends Boneco {
     this.arma.clearTint().setVisible(visivel && !morto).setAlpha(opacidade);
     this.acompanhar(maoDaArma(quadro), giro, dt);
     const { x, y, giro: g2, fio } = this.lamina!;
-    this.segurar(this.arma, { x, y }, g2, lado, pega, fio);
+    // Virando o fio, a lâmina nunca fica tão fina que vire um risco.
+    this.segurar(this.arma, { x, y }, g2, lado, pega, (fio < 0 ? -1 : 1) * Math.max(0.35, Math.abs(fio)));
+  }
+
+  /** O recorte come o corpo de cima para baixo. */
+  private desfazer(morto: boolean): void {
+    if (!morto) {
+      if (this.corpo.isCropped) this.corpo.setCrop();
+      this.sombra.setAlpha(OPACIDADE_DA_SOMBRA);
+      return;
+    }
+    const { width, height } = this.corpo;
+    const topo = Math.min(1, Math.max(0, (this.sumindo - BRANCO_AO_MORRER) / (DURACAO_SUMIR - BRANCO_AO_MORRER)));
+    this.corpo.setTintFill(0xffffff).setCrop(0, height * topo, width, height * (1 - topo));
+    this.sombra.setAlpha(OPACIDADE_DA_SOMBRA * (1 - topo));
+  }
+
+  /** Nome do desenho que está na tela, para os pedacinhos saírem com as cores dele. */
+  get desenho(): string {
+    return this.corpo.texture.key;
   }
 
   /** A arma persegue a posição certa em vez de pular para ela. */
@@ -225,13 +253,16 @@ export class Inimigo extends Boneco {
     const nome = desenhoDe(dados);
     const andando = estado === 'perseguir' || estado === 'voltar';
     if (estado === 'morto') {
+      if (INIMIGOS[especie].comportamento !== 'chefe') return `${nome}_dano_0`;
       const t = this.sumindo;
       return `${nome}_cair_${t < 0.1 ? 0 : t < 0.22 ? 1 : t < 0.4 ? 2 : t < 0.47 ? 3 : 4}`;
     }
     if (INIMIGOS[especie].comportamento === 'arqueiro' && (estado === 'preparar' || estado === 'golpear')) return `${nome}_atacar_2`;
     // A lança é puxada na altura da cintura, não por cima da cabeça.
     if (estado === 'preparar') return `${nome}_atacar_${this.lanca && golpeAvisado?.jeito !== 'giro' ? 4 : 0}`;
-    if (estado === 'golpear' && (golpeAvisado || this.lanca || ehLobo(especie))) return `${nome}_atacar_2`;
+    if (estado === 'golpear' && (golpeAvisado || this.lanca)) return `${nome}_atacar_2`;
+    // O lobo salta e só depois morde.
+    if (estado === 'golpear' && ehLobo(especie)) return `${nome}_atacar_${dados.tempo > INIMIGOS[especie].duracaoGolpe * 0.45 ? 1 : 2}`;
     if (estado === 'golpear') return `${nome}_atacar_${poseAoGolpear(dados)}`;
     if (estado === 'descansar' && dados.tempo > INIMIGOS[especie].descanso - 0.14) return `${nome}_atacar_3`;
     if (this.ferido) return `${nome}_dano_0`;

@@ -11,6 +11,7 @@ import { podeEvoluir, copiasParaEvoluir } from '../sistemas/armas';
 import { relacoesDe } from '../sistemas/combate';
 import { inimigosAqui, regiaoAtual, type Evento, type Inimigo } from '../sistemas/estado';
 import { vidaMaxima } from '../sistemas/livro';
+import { DURACAO_SUMIR } from '../entidades/Inimigo';
 import { bandeiras } from '../sistemas/mapa';
 import type { Assunto } from '../sistemas/missoes';
 import { formatar } from '../sistemas/numeros';
@@ -417,7 +418,8 @@ export class Interface extends Phaser.Scene {
 
   private atualizarBandeiras(): void {
     const { mundo, tela } = this.jogo;
-    const ativas = bandeiras(mundo, mundo.sala);
+    // Espera o corpo acabar de sumir.
+    const ativas = bandeiras(mundo, mundo.sala).filter((b) => b.desde > DURACAO_SUMIR);
     this.bandeiras.forEach(({ mastro, tempo }, i) => {
       const b = ativas[i];
       mastro.setVisible(b !== undefined);

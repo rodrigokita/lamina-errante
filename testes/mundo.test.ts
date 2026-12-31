@@ -285,3 +285,18 @@ it('controle ignora tremor do dedo e nunca passa da força máxima', () => {
   const v = vetorDoControle(300, 400, 40, 6);
   expect(Math.hypot(v.x, v.y)).toBeCloseTo(1);
 });
+
+describe('para onde Ren olha', () => {
+  it('fugindo no meio do golpe, continua de frente para o inimigo e só depois vira', () => {
+    const mundo = mundoCom([{ especie: 'espadachim', x: 330, y: 300 }]);
+    Object.assign(mundo.heroi, { x: 300, y: 300 });
+    const [inimigo] = mundo.inimigos['1-1'];
+    inimigo.vida = 1e9;
+    while (!rodar(mundo, PASSO).some((e) => e.tipo === 'ataque'));
+    rodar(mundo, 0.1, { x: -1, y: 0 });
+    expect(mundo.heroi.lado).toBe(1);
+    inimigo.x = 900;
+    rodar(mundo, 0.5, { x: -1, y: 0 });
+    expect(mundo.heroi.lado).toBe(-1);
+  });
+});

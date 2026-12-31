@@ -27,6 +27,8 @@ export interface Momento {
   folego: number;
   /** Segundos desde que o golpe começou. */
   golpe: number | null;
+  /** Qual dos dois golpes que se revezam. */
+  qual: 0 | 1;
   /** Encolhido por ter levado um golpe. */
   dor: boolean;
 }
@@ -66,7 +68,8 @@ function parado(jeito: Jeito, folego: number): Base {
 
 function correndo(jeito: Jeito, passo: number): Base {
   const { correndo: c } = PEGADA[jeito];
-  const i = Math.floor(passo) % DESENHOS_DA_CORRIDA;
+  const n = DESENHOS_DA_CORRIDA;
+  const i = ((Math.floor(passo) % n) + n) % n;
   const p = passadaEm(i);
   return {
     pose: {
@@ -101,9 +104,9 @@ function freando(jeito: Jeito): Base {
   };
 }
 
-export function posturaDeRen({ jeito, corpo, passo, folego, golpe, dor }: Momento): Postura {
+export function posturaDeRen({ jeito, corpo, passo, folego, golpe, qual, dor }: Momento): Postura {
   const base = corpo === 'correndo' ? correndo(jeito, passo) : corpo === 'freando' ? freando(jeito) : parado(jeito, folego);
-  const { golpe: desenhos } = PEGADA[jeito];
+  const desenhos = PEGADA[jeito].golpes[qual];
   const i = golpe === null ? -1 : desenhos.findIndex(({ ate }) => golpe < ate);
   if (i < 0) {
     if (dor && corpo !== 'correndo') {
@@ -141,7 +144,7 @@ export function posturaDeRen({ jeito, corpo, passo, folego, golpe, dor }: Moment
     giro: (Math.atan2(y, x) * 180) / Math.PI,
     fio: jeito === 'arco' && x < 0 ? -1 : 1,
     alonga: Math.hypot(x, y),
-    nome: `${corpo === 'correndo' ? base.nome : ''}g${i}`,
+    nome: `${corpo === 'correndo' ? base.nome : ''}g${qual}${i}`,
   };
 }
 
