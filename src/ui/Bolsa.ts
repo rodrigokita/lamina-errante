@@ -1,4 +1,5 @@
 import { ARMAS, EVOLUCAO, HABILIDADES, RARIDADES, type IdArma, type IdHabilidade } from '../dados/armas';
+import { listar, ondeCai } from '../dados/ondeCai';
 import { PECAS, type IdPeca, type LugarPeca } from '../dados/pecas';
 import type { TipoDano } from '../dados/tipos';
 import {
@@ -263,9 +264,6 @@ const COMO_ABRE: Record<LugarPeca, string> = {
 /** Todas as peças que já ganhou, com o botão de vestir. */
 function armadura(heroi: Heroi, mudou: () => void): HTMLElement[] {
   const ids = (Object.keys(PECAS) as IdPeca[]).filter((id) => heroi.pecas[id]);
-  if (!ids.length) {
-    return [criar('div', 'papel', 'Nenhuma peça ainda. Os elites da Região 4 carregam elmos.')];
-  }
   const paineis = ids.map((id) => {
     const dados = PECAS[id];
     const copias = heroi.pecas[id]!;
@@ -278,6 +276,7 @@ function armadura(heroi: Heroi, mudou: () => void): HTMLElement[] {
       criar('h3', '', dados.nome),
       criar('p', '', `${RARIDADES[dados.raridade].nome} · ${copias} ${copias === 1 ? 'cópia' : 'cópias'}`),
       criar('p', 'defende', `+${formatar(dados.defesaPorCopia * copias)} de defesa contra ${NOME_TIPO[dados.tipo].toLowerCase()}`),
+      criar('p', '', `Mais cópias: ${lugares(id)}`),
     );
     const vestido = heroi[dados.lugar] === id;
     const b = botao(vestido ? 'Vestido' : 'Vestir', () => {
@@ -290,7 +289,28 @@ function armadura(heroi: Heroi, mudou: () => void): HTMLElement[] {
   for (const lugar of ['cabeca', 'corpo'] as const) {
     if (!lugarAberto(heroi, lugar)) paineis.push(criar('div', 'madeira', COMO_ABRE[lugar]));
   }
-  return paineis;
+  return [...paineis, ...faltam(heroi)];
+}
+
+/** O hífen que não quebra a linha mantém "5-2" inteiro nas telas estreitas. */
+const lugares = (id: IdPeca) => listar(ondeCai(id)).replaceAll('-', '\u2011');
+
+/** As peças que ainda não achou, na ordem em que aparecem no jogo, e onde procurar. */
+function faltam(heroi: Heroi): HTMLElement[] {
+  return (Object.keys(PECAS) as IdPeca[]).filter((id) => !heroi.pecas[id]).map((id) => {
+    const { nome, raridade, tipo } = PECAS[id];
+    const painel = criar('div', 'papel elmoDaBolsa falta');
+    const quadro = criar('div', 'quadro');
+    quadro.append(imagem(`peca_${id}`, 2.2));
+    const texto = criar('div');
+    texto.append(
+      criar('h3', '', nome),
+      criar('p', '', `${RARIDADES[raridade].nome} · defende de ${NOME_TIPO[tipo].toLowerCase()}`),
+      criar('p', '', `Onde achar: ${lugares(id)}`),
+    );
+    painel.append(quadro, texto);
+    return painel;
+  });
 }
 
 function habilidade(heroi: Heroi, id: IdArma, qual: IdHabilidade): HTMLElement {

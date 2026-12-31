@@ -6,6 +6,7 @@ const GAVETA = 'progresso';
 
 /** Partida de mentira do modo de teste. Enquanto ela existir, a de verdade fica parada em 'atual'. */
 const TESTE = 'teste';
+const ANTES_DA_8 = 'antesDaVersao8';
 let emTeste = false;
 
 export interface Leitura {
@@ -70,9 +71,17 @@ export async function ler(): Promise<Leitura> {
       pedido.onsuccess = () => certo(pedido.result);
       pedido.onerror = () => errado(pedido.error);
     });
+  await guardarAntigo(await pegar('atual'), await pegar(ANTES_DA_8));
   const teste = conferir(await pegar(TESTE));
   emTeste = teste !== null;
   return { salvo: teste ?? conferir(await pegar('atual')) ?? conferir(await pegar('anterior')), teste: emTeste };
+}
+
+/** Os números mudaram na versão 8. O progresso de antes fica guardado inteiro, uma vez só, caso a conversão dê errado. */
+async function guardarAntigo(atual: unknown, guardado: unknown): Promise<void> {
+  const versao = (atual as Salvamento | undefined)?.versao;
+  if (guardado || !versao || versao >= 8) return;
+  await mexer((gaveta) => gaveta.put(atual, ANTES_DA_8)).catch(() => {});
 }
 
 async function mexer(fazer: (gaveta: IDBObjectStore) => void): Promise<void> {

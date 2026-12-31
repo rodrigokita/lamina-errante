@@ -58,4 +58,4 @@ export const CAMINHOS: Record<IdCaminho, { nome: string; tecnicas: Tecnica[] }> 
   },
 };
 
-export const custoDaTecnica = (nivel: number): number => Math.round(20 * 1.6 ** nivel);
+export const custoDaTecnica = (nivel: number): number => Math.round(30 * 1.8 ** nivel);

@@ -164,8 +164,9 @@ export class Jogo extends Phaser.Scene {
       }
       // O relógio é o de verdade: o retorno conta com o jogo fechado ou em segundo plano.
       this.mundo.agora = Date.now() / 1000 - dt;
-      const direcao = this.silhueta > 0 ? { x: 0, y: 0 } : this.controle.direcao();
-      eventos = atualizar(this.mundo, direcao, dt, Math.random);
+      const sozinho = preferencias.automatico && !this.controle.emUso;
+      const dedo = this.silhueta > 0 ? { x: 0, y: 0 } : sozinho ? null : this.controle.direcao();
+      eventos = atualizar(this.mundo, dedo, dt, Math.random);
       this.proximoSalvar -= dt;
       if (this.proximoSalvar <= 0) this.salvar();
     }
@@ -354,15 +355,8 @@ export class Jogo extends Phaser.Scene {
     location.reload();
   }
 
-  /** No lugar escolhido nas configurações. */
-  porControle(): void {
-    const { largura, altura, margemBase, densidade } = this.tela;
-    this.controle.posicionar(preferencias.controle, largura / densidade, altura / densidade, margemBase / densidade);
-  }
-
   private medir(): void {
     this.tela = medirTela();
-    this.porControle();
     this.cameras.main.setZoom(this.tela.escala);
     this.seguirHeroi();
   }

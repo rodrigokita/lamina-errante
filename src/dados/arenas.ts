@@ -1,13 +1,14 @@
 /** Torre e Caçada Sombria: lutas fora do mapa. */
 import type { IdArma } from './armas';
 import type { IdInimigo } from './inimigos';
+import type { IdPeca } from './pecas';
 import type { DadosRegiao, IdRegiao, LugarInimigo } from './regioes';
 import type { TipoDano } from './tipos';
 
 export const TORRE = {
   andares: 30,
   /** Quanto cada andar é mais forte que o de baixo. */
-  cresce: 1.12,
+  cresce: 1.07,
   /** Segundos entre vencer um andar e chegar ao próximo. */
   subida: 1.5,
   chefes: ['capitao', 'brejeiro', 'guardiao', 'tecela', 'ogro', 'barqueiro'] as IdInimigo[],
@@ -25,9 +26,9 @@ const GRUPOS: IdInimigo[][] = [
 ];
 const LUGARES = [{ x: 290, y: 245 }, { x: 400, y: 300 }, { x: 310, y: 365 }];
 
-/** A cada cinco andares, alguém forte com uma arma. */
-const GUARDAS: Record<number, { especie: IdInimigo; arma: IdArma }> = {
-  5: { especie: 'monge', arma: 'espadaLargaLendaria' },
+/** A cada cinco andares, alguém forte com uma arma. O Elmo da Lua protege logo dos cinco seguintes. */
+export const GUARDAS: Record<number, { especie: IdInimigo; arma: IdArma; peca?: IdPeca }> = {
+  5: { especie: 'monge', arma: 'espadaLargaLendaria', peca: 'elmoLua' },
   10: { especie: 'guardiao', arma: 'espadaRetaLendaria' },
   15: { especie: 'afogado', arma: 'laminaCurvaLendaria' },
   20: { especie: 'tecela', arma: 'espadaLargaLendaria' },
@@ -48,10 +49,10 @@ export function andarDaTorre(andar: number): { regiao: DadosRegiao; lugares: Lug
       // Rubro, no topo, aguenta os três tipos do mesmo jeito.
       fraqueza: andar === TORRE.andares ? null : fraqueza,
       // Os chefes daqui têm centenas de vezes a vida do comum: sozinhos no andar, um quarto basta.
-      vida: 7_000_000 * forca * (andar % 10 === 0 ? 0.25 : 1),
-      ataque: 1_100_000 * forca * (andar % 10 === 0 ? 0.6 : 1),
-      danoAbsorvido: 25_000 * forca,
-      vidaAbsorvida: 250_000 * forca,
+      vida: 90_000 * forca * (andar % 10 === 0 ? 0.25 : 1),
+      ataque: 30_000 * forca * (andar % 10 === 0 ? 0.6 : 1),
+      danoAbsorvido: 12 * forca,
+      vidaAbsorvida: 600 * forca,
       tipoDanoAbsorvido: fraqueza,
     },
     lugares: guarda
@@ -147,8 +148,8 @@ export const CACADA = {
   /** Parte da vida que volta ao vencer uma etapa. */
   folego: 0.25,
   /** Etapas para cada cópia de arma no fim, e o máximo de cópias. */
-  etapasPorCopia: 2,
-  maximoDeCopias: 4,
+  etapasPorCopia: 3,
+  maximoDeCopias: 2,
   /** Distância mínima do herói para um demônio aparecer. */
   longe: 110,
   /** Quem vem em cada etapa, antes do chefe. */

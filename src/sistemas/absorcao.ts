@@ -1,4 +1,4 @@
-import { CHANCE_PREMIO, DEFESA_POR_DANO, REGENERACAO_POR_VIDA } from '../dados/balanceamento';
+import { CHANCE_PREMIO, DEFESA_POR_VIDA, REGENERACAO_POR_VIDA } from '../dados/balanceamento';
 import type { DadosRegiao } from '../dados/regioes';
 import type { Atributos, Premio, TipoDano } from '../dados/tipos';
 
@@ -14,17 +14,22 @@ export function absorver(atual: Atributos, premio: Premio): Atributos {
   };
 }
 
-/** `sorte` vai de 0 a 1 (sem incluir o 1). */
+/**
+ * `sorte` vai de 0 a 1 (sem incluir o 1). O dano é sempre um número inteiro: quem daria menos de 1, como as plantas,
+ * às vezes dá 1 e no resto das vezes dá vida.
+ */
 export function sortearPremio(regiao: DadosRegiao, fator: number, sorte: number, da: TipoDano = regiao.tipoDanoAbsorvido): Premio {
   const limiteDano = CHANCE_PREMIO.dano;
   const limiteVida = limiteDano + CHANCE_PREMIO.vida;
   const limiteRegeneracao = limiteVida + CHANCE_PREMIO.regeneracao;
+  const dano = regiao.danoAbsorvido * fator;
 
-  if (sorte < limiteDano) {
-    return { atributo: 'dano', tipo: da, valor: regiao.danoAbsorvido * fator };
+  if (sorte < limiteDano * Math.min(1, dano)) {
+    return { atributo: 'dano', tipo: da, valor: Math.max(1, Math.round(dano)) };
   }
-  if (sorte < limiteVida) {
-    return { atributo: 'vida', valor: regiao.vidaAbsorvida * fator };
+  // As plantas só dão dano ou vida: um centésimo de regeneração não vale a parada.
+  if (sorte < limiteVida || fator < 1) {
+    return { atributo: 'vida', valor: Math.round(regiao.vidaAbsorvida * fator) };
   }
   if (sorte < limiteRegeneracao) {
     return { atributo: 'regeneracao', valor: regiao.vidaAbsorvida * REGENERACAO_POR_VIDA * fator };
@@ -32,6 +37,6 @@ export function sortearPremio(regiao: DadosRegiao, fator: number, sorte: number,
   return {
     atributo: 'defesa',
     tipo: regiao.inimigosUsam,
-    valor: regiao.danoAbsorvido * DEFESA_POR_DANO * fator,
+    valor: regiao.vidaAbsorvida * DEFESA_POR_VIDA * fator,
   };
 }

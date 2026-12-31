@@ -6,7 +6,7 @@ import type { IdPeca } from '../dados/pecas';
 import type { Ponto } from '../sistemas/espaco';
 import { Folha, type Tons } from './pincel';
 
-export type IdElmo = 'elmoLua' | 'elmoSeda' | 'elmoMare';
+export type IdElmo = 'chapeuPalha' | 'elmoLua' | 'elmoSeda' | 'elmoMare';
 export type IdCouraca = Exclude<IdPeca, IdElmo>;
 
 /** Vento e fase do pano, como na pose. */
@@ -16,6 +16,34 @@ interface Ar {
 }
 
 const ELMOS: Record<IdElmo, { desenho: readonly string[]; cores: Record<string, string> }> = {
+  // Andarilho: chapéu largo de palha puxado sobre os olhos e um lenço vermelho na boca.
+  chapeuPalha: {
+    desenho: [
+      '..........12..........',
+      '.........1123.........',
+      '........112233........',
+      '.......1212323........',
+      '......112122323.......',
+      '.....11221223233......',
+      '....1rrrrrrrrrrR3.....',
+      '...112212212232333....',
+      '..11221221223223333...',
+      '.1122122122232232333..',
+      '1122122122232232233334',
+      '4444444444444444444444',
+      '....hhkkkkkkkkkkk.....',
+      '....hhkkekkkkekkk.....',
+      '....hhSkeSSSkeSS......',
+      '.....hSSSSSSSSSS......',
+      '...prrrrrrrrrrrR......',
+      '...rrRrrrrRrrrRR......',
+      '....RRrrrrrrrRR.......',
+    ],
+    cores: {
+      1: '#fff0b0', 2: '#e8c870', 3: '#c09848', 4: '#6e4c28', r: '#d8453e', R: '#94282f', p: '#ff7c64',
+      h: '#2c2438', k: '#7a4a3c', S: '#d89c74', e: '#fff6e0',
+    },
+  },
   // Cavaleiro da lua: máscara de prata, fenda acesa e a meia-lua abraçando o casco.
   elmoLua: {
     desenho: [
@@ -116,7 +144,14 @@ export function elmo(id: IdElmo, f: Folha, x: number, y: number, onda: number): 
       }
     }
   }
-  f.mapa(Math.round(x) - 9, Math.round(y) - 17, desenho, cores);
+  if (id === 'chapeuPalha') {
+    // Ponta do lenço solta atrás.
+    for (let i = 0; i < 9; i++) {
+      const t = i / 9;
+      f.caixa(x - 7 - t * 8, y + 1 + t * 3 + Math.sin(onda - t * 4) * t * 2.2, 2, i < 6 ? 3 : 2, cores[i % 4 === 3 ? 'R' : 'r']);
+    }
+  }
+  f.mapa(Math.round(x) - desenho[0].length / 2, Math.round(y) - 17, desenho, cores);
 }
 
 interface Traje {
@@ -143,7 +178,60 @@ const CASCO: Tons = ['#a8dc9c', '#62a868', '#386f50', '#21483c'];
 const VENTRE: Tons = ['#fff2cc', '#e8cc90', '#b8925c', '#7a5a3c'];
 const COURO: Tons = ['#8c6a48', '#694a38', '#4a322c', '#32211f'];
 
+const LINHO: Tons = ['#f4ead0', '#d8c8a4', '#a89878', '#746652'];
+const MUSGO: Tons = ['#6e8258', '#526642', '#3a4a34', '#283428'];
+const SELA: Tons = ['#d08a4c', '#a86434', '#784426', '#4c2a1c'];
+
 export const TRAJES: Record<IdCouraca, Traje> = {
+  // Viajante: colete de couro amarrado sobre linho, bolsa na cintura e manta enrolada nas costas.
+  coleteCouro: {
+    roupa: { manga: LINHO, pele: ['#f0bc90', '#d89c74', '#a86c54', '#784838'], calca: MUSGO, canela: LINHO, sapato: [SELA[2], SELA[3]] },
+    costas(f, { x, y }) {
+      f.membro(x - 7, y + 3, x - 7, y + 9, 3.6, 3.6, ['#7aa0b8', '#54788f', '#3a566c', '#28394c']);
+      for (const j of [2, 9]) f.caixa(x - 11, y + j, 8, 1, SELA[1]);
+      f.ponto(x - 8, y + 5, '#a8c8d8');
+      f.ponto(x - 7, y + 7, '#28394c');
+    },
+    tronco(f, pescoco, quadril) {
+      const alto = quadril.y - pescoco.y;
+      for (let j = 0; j < alto + 5; j++) {
+        const { x } = entre(pescoco, quadril, Math.min(1, j / alto));
+        const meia = j < alto ? 5.8 - Math.abs(j - 3) * 0.12 : 5 + (j - alto) * 0.45;
+        for (let i = -Math.round(meia); i <= meia; i++) {
+          // Aberto na frente: aparece o linho, com o cordão cruzado.
+          const vao = Math.abs(i - 2) < 1.6 && j < alto - 2;
+          const cordao = vao && j % 3 === 1;
+          const barra = j === alto + 4 || (j > alto && (i + 40) % 4 === 0);
+          f.ponto(x + i, pescoco.y + j, cordao ? SELA[3] : vao ? LINHO[1] : barra ? SELA[3] : luz(SELA, i / meia));
+        }
+      }
+      // Cinto, fivela e bolsa.
+      for (let i = -5; i <= 5; i++) f.caixa(quadril.x + i, quadril.y - 2, 1, 2, COURO[i < 0 ? 1 : 2]);
+      f.caixa(quadril.x + 1, quadril.y - 2, 2, 2, '#ffe08a');
+      f.caixa(quadril.x - 5, quadril.y, 4, 4, SELA[2]);
+      f.caixa(quadril.x - 5, quadril.y, 4, 1, SELA[0]);
+      // Gola de pelo.
+      for (let i = -5; i <= 5; i++) f.caixa(pescoco.x + i, pescoco.y + (i % 2 ? 0 : 1), 1, 3, LINHO[(i + 6) % 3 === 0 ? 0 : i > 2 ? 2 : 1]);
+    },
+    ombro(f, { x, y }, _ar, escuro) {
+      const tons = escuro ? SELA.slice(1) : SELA;
+      f.membro(x - 1, y + 0.6, x - 1, y + 1.4, 3.6, 3.4, tons);
+      f.caixa(x - 4, y + 4, 7, 1, escuro ? SELA[3] : SELA[2]);
+      for (const dx of [-3, -1, 1]) f.ponto(x + dx, y + 2, LINHO[escuro ? 2 : 0]);
+    },
+    braco(f, cotovelo, mao, escuro) {
+      const [a, b] = [entre(cotovelo, mao, 0.3), entre(cotovelo, mao, 0.8)];
+      f.membro(a.x, a.y, b.x, b.y, 2.3, 2, escuro ? SELA.slice(1) : SELA);
+    },
+    perna(f, _quadril, joelho, tornozelo, _sola, _dedos, escura) {
+      // Faixas enroladas na canela.
+      for (const t of [0.35, 0.6, 0.85]) {
+        const p = entre(joelho, tornozelo, t);
+        f.caixa(p.x - 2, p.y, 5, 1, LINHO[escura ? 3 : 2]);
+      }
+      f.membro(joelho.x + 1, joelho.y, joelho.x + 1, joelho.y, 1.6, 1.6, escura ? SELA.slice(1) : SELA);
+    },
+  },
   // Guerreiro em brasa: carvão por baixo, placas vermelhas e uma capa que termina em fogo.
   couracaBrasa: {
     roupa: { manga: CARVAO, pele: CARVAO, calca: CARVAO, canela: BRASA, sapato: [CARVAO[1], CARVAO[3]] },
@@ -282,13 +370,13 @@ const LADO_DA_PECA = 28;
 /** A peça guardada: o mesmo desenho que vai no corpo, sem o Ren dentro. */
 export function pecaGuardada(id: IdPeca): Folha {
   const f = new Folha(LADO_DA_PECA, LADO_DA_PECA);
-  if (id === 'elmoLua' || id === 'elmoSeda' || id === 'elmoMare') {
-    elmo(id, f, 15, 22, 1);
+  if (id in ELMOS) {
+    elmo(id as IdElmo, f, 15, 22, 1);
   } else {
     const traje = TRAJES[id as IdCouraca];
     const ar = { vento: 0, onda: 1 };
     const [pescoco, quadril] = [{ x: 15, y: 9 }, { x: 15, y: 21 }];
-    if (id === 'couracaCasco') traje.costas(f, pescoco, ar);
+    if (id === 'couracaCasco' || id === 'coleteCouro') traje.costas(f, pescoco, ar);
     traje.ombro(f, { x: 21, y: 13 }, ar, true);
     traje.tronco(f, pescoco, quadril, ar);
     traje.ombro(f, { x: 10, y: 13 }, ar, false);

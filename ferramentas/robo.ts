@@ -40,9 +40,13 @@ export interface Resultado {
   lobos: number;
   sombras: number;
   luzes: number;
+  /** Segundos da luta em que o chefe caiu. */
+  lutaFinal: number;
 }
 
 const PASSO = 1 / 30;
+/** Minutos em uma região até o robô desistir. */
+const LIMITE = 300;
 const PARADO: Ponto = { x: 0, y: 0 };
 
 export function sorteFixa(semente: number): () => number {
@@ -80,17 +84,12 @@ function fugir(mundo: Mundo, inimigo: Inimigo): Ponto {
   return PARADO;
 }
 
-export function jogarRegiao1(jogador: Jogador, semente: number, limiteMinutos = 60): Resultado {
-  const sorte = sorteFixa(semente);
-  return jogar(criarMundo(0, sorte), 1, jogador, sorte, limiteMinutos);
-}
-
 /** Joga tudo até esta região, sempre com o tipo certo. O tempo devolvido é só o da última. */
-export function jogarAte(regiao: IdRegiao, jogador: Jogador, semente: number, limiteMinutos = 120): Resultado {
+export function jogarAte(regiao: IdRegiao, jogador: Jogador, semente: number, limiteMinutos = LIMITE): Resultado {
   const sorte = sorteFixa(semente);
   const mundo = criarMundo(0, sorte);
   for (let r = 1; r < regiao; r++) {
-    jogar(mundo, r as IdRegiao, { ...jogador, teimoso: false }, sorte, 120);
+    jogar(mundo, r as IdRegiao, { ...jogador, teimoso: false }, sorte, LIMITE);
     Object.assign(mundo.heroi, { x: 62, y: 300, vida: mundo.heroi.atributos.vida, caido: 0 });
     entrarNaSala(mundo, `${r + 1}-1` as IdSala, sorte, []);
   }
@@ -135,13 +134,13 @@ function lutar(mundo: Mundo, jogador: Jogador, sorte: () => number, desvia: Map<
 }
 
 /** Joga o jogo inteiro e devolve o mundo com a Torre aberta. */
-export function jogarTudo(jogador: Jogador, semente: number, aoVencer?: (regiao: number, mundo: Mundo) => void): Mundo {
+export function jogarTudo(jogador: Jogador, semente: number, aoVencer?: (regiao: number, mundo: Mundo, resultado: Resultado) => void, ate = 6): Mundo {
   const sorte = sorteFixa(semente);
   const mundo = criarMundo(0, sorte);
-  for (let r = 1; r <= 6; r++) {
-    jogar(mundo, r as IdRegiao, jogador, sorte, 120);
-    aoVencer?.(r, mundo);
-    if (r < 6) {
+  for (let r = 1; r <= ate; r++) {
+    const resultado = jogar(mundo, r as IdRegiao, jogador, sorte, LIMITE);
+    aoVencer?.(r, mundo, resultado);
+    if (r < ate) {
       Object.assign(mundo.heroi, { x: 62, y: 300, vida: mundo.heroi.atributos.vida, caido: 0 });
       entrarNaSala(mundo, `${r + 1}-1` as IdSala, sorte, []);
     }
@@ -210,6 +209,8 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
   let voltas = 0;
   let venceu = false;
   let indoAoChefe = false;
+  let chegou = 0;
+  let lutaFinal = 0;
   let sentido: 1 | -1 = 1;
   const desvia = new Map<Inimigo, boolean>();
 
@@ -260,19 +261,26 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
       }
     }
 
-    for (const e of atualizar(mundo, direcao, PASSO, sorte)) {
+    const eventos = atualizar(mundo, direcao, PASSO, sorte);
+    // Medido antes de contar o tempo das idas ao Corujão e à forja.
+    const { jogado } = mundo;
+    for (const e of eventos) {
       if (e.tipo === 'heroiCaiu') {
         quedas++;
         // Caiu no chefe: junta mais força antes de tentar de novo.
-        if (mundo.sala === salaDoChefe) voltas = jogador.voltas - 3;
+        if (mundo.sala === salaDoChefe) voltas = jogador.voltas - 6;
         indoAoChefe = false;
         sentido = 1;
       }
       if (e.tipo === 'mudouSala' && e.sala === salaDoChefe) {
         tentativas++;
+        chegou = mundo.jogado;
         primeira ||= (mundo.jogado - inicio) / 60;
       }
-      if (e.tipo === 'chefeVencido') venceu = true;
+      if (e.tipo === 'chefeVencido') {
+        venceu = true;
+        lutaFinal = jogado - chegou;
+      }
       if (e.tipo === 'mudouSala' || (e.tipo === 'morte' && e.arma)) {
         arrumarArmas(mundo, jogador);
         usarLivro(mundo);
@@ -297,6 +305,7 @@ function jogar(mundo: Mundo, regiao: IdRegiao, jogador: Jogador, sorte: () => nu
     lobos: mundo.lobos.vencidos,
     sombras: mundo.sombras.vencidos,
     luzes: mundo.luzes.acesos.length,
+    lutaFinal,
   };
 }
 

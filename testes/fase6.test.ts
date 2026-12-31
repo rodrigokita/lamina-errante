@@ -57,7 +57,7 @@ describe('Regiões 5 e 6', () => {
     mundo.inimigos['1-1'] = mundoCom(lugares).inimigos['1-1'];
     expect(limpar(mundo)).toContainEqual({ tipo: 'chefeVencido', especie: 'ogro', primeiraVez: true });
     expect(mundo.heroi).toMatchObject({ corpoAberto: true, corpo: 'couracaBrasa' });
-    expect(defesaDoHeroi(mundo.heroi, 'perfuracao')).toBe(24_000);
+    expect(defesaDoHeroi(mundo.heroi, 'perfuracao')).toBe(240);
     mundo.heroi.pecas.couracaCasco = 1;
     expect(melhorCombinacao(mundo)).toBe(true);
     expect(mundo.heroi.corpo).toBe('couracaCasco');
@@ -193,7 +193,7 @@ describe('Caçada Sombria', () => {
     };
     mundo.chefesVencidos = ['capitao'];
     const primeira = acabar(METAS[3].etapa);
-    expect(primeira).toMatchObject({ recorde: true, caiu: false, copias: 4 });
+    expect(primeira).toMatchObject({ recorde: true, caiu: false, copias: 2 });
     expect(primeira.metas).toHaveLength(3);
     expect(mundo.heroi.armas[mitica]).toBeUndefined();
     expect(mundo).toMatchObject({ sala: '1-2', arena: null, tinta: 60 });

@@ -231,6 +231,24 @@ body {
   background: #d2232a;
 }
 
+#telas .automatico {
+  position: absolute;
+  right: 10px;
+  top: calc(40% + 78px);
+  width: 56px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 15px;
+  background: #3b344ad9;
+}
+
+#telas .automatico.ligado {
+  color: #2a1a10;
+  text-shadow: none;
+  background: #ffd45e;
+  box-shadow: inset 0 0 0 1px #fff6c8, 0 0 12px #ffd45eb0;
+}
+
 #telas .configurar {
   left: 10px;
   top: calc(var(--topo) + 116px);
@@ -991,6 +1009,20 @@ body {
   grid-column: 1 / -1;
 }
 
+.elmoDaBolsa.falta {
+  opacity: 0.85;
+}
+
+/* Só a sombra: o visual aparece quando a peça for sua. */
+.falta .quadro {
+  background: #57506a;
+}
+
+.falta .quadro img,
+.falta .quadro canvas {
+  filter: brightness(0);
+}
+
 .defende {
   color: #1f6a3a;
   font-weight: 700;
@@ -1197,23 +1229,4 @@ body {
   left: 62px;
   top: calc(var(--topo) + 116px);
   background: #6a43a2;
-}
-
-/* Escolher o lugar do controle: a caixa sobe para deixar o jogo à vista. */
-.modal.ajuste {
-  justify-content: flex-start;
-  background: #1b162659;
-}
-
-.circulo {
-  position: absolute;
-  bottom: calc(var(--base) + var(--altura) - var(--raio));
-  width: calc(var(--raio) * 2);
-  height: calc(var(--raio) * 2);
-  box-sizing: border-box;
-  transform: translateX(-50%);
-  border: 3px dashed #ffe7a0;
-  border-radius: 50%;
-  background: radial-gradient(#ffffffb0 0 40%, #261a3080 42%);
-  touch-action: none;
 }

@@ -35,10 +35,10 @@ export const HEROI = {
 /** Metade dos inimigos dá dano, um terço dá vida, o resto divide regeneração e defesa. */
 export const CHANCE_PREMIO = { dano: 1 / 2, vida: 1 / 3, regeneracao: 1 / 12, defesa: 1 / 12 };
 export const REGENERACAO_POR_VIDA = 0.02;
-export const DEFESA_POR_DANO = 0.5;
+export const DEFESA_POR_VIDA = 0.05;
 
 /** Segundos até o inimigo voltar. */
-export const RETORNO = { comum: 45, elite: 180, chefe: 600 };
+export const RETORNO = { comum: 45, elite: 480, chefe: 600 };
 /** O inimigo espera para voltar se o herói estiver mais perto que isto. */
 export const DISTANCIA_SEGURA_RETORNO = 60;
 

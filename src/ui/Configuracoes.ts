@@ -8,7 +8,6 @@ interface Acoes {
   trocar: (salvo: Salvamento) => Promise<void>;
   recomecar: () => Promise<void>;
   destravar: () => void;
-  moverControle: () => void;
   /** Nulo dentro do teste: lá não se mexe no progresso. */
   testar: (() => void) | null;
 }
@@ -27,7 +26,6 @@ export function abrirConfiguracoes(acoes: Acoes): void {
       ? 'O jogo salva sozinho. Guarde um código de vez em quando: limpar o navegador apaga tudo.'
       : 'Você está no modo de teste. Seu progresso de verdade está guardado.'),
   );
-  caixa.append(botao('Mudar o controle de lugar', irPara(acoes.moverControle)));
   const destravar = botao('Destravar personagem', irPara(acoes.destravar));
   if (!acoes.testar) {
     caixa.append(destravar);

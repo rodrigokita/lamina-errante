@@ -25,7 +25,6 @@ import { abrirBolsa, type Aba } from '../ui/Bolsa';
 import { BarraEspacos } from '../ui/BarraEspacos';
 import { abrirConfiguracoes } from '../ui/Configuracoes';
 import { RAIO_CONTROLE } from '../ui/controle';
-import { ajustarControle } from '../ui/LugarDoControle';
 import { abrirModal, avisar, botao, criar, formatarTempo, telas } from '../ui/dom';
 import { mostrarFalas } from '../ui/Dialogo';
 import { Flutuantes } from '../ui/Flutuantes';
@@ -33,10 +32,12 @@ import { iconeDoPremio, ICONE_TIPO } from '../ui/icones';
 import { imagem } from '../ui/imagens';
 import { Mapa } from '../ui/Mapa';
 import { Painel } from '../ui/Painel';
+import { manterAcesa } from '../ui/tela';
+import { mudarPreferencia, preferencias } from '../preferencias';
 import { tocar } from '../som/som';
 import type { Jogo } from './Jogo';
 
-const NOVA_PECA = { cabeca: 'Elmo novo', corpo: 'Couraça nova' } as const;
+const NOVA_PECA = { cabeca: 'Peça nova', corpo: 'Peça nova' } as const;
 const DURACAO_BORDA = 0.35;
 const MAXIMO_BANDEIRAS = 8;
 
@@ -447,16 +448,33 @@ export class Interface extends Phaser.Scene {
       trocar: (salvo) => jogo.trocarProgresso(salvo),
       recomecar: () => jogo.recomecar(),
       destravar: () => jogo.destravar(),
-      moverControle: () => ajustarControle(() => jogo.porControle()),
       testar: jogo.emTeste ? null : testar,
     }), 'configurar');
     configurar.append(imagem('icone_engrenagem', 1.4));
     configurar.setAttribute('aria-label', 'Configurações');
-    telas().append(this.bolsa, configurar);
+    telas().append(this.bolsa, configurar, this.botaoAutomatico());
     this.espacos = new BarraEspacos(abrir);
     this.espacos.redesenhar(jogo.mundo.heroi);
     this.mapa = new Mapa(() => jogo.mundo, (sala) => jogo.viajar(sala));
     this.placar = new Placar();
+  }
+
+  /** Liga e desliga a caça sozinha. Fica ligada entre uma abertura e outra do jogo. */
+  private botaoAutomatico(): HTMLButtonElement {
+    const mostrar = () => {
+      const ligado = preferencias.automatico;
+      b.classList.toggle('ligado', ligado);
+      b.setAttribute('aria-pressed', String(ligado));
+      manterAcesa(ligado);
+    };
+    const b = botao('Auto', () => {
+      mudarPreferencia('automatico', !preferencias.automatico);
+      mostrar();
+      if (preferencias.automatico) avisar(TEXTOS.automatico, 5);
+    }, 'automatico');
+    b.setAttribute('aria-label', 'Modo automático');
+    mostrar();
+    return b;
   }
 
   private abrirBolsa(aba?: Aba): void {
@@ -548,13 +566,13 @@ export class Interface extends Phaser.Scene {
 
   private desenharControle(): void {
     const { tela, controle } = this.jogo;
-    const d = tela.densidade;
-    const { centro, dedo } = controle;
-    const { x, y } = dedo ? vetorDoControle(dedo.x - centro.x, dedo.y - centro.y, RAIO_CONTROLE, 0) : { x: 0, y: 0 };
-    const forca = dedo ? 1 : 0.6;
     this.controle.clear();
-    this.controle.fillStyle(0x261a30, 0.28 * forca).fillCircle(centro.x * d, centro.y * d, RAIO_CONTROLE * d);
-    this.controle.lineStyle(2 * d, 0xffffff, 0.55 * forca).strokeCircle(centro.x * d, centro.y * d, RAIO_CONTROLE * d);
-    this.controle.fillStyle(0xffffff, 0.6 * forca).fillCircle((centro.x + x * RAIO_CONTROLE) * d, (centro.y + y * RAIO_CONTROLE) * d, 21 * d);
+    if (!controle.toque) return;
+    const { centro, dedo } = controle.toque;
+    const d = tela.densidade;
+    const { x, y } = vetorDoControle(dedo.x - centro.x, dedo.y - centro.y, RAIO_CONTROLE, 0);
+    this.controle.fillStyle(0x261a30, 0.28).fillCircle(centro.x * d, centro.y * d, RAIO_CONTROLE * d);
+    this.controle.lineStyle(2 * d, 0xffffff, 0.55).strokeCircle(centro.x * d, centro.y * d, RAIO_CONTROLE * d);
+    this.controle.fillStyle(0xffffff, 0.6).fillCircle((centro.x + x * RAIO_CONTROLE) * d, (centro.y + y * RAIO_CONTROLE) * d, 20 * d);
   }
 }
