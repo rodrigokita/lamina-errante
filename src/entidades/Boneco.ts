@@ -7,7 +7,7 @@ const DURACAO_PISCAR = 0.12;
 const BRANCO = 0.04;
 const COR_DA_DOR = 0xffa49c;
 /** Pixels por segundo que as pernas andam quando o corpo não sai do lugar. */
-const PASSO_PRESO = 30;
+export const PASSO_PRESO = 30;
 const COR_TINTA = 0x17121f;
 export const CAMADA_SILHUETA = 2000;
 export const OPACIDADE_DA_SOMBRA = 0.3;

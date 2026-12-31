@@ -299,4 +299,15 @@ describe('para onde Ren olha', () => {
     rodar(mundo, 0.5, { x: -1, y: 0 });
     expect(mundo.heroi.lado).toBe(-1);
   });
+
+  it('subindo com o dedo um pouco torto, não fica virando de um lado para o outro', () => {
+    const mundo = mundoCom([]);
+    Object.assign(mundo.heroi, { x: 300, y: 390, lado: 1 });
+    for (const x of [-0.25, 0.25, -0.25]) {
+      rodar(mundo, 0.1, { x, y: -0.97 });
+      expect(mundo.heroi.lado).toBe(1);
+    }
+    rodar(mundo, 0.1, { x: -0.5, y: -0.87 });
+    expect(mundo.heroi.lado).toBe(-1);
+  });
 });

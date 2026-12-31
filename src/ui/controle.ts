@@ -1,8 +1,12 @@
 import { vetorDoControle, type Ponto } from '../sistemas/espaco';
 
 /** Em pontos de tela, para ter o mesmo tamanho em qualquer celular. */
-export const RAIO_CONTROLE = 44;
+export const RAIO_CONTROLE = 50;
 const ZONA_MORTA = 6;
+/** Até esta distância do centro o toque já pega no controle. Depois de pegar, o dedo pode ir longe. */
+const ALCANCE_DO_TOQUE = 150;
+/** Do centro até a base da tela: logo acima dos espaços de arma. */
+export const ALTURA_DO_CONTROLE = 130;
 
 const TECLAS: Record<string, Ponto> = {
   KeyW: { x: 0, y: -1 },
@@ -15,23 +19,26 @@ const TECLAS: Record<string, Ponto> = {
   ArrowRight: { x: 1, y: 0 },
 };
 
-/** Controle virtual que nasce onde o dedo tocar. Também lê WASD e setas. */
+/** Controle virtual fixo: a direção é sempre a do dedo em relação ao mesmo centro. Também lê WASD e setas. */
 export class Controle {
-  /** Centro e dedo, em pontos a partir do canto do jogo. Nulo sem toque. */
-  toque: { centro: Ponto; dedo: Ponto } | null = null;
+  /** Centro, em pontos a partir do canto do jogo. */
+  centro: Ponto = { x: 0, y: 0 };
+  /** Onde está o dedo. Nulo sem toque. */
+  dedo: Ponto | null = null;
   private idDedo: number | null = null;
   private readonly teclas = new Set<string>();
 
   constructor(private readonly area: HTMLElement) {
     area.addEventListener('pointerdown', (e) => {
-      if (this.idDedo !== null) return;
-      this.idDedo = e.pointerId;
+      // O primeiro dedo na tela sempre assume, mesmo que o celular não tenha avisado que o anterior saiu.
+      if (this.idDedo !== null && !e.isPrimary) return;
       const ponto = this.local(e);
-      this.toque = { centro: ponto, dedo: ponto };
+      if (Math.hypot(ponto.x - this.centro.x, ponto.y - this.centro.y) > ALCANCE_DO_TOQUE) return;
+      this.idDedo = e.pointerId;
+      this.dedo = ponto;
     });
     window.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== this.idDedo || !this.toque) return;
-      this.arrastar(this.local(e));
+      if (e.pointerId === this.idDedo) this.dedo = this.local(e);
     });
     const soltar = (e: PointerEvent) => {
       if (e.pointerId === this.idDedo) this.soltarDedo();
@@ -57,10 +64,7 @@ export class Controle {
 
   /** Direção com tamanho de 0 a 1. */
   direcao(): Ponto {
-    if (this.toque) {
-      const { centro, dedo } = this.toque;
-      return vetorDoControle(dedo.x - centro.x, dedo.y - centro.y, RAIO_CONTROLE, ZONA_MORTA);
-    }
+    if (this.dedo) return vetorDoControle(this.dedo.x - this.centro.x, this.dedo.y - this.centro.y, RAIO_CONTROLE, ZONA_MORTA);
     let x = 0;
     let y = 0;
     for (const tecla of this.teclas) {
@@ -71,23 +75,14 @@ export class Controle {
     return tamanho > 0 ? { x: x / tamanho, y: y / tamanho } : { x: 0, y: 0 };
   }
 
-  /** Se o dedo passa do limite, o centro vai atrás: virar fica sempre rápido. */
-  private arrastar(dedo: Ponto): void {
-    let { centro } = this.toque!;
-    const dx = dedo.x - centro.x;
-    const dy = dedo.y - centro.y;
-    const d = Math.hypot(dx, dy);
-    if (d > RAIO_CONTROLE) {
-      const sobra = (d - RAIO_CONTROLE) / d;
-      centro = { x: centro.x + dx * sobra, y: centro.y + dy * sobra };
-    }
-    this.toque = { centro, dedo };
+  /** Uma janela abriu no meio do arrasto. Quem não tirar o dedo volta a andar assim que ela fechar. */
+  pausar(): void {
+    this.dedo = null;
   }
 
-  /** Usado também quando uma janela abre no meio de um arrasto. */
-  soltarDedo(): void {
+  private soltarDedo(): void {
     this.idDedo = null;
-    this.toque = null;
+    this.dedo = null;
   }
 
   private local(e: PointerEvent): Ponto {

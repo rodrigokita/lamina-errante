@@ -15,7 +15,7 @@ const RUBRO = { quem: '???', retrato: 'retrato_rubro' };
 
 export const TEXTOS = {
   heroi: 'Ren',
-  ajudaInicial: 'Toque e arraste para andar.\nA espada ataca sozinha.',
+  ajudaInicial: 'Arraste o círculo para andar.\nA espada ataca sozinha.',
   caiu: 'Caiu',
   caminhoFechado: 'O caminho está fechado.',
   resistiu: 'Número vermelho: ele resiste a esse tipo. Troque a arma!',

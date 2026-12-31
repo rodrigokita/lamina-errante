@@ -79,7 +79,7 @@ As regras em `sistemas/` devem ser funções puras, sem depender do Phaser, para
 
 ### Controle
 
-- Um dedo: controle virtual que aparece onde tocar. Também aceitar WASD e setas.
+- Um dedo: controle virtual fixo, no centro baixo da tela. Tocar perto já pega, e o dedo pode ir além do círculo. Também aceitar WASD e setas.
 - Não existe botão de ataque. Cada arma ataca sozinha quando há inimigo no alcance.
 - O herói pode atacar andando. Andar serve para escolher a luta e sair da área vermelha dos chefes.
 
