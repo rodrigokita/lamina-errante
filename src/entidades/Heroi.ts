@@ -8,7 +8,7 @@ import { CHAO as CHAO_DE_REN, posturaDeRen, renCaindo, type Momento, type Postur
 import { ARMAS } from '../dados/armas';
 import { HEROI } from '../dados/balanceamento';
 import type { Heroi as DadosHeroi } from '../sistemas/estado';
-import { Boneco } from './Boneco';
+import { Boneco, PASSO_PRESO } from './Boneco';
 import { Espada } from './Espada';
 
 const TEXTURA = 'ren_vivo';
@@ -76,11 +76,13 @@ export class Heroi extends Boneco {
     if (jeito !== this.jeito) this.golpe = null;
     this.jeito = jeito;
     this.veste = dados;
-    const { andado, corpo } = this;
-    const deX = corpo.x;
+    const { x: deX, y: deY } = this.corpo;
     this.posicionar(dados.x, dados.y, dados.lado, dt);
-    const recua = (corpo.x - deX) * dados.lado < -0.05;
-    this.passo += ((this.andado - andado) / CHAO_POR_DESENHO) * (recua ? -1 : 1);
+    const paraOLado = this.corpo.x - deX;
+    const chao = Math.hypot(paraOLado, ((this.corpo.y - deY) * HEROI.velocidade) / HEROI.velocidadeVertical);
+    // Só recua quem anda mesmo para trás: subindo ou descendo um pouco torto as pernas seguem para a frente.
+    const recua = paraOLado * dados.lado < -0.5 * chao;
+    this.passo += (Math.max(chao, dt * PASSO_PRESO) / CHAO_POR_DESENHO) * (recua ? -1 : 1);
     this.relogio += dt;
     this.calma += dt;
     this.dor = Math.max(0, this.dor - dt);

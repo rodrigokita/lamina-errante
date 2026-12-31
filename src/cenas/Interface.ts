@@ -12,6 +12,7 @@ import { relacoesDe } from '../sistemas/combate';
 import { inimigosAqui, regiaoAtual, type Evento, type Inimigo } from '../sistemas/estado';
 import { vidaMaxima } from '../sistemas/livro';
 import { DURACAO_SUMIR } from '../entidades/Inimigo';
+import { vetorDoControle } from '../sistemas/espaco';
 import { bandeiras } from '../sistemas/mapa';
 import type { Assunto } from '../sistemas/missoes';
 import { formatar } from '../sistemas/numeros';
@@ -545,16 +546,12 @@ export class Interface extends Phaser.Scene {
   private desenharControle(): void {
     const { tela, controle } = this.jogo;
     const d = tela.densidade;
-    const { toque } = controle;
-    const centro = toque?.centro ?? {
-      x: tela.largura / 2 / d,
-      y: (tela.altura - tela.margemBase) / d - 130,
-    };
-    const dedo = toque?.dedo ?? centro;
-    const forca = toque ? 1 : 0.45;
+    const { centro, dedo } = controle;
+    const { x, y } = dedo ? vetorDoControle(dedo.x - centro.x, dedo.y - centro.y, RAIO_CONTROLE, 0) : { x: 0, y: 0 };
+    const forca = dedo ? 1 : 0.6;
     this.controle.clear();
     this.controle.fillStyle(0x261a30, 0.28 * forca).fillCircle(centro.x * d, centro.y * d, RAIO_CONTROLE * d);
     this.controle.lineStyle(2 * d, 0xffffff, 0.55 * forca).strokeCircle(centro.x * d, centro.y * d, RAIO_CONTROLE * d);
-    this.controle.fillStyle(0xffffff, 0.6 * forca).fillCircle(dedo.x * d, dedo.y * d, 18 * d);
+    this.controle.fillStyle(0xffffff, 0.6 * forca).fillCircle((centro.x + x * RAIO_CONTROLE) * d, (centro.y + y * RAIO_CONTROLE) * d, 21 * d);
   }
 }

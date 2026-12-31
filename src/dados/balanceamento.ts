@@ -26,6 +26,8 @@ export const ATRIBUTOS_INICIAIS: Atributos = {
 export const HEROI = {
   /** Atravessa a largura da tela em um segundo e meio. */
   velocidade: 150,
+  /** Subindo e descendo. O chão inclinado encurta o caminho, mas não a ponto de parecer que ele empaca. */
+  velocidadeVertical: 120,
   /** Segundos caído antes de renascer. */
   tempoCaido: 2,
 };

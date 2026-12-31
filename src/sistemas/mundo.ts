@@ -2,7 +2,7 @@
  * Um passo do jogo: recebe o estado e o tempo que passou, muda o estado
  * e devolve o que aconteceu. A tela só mostra o resultado.
  */
-import { DESCANSO, HEROI, PESO_VERTICAL, INTERVALO_REGENERACAO } from '../dados/balanceamento';
+import { DESCANSO, HEROI, INTERVALO_REGENERACAO } from '../dados/balanceamento';
 import { santuarioDe } from '../dados/regioes';
 import { atualizarArena } from './arena';
 import { atacarComHeroi, encarado } from './armas';
@@ -56,18 +56,22 @@ export function renascer(mundo: Mundo, sorte: Sorte, eventos: Evento[]): void {
   entrarNaSala(mundo, santuario.sala, sorte, eventos);
 }
 
+/** Parte do movimento que precisa ser para o lado para Ren se virar: uns 20 graus. */
+const VIRADA = 0.35;
+
 function moverHeroi(mundo: Mundo, direcao: Ponto, dt: number): void {
   const { heroi } = mundo;
   const alvo = encarado(mundo, dt);
   heroi.andando = direcao.x !== 0 || direcao.y !== 0;
   if (!heroi.andando) return;
-  const passo = HEROI.velocidade * (1 + bonus(heroi, 'andar')) * dt;
-  heroi.x += direcao.x * passo;
-  heroi.y += (direcao.y / PESO_VERTICAL) * passo;
+  const tempo = (1 + bonus(heroi, 'andar')) * dt;
+  heroi.x += direcao.x * HEROI.velocidade * tempo;
+  heroi.y += direcao.y * HEROI.velocidadeVertical * tempo;
   prenderNoChao(heroi, salaAtual(mundo));
   if (alvo) {
     if (Math.abs(alvo.x - heroi.x) > 2) heroi.lado = alvo.x > heroi.x ? 1 : -1;
-  } else if (Math.abs(direcao.x) > 0.1) heroi.lado = direcao.x > 0 ? 1 : -1;
+    // Subindo ou descendo, o dedo nunca vai bem reto: só vira quem anda mesmo para o lado.
+  } else if (Math.abs(direcao.x) > VIRADA * Math.hypot(direcao.x, direcao.y)) heroi.lado = direcao.x > 0 ? 1 : -1;
 }
 
 function regenerar(mundo: Mundo, dt: number): void {
