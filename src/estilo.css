@@ -312,9 +312,9 @@ body {
 
 /* Recados */
 .avisos {
-  /* Embaixo, acima dos espaços: não cobre a luta. */
+  /* Em cima, no céu: não cobre a luta nem o controle. */
   position: absolute;
-  bottom: calc(var(--base) + 84px);
+  top: calc(var(--topo) + 166px);
   left: 24px;
   right: 24px;
   display: flex;
@@ -687,7 +687,7 @@ body {
   font-weight: 600;
 }
 
-.premios .pixel {
+.premios .pixel:not(.vitrine .pixel) {
   margin-right: 8px;
   padding: 3px;
   border-radius: 4px;
@@ -761,15 +761,18 @@ body {
 }
 
 /* Os recados descem enquanto a faixa está na tela. */
+/* A faixa da região passa na frente: os avisos descem. */
+#telas:has(.faixa) .avisos {
+  top: calc(27% + 128px);
+}
+
 #telas:has(.dialogo) .avisos {
   top: 47%;
-  bottom: auto;
 }
 
 /* Com uma janela aberta, só o último aviso, sobre a borda de cima. */
 #telas:has(.modal) .avisos {
   top: calc(var(--topo) + 2px);
-  bottom: auto;
 }
 
 #telas:has(.modal) .aviso:not(:last-child) {
@@ -1190,8 +1193,27 @@ body {
 
 #telas .emTeste {
   position: absolute;
-  left: 50%;
-  bottom: calc(var(--base) + 78px);
-  transform: translateX(-50%);
+  /* Ao lado da engrenagem, longe do controle. */
+  left: 62px;
+  top: calc(var(--topo) + 116px);
   background: #6a43a2;
+}
+
+/* Escolher o lugar do controle: a caixa sobe para deixar o jogo à vista. */
+.modal.ajuste {
+  justify-content: flex-start;
+  background: #1b162659;
+}
+
+.circulo {
+  position: absolute;
+  bottom: calc(var(--base) + var(--altura) - var(--raio));
+  width: calc(var(--raio) * 2);
+  height: calc(var(--raio) * 2);
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  border: 3px dashed #ffe7a0;
+  border-radius: 50%;
+  background: radial-gradient(#ffffffb0 0 40%, #261a3080 42%);
+  touch-action: none;
 }

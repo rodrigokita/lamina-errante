@@ -25,6 +25,7 @@ import { abrirBolsa, type Aba } from '../ui/Bolsa';
 import { BarraEspacos } from '../ui/BarraEspacos';
 import { abrirConfiguracoes } from '../ui/Configuracoes';
 import { RAIO_CONTROLE } from '../ui/controle';
+import { ajustarControle } from '../ui/LugarDoControle';
 import { abrirModal, avisar, botao, criar, formatarTempo, telas } from '../ui/dom';
 import { mostrarFalas } from '../ui/Dialogo';
 import { Flutuantes } from '../ui/Flutuantes';
@@ -154,6 +155,7 @@ export class Interface extends Phaser.Scene {
 
     this.painel.atualizar(mundo);
     this.queda.setVisible(caido);
+    this.ajuda.setVisible(!caido);
 
     if (heroi.andando && !this.jaAndou) {
       this.jaAndou = true;
@@ -445,6 +447,7 @@ export class Interface extends Phaser.Scene {
       trocar: (salvo) => jogo.trocarProgresso(salvo),
       recomecar: () => jogo.recomecar(),
       destravar: () => jogo.destravar(),
+      moverControle: () => ajustarControle(() => jogo.porControle()),
       testar: jogo.emTeste ? null : testar,
     }), 'configurar');
     configurar.append(imagem('icone_engrenagem', 1.4));

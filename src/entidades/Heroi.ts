@@ -36,6 +36,8 @@ export class Heroi extends Boneco {
   private folego = 0;
   private relogio = 0;
   private dor = 0;
+  /** Ren apanha o tempo todo no meio de um bando: só avermelha, sem clarão. */
+  protected override branco = 0;
   private golpe: number | null = null;
   private qual: 0 | 1 = 1;
   /** Segundos desde o último golpe. */

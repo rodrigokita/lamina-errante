@@ -1,12 +1,25 @@
-import { vetorDoControle, type Ponto } from '../sistemas/espaco';
+import { limitar, vetorDoControle, type Ponto } from '../sistemas/espaco';
 
 /** Em pontos de tela, para ter o mesmo tamanho em qualquer celular. */
 export const RAIO_CONTROLE = 50;
 const ZONA_MORTA = 6;
 /** Até esta distância do centro o toque já pega no controle. Depois de pegar, o dedo pode ir longe. */
 const ALCANCE_DO_TOQUE = 150;
-/** Do centro até a base da tela: logo acima dos espaços de arma. */
-export const ALTURA_DO_CONTROLE = 130;
+/** Onde fica o centro: parte da largura da tela e pontos acima da base. */
+export interface LugarDoControle {
+  x: number;
+  base: number;
+}
+export const LUGAR_PADRAO: LugarDoControle = { x: 0.5, base: 215 };
+
+/** O círculo inteiro cabe na tela, sem encostar nos espaços de arma nem subir até os painéis. */
+export function caberNaTela({ x, base }: LugarDoControle, largura: number, altura: number): LugarDoControle {
+  const folga = RAIO_CONTROLE + 8;
+  return {
+    x: limitar(x * largura, folga, largura - folga) / largura,
+    base: limitar(base, 72 + folga, Math.max(72 + folga, altura - 170 - folga)),
+  };
+}
 
 const TECLAS: Record<string, Ponto> = {
   KeyW: { x: 0, y: -1 },
@@ -27,6 +40,12 @@ export class Controle {
   dedo: Ponto | null = null;
   private idDedo: number | null = null;
   private readonly teclas = new Set<string>();
+
+  /** Medidas em pontos. `margem` é a barra do iPhone embaixo. */
+  posicionar(lugar: LugarDoControle, largura: number, altura: number, margem: number): void {
+    const { x, base } = caberNaTela(lugar, largura, altura - margem);
+    this.centro = { x: x * largura, y: altura - margem - base };
+  }
 
   constructor(private readonly area: HTMLElement) {
     area.addEventListener('pointerdown', (e) => {

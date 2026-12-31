@@ -2,7 +2,6 @@
 import { andarDaTorre, ARMA_DA_CACADA, CACADA, METAS, NOITES, TORRE } from '../dados/arenas';
 import { ARMAS } from '../dados/armas';
 import { INIMIGOS, type IdInimigo } from '../dados/inimigos';
-import type { TipoDano } from '../dados/tipos';
 import { armaDaCacada, diaDaCacada, miticaLiberada, noiteAberta, regiaoDaCacada, torreVencida } from '../sistemas/arena';
 import type { Evento, Mundo } from '../sistemas/estado';
 import { abrirModal, botao, criar, formatarTempo, telas } from './dom';
@@ -24,8 +23,9 @@ export function abrirTorre(mundo: Mundo, subir: () => void): void {
   const { caixa, fechar } = abrirModal('Torre');
   const painel = criar('div', 'premios');
   painel.append(criar('strong', '', `Andar ${andar} de ${TORRE.andares}`));
-  const tipos: [string, TipoDano][] = [['Inimigos usam', regiao.inimigosUsam], ['Fraqueza', regiao.fraqueza!]];
-  for (const [texto, tipo] of tipos) linha(painel, ICONE_TIPO[tipo], texto);
+  linha(painel, ICONE_TIPO[regiao.inimigosUsam], 'Inimigos usam');
+  if (regiao.fraqueza) linha(painel, ICONE_TIPO[regiao.fraqueza], 'Fraqueza');
+  else painel.append(criar('span', '', 'Sem fraqueza. Leve as armas mais fortes.'));
   const [{ arma, especie }] = lugares;
   if (arma) linha(painel, `arma_${arma}`, `${INIMIGOS[especie].nome} guarda: ${ARMAS[arma].nome}`);
   caixa.append(
