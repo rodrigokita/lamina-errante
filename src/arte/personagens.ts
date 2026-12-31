@@ -6,42 +6,43 @@ import { elmo, TRAJES, type IdCouraca, type IdElmo } from './armaduras';
 import { RARIDADES } from '../dados/armas';
 import { PECAS, type IdPeca } from '../dados/pecas';
 import { ehLobo, type IdInimigo } from '../dados/inimigos';
-import { lobo } from './lobo';
-import { entre, volta } from './curva';
+import { lobo, QUADROS_DO_GALOPE } from './lobo';
+import { entre } from './curva';
+import { CHAO_POR_DESENHO, DESENHOS_DA_CORRIDA, passadaEm } from './passada';
 import { CORTE_DE_ESPADACHIM } from './pegadas';
 import { Folha, type Tons } from './pincel';
 
 const L = 52;
 const A = 48;
 const CHAO = A - 2;
-const MEIO = 24;
+const MEIO = L / 2;
 
-export const QUADROS = { parado: 4, andar: 18, atacar: 5, dano: 2, cair: 5 } as const;
+export const QUADROS = { parado: 8, andar: DESENHOS_DA_CORRIDA, atacar: 5, dano: 2, cair: 5 } as const;
+/** Desenhos por segundo de quem respira parado. */
+export const RITMO_PARADO = 7.5;
 
 /** Corte dos inimigos: quanto dura cada pose e o ângulo da lâmina nela. */
 const TEMPOS = [0.02, 0.035, 0.065, 0.14, 0.075];
 export const GOLPE = CORTE_DE_ESPADACHIM.map(({ giro }, i) => ({ giro, tempo: TEMPOS[i] }));
-export const DURACAO_GOLPE = TEMPOS.reduce((soma, t) => soma + t, 0);
-
-/** Pose do golpe depois de `passou` segundos. */
-export function poseDoGolpe(passou: number): number {
-  let fim = 0;
-  const i = TEMPOS.findIndex((t) => (fim += t) > passou);
-  return i < 0 ? TEMPOS.length - 1 : i;
-}
 export type Movimento = keyof typeof QUADROS;
 
 export interface Pose {
   quadril: Ponto;
-  /** Quanto o tronco vai para a frente. */
-  inclina: number;
+  pescoco: Ponto;
+  /** Quanto a cabeça desce além do pescoço: ela chega um desenho depois do corpo. */
+  cabeca: number;
   peTras: Ponto;
   peFrente: Ponto;
+  /** Para onde a ponta do pé vira, em graus: 0 é para a frente, 90 para o chão. */
+  giroTras: number;
+  giroFrente: number;
   maoTras: Ponto;
   maoFrente: Ponto;
   /** 0 = pano caído; 1 = esticado para trás. */
   vento: number;
   onda: number;
+  /** Pontas soltas do cachecol, do nó para fora. Sem isto o pano só segue o vento. */
+  caudas?: Ponto[][];
 }
 
 interface Figurino {
@@ -72,6 +73,10 @@ interface Figurino {
   /** Só o Ren: peças que ele está vestindo e espaço no alto para o enfeite do elmo. */
   veste?: Veste;
   sobra?: number;
+  /** Espaço a mais de cada lado, para o cachecol e as passadas largas. */
+  beira?: number;
+  /** Cabelo jogado para trás pelo vento, em dois desenhos que se revezam. */
+  aoVento?: readonly (readonly string[])[];
 }
 
 export interface Veste {
@@ -82,121 +87,115 @@ export interface Veste {
 /** Halo da peça vestida: força e grossura. As mais raras ainda pulsam. */
 const HALO = { comum: [0, 0], incomum: [0.35, 1], raro: [0.6, 1], epico: [0.75, 2], lendario: [0.85, 2], mitico: [1, 3] } as const;
 
-/** Meia passada: salto, queda e empurrão. A outra metade troca as pernas. */
-const PASSADA = [
-  { frente: [10, 3], tras: [-10, 5], sobe: 3, mao: [-7, -18] },
-  { frente: [4, 0], tras: [-7, 8], sobe: -1, mao: [-5, -16] },
-  { frente: [-7, 0], tras: [5, 6], sobe: 1, mao: [-6, -17] },
-] as const;
-
-/** As seis poses da corrida são desenhadas com quadros no meio, para as pernas não pularem. */
-const QUADROS_POR_PASSADA = QUADROS.andar / 6;
-
-/** Chão percorrido a cada quadro da corrida; menor que isso, o pé escorrega. */
+/** Chão percorrido a cada desenho da corrida; menor que isso, o pé escorrega. */
 export function chaoPorQuadro(quem: string): number {
-  if (ehLobo(quem as IdInimigo)) return (quem === 'loboAlfa' ? 21 : 15) / QUADROS_POR_PASSADA;
+  if (ehLobo(quem as IdInimigo)) return quem === 'loboAlfa' ? 7 : 5;
   const { folego, tamanho = 1 } = figurinoDe(quem);
-  return (12.5 * folego * tamanho) / QUADROS_POR_PASSADA;
+  return CHAO_POR_DESENHO * folego * tamanho;
 }
 
-const PASSADAS: Record<number, Pose[]> = {};
+const noChao = ({ x, y }: Ponto): Ponto => ({ x: MEIO + x, y: CHAO + y });
+const em = ([x, y]: readonly [number, number]): Ponto => noChao({ x, y });
 
-/** Uma das seis poses da corrida. */
-function passada(i: number, folego: number): Pose {
-  const p = PASSADA[i % 3];
-  const pe = ([x, sobe]: readonly [number, number]): Ponto => ({ x: MEIO + 1 + x * folego, y: CHAO - sobe * folego });
-  const troca = i >= 3;
-  return {
-    quadril: { x: MEIO, y: CHAO - 17 - p.sobe * folego },
-    inclina: 2 * folego,
-    peFrente: pe(troca ? p.tras : p.frente),
-    peTras: pe(troca ? p.frente : p.tras),
-    maoFrente: { x: MEIO + p.mao[0], y: CHAO + p.mao[1] - p.sobe * folego },
-    maoTras: { x: MEIO + (troca ? 8 : 4), y: CHAO - 20 - p.sobe * folego },
-    vento: 0.5 + folego * 0.4,
-    onda: 0,
-  };
-}
+/** Quanto o corpo e a cabeça descem em cada desenho da respiração: a cabeça vai um atrás. */
+export const FOLEGO = { corpo: [0, 0, 1, 1, 1, 1, 0, 0], cabeca: [0, 0, 0, 1, 1, 1, 1, 0] } as const;
 
-/** `folego` é o tamanho da passada: 1 corre, menos que isso anda. `i` pode cair entre dois quadros. */
+/** `folego` é o tamanho da passada: 1 corre, menos que isso anda. No golpe, `i` pode cair entre dois desenhos. */
 export function pose(movimento: Movimento, i: number, folego: number): Pose {
   const base: Pose = {
-    quadril: { x: MEIO, y: CHAO - 17 },
-    inclina: 0,
-    peTras: { x: MEIO - 3, y: CHAO },
-    peFrente: { x: MEIO + 4, y: CHAO },
-    maoTras: { x: MEIO + 5, y: CHAO - 16 },
-    maoFrente: { x: MEIO - 4, y: CHAO - 15 },
+    quadril: em([0, -16.5]),
+    pescoco: em([0.5, -27.5]),
+    cabeca: 0,
+    peTras: em([-5, 0]),
+    peFrente: em([4, 0]),
+    giroTras: 0,
+    giroFrente: 0,
+    maoTras: em([6, -16]),
+    maoFrente: em([-4, -15]),
     vento: 0.15,
     onda: (i / QUADROS[movimento]) * Math.PI * 2,
   };
   switch (movimento) {
-    case 'parado':
-      // Quem respira é o sprite inteiro (Boneco.respirar); aqui só o pano e os braços se mexem.
-      base.maoTras.y -= Math.sin(base.onda) * 0.6;
-      base.maoFrente.y -= Math.sin(base.onda) * 0.6;
+    case 'parado': {
+      const desce = FOLEGO.corpo[i % 8];
+      const depois = FOLEGO.cabeca[i % 8];
+      base.quadril.y += desce * 0.5;
+      base.pescoco.y += desce;
+      base.cabeca = depois - desce;
+      base.maoFrente.y += depois;
+      base.maoTras.y += depois;
       return base;
+    }
     case 'andar': {
-      const passo = i / QUADROS_POR_PASSADA;
-      const poses = PASSADAS[folego] ??= [0, 1, 2, 3, 4, 5].map((n) => passada(n, folego));
-      const v = (qual: (p: Pose) => number) => volta(poses.map(qual), passo);
-      const ponto = (qual: (p: Pose) => Ponto): Ponto => ({ x: v((p) => qual(p).x), y: Math.min(CHAO, v((p) => qual(p).y)) });
+      const p = passadaEm(i, folego);
       return {
-        ...poses[0],
-        quadril: ponto((p) => p.quadril),
-        peTras: ponto((p) => p.peTras),
-        peFrente: ponto((p) => p.peFrente),
-        maoTras: ponto((p) => p.maoTras),
-        maoFrente: ponto((p) => p.maoFrente),
-        onda: (passo / 6) * Math.PI * 2,
+        ...base,
+        quadril: noChao(p.quadril),
+        pescoco: noChao(p.pescoco),
+        peFrente: noChao(p.peFrente),
+        peTras: noChao(p.peTras),
+        giroFrente: p.giroFrente,
+        giroTras: p.giroTras,
+        maoFrente: noChao({ x: p.pescoco.x - 10, y: p.pescoco.y + 11.5 }),
+        maoTras: noChao(p.soco),
+        vento: 0.5 + folego * 0.4,
       };
     }
     case 'atacar': {
       if (!Number.isInteger(i)) return misturar(pose('atacar', Math.floor(i), folego), pose('atacar', Math.ceil(i), folego), i % 1);
       const g = CORTE_DE_ESPADACHIM[i];
-      base.maoFrente = { x: MEIO + g.mao[0], y: CHAO + g.mao[1] };
-      // Com uma mão só, a outra equilibra para o lado contrário do corte.
-      base.maoTras = { x: MEIO + g.outra[0], y: CHAO + g.outra[1] };
-      base.inclina = g.inclina;
-      base.quadril.x += g.inclina;
-      base.quadril.y += g.desce;
-      base.peFrente.x += g.frente;
-      base.peTras.x -= g.tras;
-      base.vento = g.vento;
-      return base;
+      return {
+        ...base,
+        quadril: em(g.quadril),
+        pescoco: em(g.pescoco),
+        maoFrente: em(g.mao),
+        maoTras: em(g.outra),
+        peFrente: em([g.pes[0], 0]),
+        peTras: em([g.pes[1], 0]),
+        giroTras: g.pes[1] < -9 ? 24 : 0,
+        vento: g.vento,
+      };
     }
     case 'cair': {
       // Cambaleia e cai de joelhos; os dois últimos quadros são deitados, em `deitar`.
       const desce = [0, 5, 9, 9, 9][i];
-      base.quadril = { x: MEIO - 1, y: CHAO - 17 + desce };
-      base.inclina = [-3, 1, 5, 5, 5][i];
+      base.quadril = em([-1, -17 + desce]);
+      base.pescoco = em([[-5, 1, 6, 6, 6][i], -27 + desce + [0, 0, 2, 2, 2][i]]);
       base.peTras.x -= [0, 3, 6, 6, 6][i];
+      base.giroTras = [0, 20, 60, 60, 60][i];
       base.peFrente.x += 1;
-      base.maoFrente = { x: MEIO + 3, y: CHAO - 14 + desce };
-      base.maoTras = { x: MEIO + 6, y: CHAO - 13 + desce };
+      base.maoFrente = em([3, -14 + desce]);
+      base.maoTras = em([6, -13 + desce]);
       return base;
     }
     case 'dano':
-      base.inclina = -3 + i;
-      base.quadril.x -= 1;
-      base.peFrente.x += 3;
-      base.maoFrente = { x: MEIO - 6, y: CHAO - 21 };
-      base.maoTras = { x: MEIO + 8, y: CHAO - 23 };
+      base.quadril.x -= 1.5;
+      base.pescoco = em([-4 + i, -27]);
+      base.peFrente.x += 4;
+      base.peTras.x -= 3;
+      base.maoFrente = em([-8, -21]);
+      base.maoTras = em([8, -23]);
       base.vento = 0.5;
       return base;
   }
 }
+
+/** De costas no chão: pernas juntas e braços largados. Desenhado em pé e virado por `deitar`. */
+const DEITADO: Pose = { ...pose('parado', 0, 1), peTras: em([-3, -1]), peFrente: em([2, 0]), maoFrente: em([-6, -17]), maoTras: em([5, -13]) };
 
 /** Pose no meio do caminho entre duas. */
 export function misturar(a: Pose, b: Pose, t: number): Pose {
   const ponto = (p: Ponto, q: Ponto): Ponto => ({ x: entre(p.x, q.x, t), y: entre(p.y, q.y, t) });
   return {
     quadril: ponto(a.quadril, b.quadril),
+    pescoco: ponto(a.pescoco, b.pescoco),
+    cabeca: entre(a.cabeca, b.cabeca, t),
+    giroTras: entre(a.giroTras, b.giroTras, t),
+    giroFrente: entre(a.giroFrente, b.giroFrente, t),
     peTras: ponto(a.peTras, b.peTras),
     peFrente: ponto(a.peFrente, b.peFrente),
     maoTras: ponto(a.maoTras, b.maoTras),
     maoFrente: ponto(a.maoFrente, b.maoFrente),
-    inclina: entre(a.inclina, b.inclina, t),
     vento: entre(a.vento, b.vento, t),
     onda: entre(a.onda, b.onda, t),
   };
@@ -213,23 +212,34 @@ function dobra(de: Ponto, ate: Ponto, parte: number, sentido: number): Ponto {
 
 const trajeDe = (r: Figurino) => (r.veste?.corpo ? TRAJES[r.veste.corpo as IdCouraca] : null);
 
-function perna(f: Folha, quadril: Ponto, pe: Ponto, r: Figurino, k: number, escura: boolean): void {
+/** Calça larga presa na canela e pé que vira: é o pé que diz se ele empurra, voa ou pousa. */
+function perna(f: Folha, quadril: Ponto, pe: Ponto, giro: number, r: Figurino, k: number, escura: boolean): void {
   const calca = escura ? r.calca.slice(1) : r.calca;
-  const tornozelo = { x: pe.x - k, y: pe.y - 2 * k };
-  const joelho = dobra(quadril, tornozelo, 7.7 * k, 1);
-  f.membro(joelho.x, joelho.y, tornozelo.x, tornozelo.y, 2.1 * k, 1.7 * k, escura ? r.canela.slice(1) : r.canela);
-  f.membro(quadril.x, quadril.y, joelho.x, joelho.y, 3.7 * k, 3.1 * k, calca);
-  const sola = Math.round(k);
-  f.caixa(pe.x - 3 * k, pe.y - sola, Math.round(6 * k), sola, r.sapato[0]);
-  f.caixa(pe.x - 3 * k, pe.y, Math.round(6 * k), 1, r.sapato[1]);
-  trajeDe(r)?.perna(f, quadril, joelho, pe, escura);
+  const rad = (giro * Math.PI) / 180;
+  const ponta = { x: Math.cos(rad), y: Math.sin(rad) };
+  // Do meio da sola para dentro da perna.
+  const alto = { x: ponta.y, y: -ponta.x };
+  const calcanhar = { x: pe.x - ponta.x * 2 * k + alto.x * k * 1.2, y: pe.y - ponta.y * 2 * k + alto.y * k * 1.2 };
+  const tornozelo = { x: calcanhar.x + alto.x * 1.6 * k + ponta.x * 0.6 * k, y: calcanhar.y + alto.y * 1.6 * k + ponta.y * 0.6 * k };
+  const joelho = dobra(quadril, tornozelo, 8 * k, 1);
+  const barra = { x: entre(joelho.x, tornozelo.x, 0.42), y: entre(joelho.y, tornozelo.y, 0.42) };
+  const dedos = { x: pe.x + ponta.x * 2.8 * k + alto.x * k, y: pe.y + ponta.y * 2.8 * k + alto.y * k };
+  f.membro(barra.x, barra.y, tornozelo.x, tornozelo.y, 2.1 * k, 1.7 * k, escura ? r.canela.slice(1) : r.canela);
+  f.membro(calcanhar.x, calcanhar.y, dedos.x, dedos.y, 1.6 * k, 1.1 * k, r.sapato);
+  f.membro(joelho.x, joelho.y, barra.x, barra.y, 3.3 * k, 3 * k, calca);
+  f.membro(quadril.x, quadril.y, joelho.x, joelho.y, 4.3 * k, 3.5 * k, calca);
+  trajeDe(r)?.perna(f, quadril, joelho, tornozelo, { x: pe.x + alto.x, y: pe.y + alto.y }, dedos, escura);
 }
 
 function braco(f: Folha, ombro: Ponto, mao: Ponto, r: Figurino, k: number, escuro: boolean): void {
   const manga = escuro ? r.manga.slice(1) : r.manga;
-  const cotovelo = dobra(ombro, mao, 6 * k, -1);
-  f.membro(cotovelo.x, cotovelo.y, mao.x, mao.y, 1.7 * k, 1.4 * k, escuro ? r.pele.slice(1) : r.pele);
-  f.membro(ombro.x, ombro.y, cotovelo.x, cotovelo.y, 2.9 * k, 2.6 * k, manga);
+  const cotovelo = dobra(ombro, mao, 6.6 * k, -1);
+  const pele = escuro ? r.pele.slice(1) : r.pele;
+  const punho = { x: entre(cotovelo.x, mao.x, 0.45), y: entre(cotovelo.y, mao.y, 0.45) };
+  f.membro(punho.x, punho.y, mao.x, mao.y, 1.5 * k, 1.5 * k, pele);
+  f.membro(mao.x, mao.y, mao.x, mao.y, 1.9 * k, 1.9 * k, pele);
+  f.membro(cotovelo.x, cotovelo.y, punho.x, punho.y, 2.5 * k, 2.3 * k, manga);
+  f.membro(ombro.x, ombro.y, cotovelo.x, cotovelo.y, 3.1 * k, 2.6 * k, manga);
   trajeDe(r)?.braco(f, cotovelo, mao, escuro);
 }
 
@@ -269,6 +279,30 @@ function pano(f: Folha, x: number, y: number, p: Pose, tons: Tons, tamanho: numb
   }
 }
 
+/** Pano de verdade: larga no meio, fina na ponta, com dobras que correm por ele. */
+function cauda(f: Folha, pontos: Ponto[], tons: Tons, grossa: number, onda: number, escuro: number): void {
+  const n = pontos.length - 1;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [pontos[i], pontos[i + 1]];
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const [nx, ny] = [-(b.y - a.y) / d, (b.x - a.x) / d];
+    const passos = Math.ceil(d * 2);
+    for (let j = 0; j <= passos; j++) {
+      const u = (i + j / passos) / n;
+      const x = entre(a.x, b.x, j / passos);
+      const y = entre(a.y, b.y, j / passos);
+      const meia = grossa * (u < 0.45 ? 0.7 + u * 0.67 : 1 - (u - 0.45) * 1.6);
+      const dobraPano = Math.sin(u * 9 - onda) * 0.5;
+      for (let g = -meia; g <= meia; g += 0.5) {
+        // O lado de cima pega a luz, para qualquer lado que o pano vire.
+        const lado = (g / Math.max(0.6, meia)) * (ny >= 0 ? 1 : -1) + dobraPano;
+        const cor = (lado < -0.5 ? 0 : lado < 0.35 ? 1 : 2) + escuro;
+        f.ponto(x + nx * g, y + ny * g, tons[Math.min(tons.length - 1, cor)]);
+      }
+    }
+  }
+}
+
 /** A pose é escrita no tamanho do Ren; aqui ela cresce a partir dos pés. */
 function crescer(p: Pose, k: number, largura: number, altura: number): Pose {
   const c = ({ x, y }: Ponto): Ponto => ({ x: largura / 2 + (x - L / 2) * k, y: altura - 2 + (y - CHAO) * k });
@@ -279,16 +313,17 @@ function crescer(p: Pose, k: number, largura: number, altura: number): Pose {
     peFrente: c(p.peFrente),
     maoTras: c(p.maoTras),
     maoFrente: c(p.maoFrente),
-    inclina: p.inclina * k,
+    pescoco: c(p.pescoco),
+    cabeca: p.cabeca * k,
+    caudas: p.caudas?.map((pontos) => pontos.map(c)),
   };
 }
 
 function boneco(original: Pose, r: Figurino): Folha {
   const k = r.tamanho ?? 1;
-  const f = new Folha(Math.round((L * k) / 2) * 2, Math.round(A * k) + (k > 1 ? 10 : 0) + (r.sobra ?? 0));
+  const f = new Folha(Math.round((L * k) / 2) * 2 + (r.beira ?? 0) * 2, Math.round(A * k) + (k > 1 ? 10 : 0) + (r.sobra ?? 0));
   const p = crescer(original, k, f.largura, f.altura);
-  const { quadril } = p;
-  const pescoco = { x: quadril.x + p.inclina, y: quadril.y - 11 * k };
+  const { quadril, pescoco } = p;
   const ombro = { x: pescoco.x, y: pescoco.y + 3 * k };
 
   const cabeca = r.veste?.cabeca as IdElmo | null | undefined;
@@ -296,20 +331,25 @@ function boneco(original: Pose, r: Figurino): Folha {
   r.costas?.(f, pescoco.x, pescoco.y, k);
   traje?.costas(f, pescoco, p);
   if (r.capa) capa(f, pescoco.x, pescoco.y, p, r.capa, k);
-  if (r.pano) pano(f, pescoco.x - 4 * k, pescoco.y + r.pano.altura, p, r.pano.tons, r.pano.tamanho);
+  if (r.pano && p.caudas) p.caudas.forEach((pontos, i) => cauda(f, pontos, r.pano!.tons, i ? 2.7 : 2.2, p.onda + i * 2, i ? 0 : 1));
+  else if (r.pano) pano(f, pescoco.x - 4 * k, pescoco.y + r.pano.altura, p, r.pano.tons, r.pano.tamanho);
   const ombroTras = { x: ombro.x + 2 * k, y: ombro.y };
   braco(f, ombroTras, p.maoTras, r, k, true);
   traje?.ombro(f, { x: ombroTras.x + 3, y: ombroTras.y }, p, true);
-  perna(f, { x: quadril.x - 1.5 * k, y: quadril.y }, p.peTras, r, k, true);
-  perna(f, { x: quadril.x + 1.5 * k, y: quadril.y }, p.peFrente, r, k, false);
+  perna(f, { x: quadril.x - 1.5 * k, y: quadril.y }, p.peTras, p.giroTras, r, k, true);
+  perna(f, { x: quadril.x + 1.5 * k, y: quadril.y }, p.peFrente, p.giroFrente, r, k, false);
 
   if (traje) traje.tronco(f, pescoco, quadril, p);
   else tronco(f, pescoco, ombro, quadril, p, r, k);
 
   r.frente?.(f, quadril.x, quadril.y, k);
-  if (cabeca) elmo(cabeca, f, pescoco.x, pescoco.y, p.onda);
-  else if (typeof r.cabeca === 'function') r.cabeca(f, Math.round(pescoco.x), Math.round(pescoco.y + 1));
-  else f.mapa(Math.round(pescoco.x + r.cabecaEm.x), Math.round(pescoco.y + r.cabecaEm.y), r.cabeca, r.cores);
+  const rosto = { x: Math.round(pescoco.x), y: Math.round(pescoco.y + p.cabeca) };
+  if (cabeca) elmo(cabeca, f, rosto.x, rosto.y, p.onda);
+  else if (typeof r.cabeca === 'function') r.cabeca(f, rosto.x, rosto.y + 1);
+  else {
+    const mapa = r.aoVento && p.vento > 0.6 ? r.aoVento[Math.floor(p.onda) % r.aoVento.length] : r.cabeca;
+    f.mapa(rosto.x + r.cabecaEm.x - (mapa[0].length - r.cabeca[0].length), rosto.y + r.cabecaEm.y, mapa, r.cores);
+  }
   if (r.pano && r.pano.altura >= 0) {
     f.membro(pescoco.x - 4 * k, pescoco.y + 1, pescoco.x + 4 * k, pescoco.y + 1, 2 * k, 1.7 * k, r.pano.tons);
   }
@@ -325,14 +365,16 @@ function boneco(original: Pose, r: Figurino): Folha {
 
 /** Tronco, saia do casaco, gola cruzada e faixa. */
 function tronco(f: Folha, pescoco: Ponto, ombro: Ponto, quadril: Ponto, p: Pose, r: Figurino, k: number): void {
-  f.membro(ombro.x, ombro.y + k, quadril.x, quadril.y - 2 * k, (4.6 + r.gordo) * k, (4 + r.gordo) * k, r.casaco);
-  f.membro(quadril.x - 2 * k, quadril.y, quadril.x - 4 * k, quadril.y + 5 * k, 3.2 * k, 2.4 * k, r.casaco);
-  f.membro(quadril.x + 2 * k, quadril.y, quadril.x + 3 * k, quadril.y + 3 * k, 3 * k, 2 * k, r.casaco);
+  // Costas largas em cima, para o corpo inclinado virar uma massa só.
+  f.membro(ombro.x - 1.4 * k, ombro.y + 1.4 * k, quadril.x, quadril.y - 2 * k, (5.4 + r.gordo) * k, (4 + r.gordo) * k, r.casaco);
+  // A aba do casaco voa para trás na corrida.
+  f.membro(quadril.x - 2 * k, quadril.y, quadril.x - (3.5 + p.vento * 5) * k, quadril.y + (5 - p.vento * 4) * k, 3.4 * k, 1.8 * k, r.casaco);
+  f.membro(quadril.x + 1.5 * k, quadril.y, quadril.x + 2.5 * k, quadril.y + (3 - p.vento * 2) * k, 3.2 * k, 2.2 * k, r.casaco);
   if (r.placas) {
     placas(f, pescoco, quadril, r, k);
   } else {
     for (let i = 0; i < 7 * k; i++) {
-      f.caixa(pescoco.x + 3 * k - i * 0.6 - p.inclina * i * 0.08, pescoco.y + 1 + i, Math.round(2 * k), 1, r.gola);
+      f.caixa(pescoco.x + 3 * k - i * 0.6 - (pescoco.x - quadril.x) * i * 0.08, pescoco.y + 1 + i, Math.round(2 * k), 1, r.gola);
     }
   }
   const cinto = Math.round(3 * k);
@@ -420,12 +462,44 @@ const REN: Figurino = {
     k: '#1c1a2c', K: '#312f4b', h: '#56577f', s: '#f6cda5', S: '#d59a77', B: '#2a2338', e: '#2a2338',
     w: '#fbf5ec', W: '#c9bccb', P: '#e88a8f', r: '#d2323c',
   },
+  aoVento: [
+    [
+      '........k..kk.....',
+      '..k..kkkKkkKKkk...',
+      '...kkKKKhKKhKKkk..',
+      '.kkKKhhKKKhKKKKkk.',
+      'k.kkkwKKhKKKkKKKk.',
+      '..kKwwkwKKKkkKkkk.',
+      '.k.kwPwwKkkskkssk.',
+      '....wwwwWksssssss.',
+      '....wwewWkssBBsBB.',
+      '....rwwwWSssessess',
+      '.....wwWkSssssssss',
+      '......wk.SsssssSs.',
+      '..........SSssS...',
+    ],
+    [
+      '.........k..k.....',
+      '.....kkkkKkKKkk...',
+      '.kkkkKKKhKKhKKkk..',
+      'k.kKKhhKKKhKKKKkk.',
+      '.kKkkwKKhKKKkKKKk.',
+      'kk.kwwkwKKKkkKkkk.',
+      '..kkwPwwKkkskkssk.',
+      '....wwwwWksssssss.',
+      '....wwewWkssBBsBB.',
+      '....rwwwWSssessess',
+      '.....wwWkSssssssss',
+      '......wk.SsssssSs.',
+      '..........SSssS...',
+    ],
+  ],
   cabecaEm: { x: -8, y: -12 },
   casaco: ['#7b86a8', '#5b6488', '#434a6c', '#323654'],
   manga: ['#8c97b8', '#69739a', '#4c5478', '#383d5e'],
   gola: '#f0e6d2',
   faixa: ['#e8b95c', '#c48f3e', '#93652f'],
-  calca: ['#6a5a6e', '#514459', '#3c3246', '#2d2536'],
+  calca: ['#5a4a66', '#43364f', '#30263c', '#221a2c'],
   canela: ['#efe2c6', '#cdb894', '#a08a6e'],
   sapato: ['#8a5f42', '#57392f'],
   pele: ['#f6cda5', '#d59a77', '#a86d59'],
@@ -433,6 +507,7 @@ const REN: Figurino = {
   gordo: 0,
   folego: 1,
   sobra: 12,
+  beira: 14,
 };
 
 const vestidos = new Map<string, Figurino>();
@@ -1412,7 +1487,8 @@ function desenharMovimento(cena: Phaser.Scene, nome: string, movimento: Moviment
   if (movimento === 'atacar' && !ehLobo(nome as IdInimigo)) {
     for (let i = 0.5; i < QUADROS.atacar - 1; i++) registrar(cena, `${nome}_atacar_${i}`, pose('atacar', i, 1), figurinoDe(nome));
   }
-  for (let i = 0; i < QUADROS[movimento]; i++) {
+  const quantos = movimento === 'andar' && ehLobo(nome as IdInimigo) ? QUADROS_DO_GALOPE : QUADROS[movimento];
+  for (let i = 0; i < quantos; i++) {
     const quadro = `${nome}_${movimento}_${i}`;
     if (ehLobo(nome as IdInimigo)) {
       lobo(movimento, i, nome).registrar(cena, quadro);
@@ -1420,7 +1496,7 @@ function desenharMovimento(cena: Phaser.Scene, nome: string, movimento: Moviment
     }
     const figurino = figurinoDe(nome);
     if (movimento === 'cair' && i >= 3) {
-      boneco(pose('dano', 0, 1), figurino).deitar(i === 3 ? 2 : 0).registrar(cena, quadro);
+      boneco(DEITADO, figurino).deitar(i === 3 ? 2 : 0).registrar(cena, quadro);
       continue;
     }
     const folha = registrar(cena, quadro, pose(movimento, i, figurino.folego), figurino);
@@ -1433,16 +1509,19 @@ function desenharMovimento(cena: Phaser.Scene, nome: string, movimento: Moviment
 function retratoDe(folha: Folha, k: number): Folha {
   const lado = Math.round(20 * k) + 4;
   const topo = folha.altura - 2 - Math.round(42 * k) - (k > 1.5 ? 8 : 0);
-  return folha.recortar(Math.round(folha.largura / 2 - 2 * k - lado / 2), Math.max(0, topo), lado, lado);
+  return folha.recortar(Math.round(folha.largura / 2 - lado / 2), Math.max(0, topo), lado, lado);
 }
+
+/** Sem a beirada que só serve para o movimento. */
+const deCorpoInteiro = (folha: Folha): Folha => folha.recortar(REN.beira!, 0, L, folha.altura);
 
 /** Os quadros fixos de Ren: retrato, introdução e queda. De pé ele é desenhado na hora, em ren.ts. */
 export function criarHeroi(cena: Phaser.Scene): void {
   for (const movimento of ['parado', 'cair'] as const) desenharMovimento(cena, 'heroi', movimento);
-  boneco(pose('parado', 0, 1), REN).registrar(cena, 'heroi_vestido');
+  deCorpoInteiro(boneco(pose('parado', 0, 1), REN)).registrar(cena, 'heroi_vestido');
 }
 
-export const LARGURA_DE_REN = L;
+export const LARGURA_DE_REN = L + REN.beira! * 2;
 export const ALTURA_DE_REN = A + REN.sobra!;
 export const desenharRen = (p: Pose, veste: Veste): Folha => boneco(p, renCom(veste));
 
@@ -1455,9 +1534,9 @@ export function vestirHeroi(texturas: Phaser.Textures.TextureManager, veste: Ves
   vestidoAgora = chave;
   const pintar = (nome: string, folha: Folha) => folha.pintarEm(texturas.get(nome) as Phaser.Textures.CanvasTexture);
   const inteiro = desenharRen(pose('parado', 0, 1), veste);
-  pintar('heroi_vestido', inteiro);
+  pintar('heroi_vestido', deCorpoInteiro(inteiro));
   pintar('retrato_heroi', retratoDe(inteiro, 1));
-  const caido = desenharRen(pose('dano', 0, 1), veste);
+  const caido = desenharRen(DEITADO, veste);
   pintar('heroi_cair_3', caido.deitar(2));
   pintar('heroi_cair_4', caido.deitar(0));
   return true;

@@ -1,5 +1,5 @@
 /** Os lobos das caçadas de Kiba, únicos inimigos de quatro patas. */
-import type { Movimento } from './personagens';
+import { FOLEGO, type Movimento } from './personagens';
 import { volta } from './curva';
 import { Folha, type Tons } from './pincel';
 
@@ -48,6 +48,8 @@ const GALOPE = [
   { tras: [2, 5], frente: [2, 4], sobe: 5 },
   { tras: [-6, 4], frente: [9, 3], sobe: 4 },
 ];
+
+export const QUADROS_DO_GALOPE = GALOPE.length * 3;
 
 /** Desenha nas medidas do lobo comum e aumenta tudo para o alfa. */
 class Lapis {
@@ -99,6 +101,11 @@ export function lobo(movimento: Movimento, i: number, quem: string): Folha {
     cabeca = salto ? [3, 2] : [0, 4];
     boca = i > 0 && i < 4;
   }
+  // Respira: o corpo baixa e a cabeça vai um desenho depois.
+  if (movimento === 'parado') {
+    sobe = -FOLEGO.corpo[i % 8];
+    cabeca = [0, FOLEGO.cabeca[i % 8] - FOLEGO.corpo[i % 8]];
+  }
   if (movimento === 'dano') cabeca = [-3, -2];
   if (movimento === 'cair') sobe = -4 * (i + 1);
 
@@ -115,7 +122,7 @@ export function lobo(movimento: Movimento, i: number, quem: string): Folha {
   pata(quadril, [tras[0] + 2, tras[1]], true);
   pata(peito, [frente[0] - 2, frente[1]], true);
   // Cauda em chama, com a ponta de relâmpago.
-  const balanco = Math.sin(movimento === 'andar' ? (i / 18) * Math.PI * 2 : i * 1.57) * 2;
+  const balanco = Math.sin(movimento === 'andar' ? (i / QUADROS_DO_GALOPE) * Math.PI * 2 : i * 0.785) * 2;
   f.membro(quadril.x - 4, quadril.y - 2, 8, quadril.y - 7 + balanco, 3.2, 3.6, PELO);
   f.membro(8, quadril.y - 7 + balanco, 3, quadril.y - 12 + balanco, 2.8, 0.8, RAIO);
   f.membro(quadril.x, quadril.y, peito.x, peito.y, 6.6, 8, PELO);

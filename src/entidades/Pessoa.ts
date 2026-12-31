@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { QUADROS, RITMO_PARADO } from '../arte/personagens';
 import type { IdPessoa } from '../dados/regioes';
 import type { Ponto } from '../sistemas/espaco';
 import { Boneco } from './Boneco';
@@ -21,8 +22,7 @@ export class Pessoa extends Boneco {
   atualizar(heroi: Ponto, novidade: boolean, dt: number): void {
     this.relogio += dt;
     this.posicionar(this.lugar.x, this.lugar.y, heroi.x < this.lugar.x ? -1 : 1, dt);
-    this.corpo.setTexture(`${this.quem}_parado_${Math.floor(this.relogio * 3) % 4}`);
-    this.respirar(this.relogio * 3, 1);
+    this.corpo.setTexture(`${this.quem}_parado_${Math.floor(this.relogio * RITMO_PARADO) % QUADROS.parado}`);
     this.aviso.setVisible(novidade).setY(this.lugar.y - 54 + Math.sin(this.relogio * 4) * 2);
   }
 }

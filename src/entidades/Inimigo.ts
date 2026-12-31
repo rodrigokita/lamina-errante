@@ -1,8 +1,10 @@
 import type Phaser from 'phaser';
-import { chaoPorQuadro, GOLPE, maoDaArma, nomeDoRaro, QUADROS } from '../arte/personagens';
+import { QUADROS_DO_GALOPE } from '../arte/lobo';
+import { chaoPorQuadro, GOLPE, maoDaArma, nomeDoRaro, QUADROS, RITMO_PARADO } from '../arte/personagens';
 import { COR_DA_CLASSE, ehLobo, INIMIGOS, type IdInimigo } from '../dados/inimigos';
 import type { Inimigo as DadosInimigo } from '../sistemas/estado';
 import { chegando, entre, pertoDe } from '../arte/curva';
+import { passadaEm } from '../arte/passada';
 import { Boneco } from './Boneco';
 
 /** Cai de joelhos, deita e some. A planta só some. */
@@ -127,10 +129,10 @@ export class Inimigo extends Boneco {
 
     const quadro = this.quadro(dados);
     this.corpo.setTexture(this.semSalto(quadro, dt));
-    this.respirar(this.relogio * 3 + dados.casa.x, quadro.includes('_parado_') ? 1 : 0);
 
     // Em descanso a lâmina aponta para trás; a lança fica em pé.
-    let giro = this.lanca ? -80 : 148;
+    const correndo = quadro.includes('_andar_');
+    let giro = this.lanca ? -80 : correndo ? 190 + passadaEm(Number(quadro.split('_andar_')[1])).balanco : 148;
     // O remo é segurado mais embaixo, para a pá não tapar o vazio do capuz.
     let pega = dados.especie === 'barqueiro' ? 0.2 : this.lanca ? 0.42 : 0.13;
     const comArco = INIMIGOS[dados.especie].comportamento === 'arqueiro';
@@ -234,7 +236,7 @@ export class Inimigo extends Boneco {
     if (estado === 'descansar' && dados.tempo > INIMIGOS[especie].descanso - 0.14) return `${nome}_atacar_3`;
     if (this.ferido) return `${nome}_dano_0`;
     return andando
-      ? `${nome}_andar_${Math.floor(this.andado / chaoPorQuadro(nome)) % QUADROS.andar}`
-      : `${nome}_parado_${Math.floor(this.relogio * 3) % QUADROS.parado}`;
+      ? `${nome}_andar_${Math.floor(this.andado / chaoPorQuadro(nome)) % (ehLobo(especie) ? QUADROS_DO_GALOPE : QUADROS.andar)}`
+      : `${nome}_parado_${Math.floor(this.relogio * RITMO_PARADO) % QUADROS.parado}`;
   }
 }
